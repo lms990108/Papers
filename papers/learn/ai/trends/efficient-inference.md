@@ -12,7 +12,7 @@ import SpecDecodeAnim from '@site/src/components/viz/trends/SpecDecodeAnim';
 
 에이전트를 만들 때는 이런 곳에서 만납니다.
 
-- **모델 파일명과 서빙 옵션**: `Q4_K_M`, `int8`, `fp8` 같은 표기는 quantization 방식을 가리킵니다.
+- **모델 파일명과 서빙 옵션**: `Q4_K_M`, `int8`, `fp8` 같은 표기는 quantization 방식을 가리킵니다. 학습 쪽 float8은 → [PyTorch의 새 개념](./pytorch-new-concepts.md)
 - **작은 모델 선택**: 7B~14B 모델이 특정 작업에서 큰 모델 수준을 낸다면 distillation이나 post-training의 결과인 경우가 많습니다.
 - **서빙 엔진 옵션**: vLLM 같은 엔진에서 draft 모델을 지정하면 speculative decoding이 켜집니다.
 - **API 가격표**: 모델 등급별 단가 차이는 쉬운 요청을 싼 모델로 보내는 라우팅의 근거이고, cached input 단가는 prompt caching이 적용된 입력의 가격입니다.
