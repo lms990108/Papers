@@ -13,7 +13,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 에이전트를 만들 때는 구조 자체보다 구조가 정하는 숫자를 만납니다.
 
 - **모델 크기와 GPU 메모리**: 블록 수와 벡터 길이로 파라미터 수가 정해지고, 그 수가 가중치 메모리입니다.
-- **context window와 KV cache**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [프리필과 디코드](./prefill-decode.md)
+- **context window와 KV cache**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [KV 캐시](./kv-cache.md), [프리필과 디코드](./prefill-decode.md)
 - **모델 종류**: 생성용 LLM, 임베딩 모델, 번역 모델이 같은 블록으로 다르게 조립됩니다.
 
 ## 왜 필요한가
