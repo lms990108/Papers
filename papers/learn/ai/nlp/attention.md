@@ -6,6 +6,7 @@ mdx:
 ---
 
 import AttentionExplorer from '@site/src/components/viz/nlp/g4/AttentionExplorer';
+import AttentionMatrixAnim from '@site/src/components/viz/nlp/g4/AttentionMatrixAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
 어텐션은 token마다 "다른 token을 얼마나 읽을지"를 비율로 정하고, 그 비율대로 정보를 섞는 계산입니다.
@@ -24,7 +25,7 @@ LLM의 모든 층 안에서 돌아가는 계산이라 직접 호출할 일은 �
 
 ## 계산
 
-token 둘, 오늘 \([1,\ 0]\)과 날씨 \([0,\ 1]\)로 오늘 자리를 계산합니다. token마다 query, key, value 세 벡터를 만드는데, 여기서는 셋 모두 입력과 같다고 둡니다. query는 "무엇을 찾는가", key는 "나는 무엇인가", value는 "건네줄 내용"입니다. 딕셔너리 조회와 닮았지만, key가 일치하는 value 하나를 돌려주지 않고 모든 value를 점수에 따라 섞어서 돌려줍니다. 계산은 세 단계입니다. query와 key를 곱해 점수를 내고(두 벡터가 같은 방향일수록 곱이 커서, 점수는 query와 key가 닮은 정도입니다), 점수를 합이 1인 비율로 바꾼 뒤, value를 그 비율로 섞습니다.
+token 둘, 오늘 \([1,\ 0]\)과 날씨 \([0,\ 1]\)로 오늘 자리를 계산합니다. token마다 query, key, value 세 벡터를 만드는데, 여기서는 셋 모두 입력과 같다고 둡니다. query는 "무엇을 찾는가", key는 "나는 무엇인가", value는 "건네줄 내용"입니다. 딕셔너리 조회와 닮았지만 key가 일치하는 value 하나를 돌려주지 않고 모든 value를 점수에 따라 섞어서 돌려줍니다. 계산은 세 단계입니다. query와 key를 곱해 점수를 내고(두 벡터가 같은 방향일수록 곱이 커서, 점수는 query와 key가 닮은 정도입니다), 점수를 합이 1인 비율로 바꾼 뒤, value를 그 비율로 섞습니다.
 
 ```text
 오늘의 query [1, 0]       오늘 key [1, 0]   날씨 key [0, 1]
@@ -45,7 +46,15 @@ y = 0.670 \times [1,\ 0] + 0.330 \times [0,\ 1] = [0.670,\ 0.330]
 \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{Q K^\top}{\sqrt{d}}\right) V
 \]
 
-아래 그림에서 query가 될 token을 고르면, 어떤 token의 value를 얼마나 섞어 오는지 막대로 보입니다.
+위 계산을 표로 한 번 더 따라가 봅시다. token이 둘이면 query, key, value는 각각 두 줄(token마다 한 줄)짜리 표입니다. query 표와 key 표를 곱하면 \(2 \times 2\) 점수 표가 나오고 이 표의 한 줄이 소프트맥스를 거쳐 합이 1인 비율이 됩니다. 그 비율로 value를 섞은 것이 출력입니다.
+
+그림은 이 네 단계를 자동으로 되풀이해 보여 줍니다. 왼쪽 열이 token별 query(주황), 맨 위의 두 줄이 key(파랑)와 value(보라), 가운데 \(2 \times 2\) 칸이 점수 표, 오른쪽이 출력(초록)입니다. 일시정지와 이전·다음으로 한 단계씩 볼 수 있고, 줄을 누르거나 위쪽 버튼으로 고르면 그 줄의 계산식이 아래 글로 나옵니다. 처음에는 평면으로 보고 익숙해지면 '입체로 보기'를 눌러 같은 계산을 표가 겹쳐 쌓인 모양으로 보세요.
+
+<AttentionMatrixAnim variant="two" />
+
+볼 곳은 세 가지입니다. 첫째, 점수 표의 칸 하나는 query 하나와 key 하나를 곱한 값이고, 표 전체는 token 쌍마다 한 칸씩이라 token 수의 제곱만큼 칸이 있습니다(아래 "비용" 이야기가 여기서 나옵니다). 둘째, 소프트맥스는 표의 한 줄 안에서만 일어나 줄마다 합이 1이 됩니다. 오늘 줄은 앞의 계산과 같은 0.670, 0.330이고, 날씨 줄을 같은 식으로 채우면 0.330, 0.670이 되어 출력은 [0.330, 0.670]입니다. 셋째, 입체로 보면 점수 한 칸이 "query의 한 칸과 key의 같은 위치 한 칸을 곱한 값 둘의 합"이라서, 표가 두 장 겹친 상자가 되고 두 장을 더하면 평면의 점수 표가 됩니다. 입체 그림에서 글자는 지금 보는 층에만 적혀 있고 끌어서 돌려 볼 수 있습니다.
+
+이번에는 직접 해 봅시다. 아래 그림에서 query가 될 token을 고르면, 어떤 token의 value를 얼마나 섞어 오는지 막대로 보입니다.
 
 <AttentionExplorer />
 

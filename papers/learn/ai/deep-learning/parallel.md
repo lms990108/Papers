@@ -6,7 +6,7 @@ mdx:
 ---
 
 import AllReduceGrads from '@site/src/components/viz/dl/d4/AllReduceGrads';
-import PipelineBubble from '@site/src/components/viz/dl/d4/PipelineBubble';
+import PipelineBubbleAnim from '@site/src/components/viz/dl/d4/PipelineBubbleAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
 parallelism은 모델이나 데이터를 여러 GPU에 나눠 두고, 나눈 뒤에도 한 장에서 계산한 것과 같은 결과를 내도록 중간 결과를 주고받는 방법입니다.
@@ -45,9 +45,9 @@ GPU 4장(장은 GPU 한 개)이 서로 다른 batch를 보고, 각자 기울기(
 5      쉼             batch 4
 ```
 
-쉬는 칸을 bubble이라 하고, 전체 10칸 중 2개라 bubble 비율은 \(2/10 = 0.2\)입니다. 아래 그림에서 장 수와 microbatch 수를 바꿔 쉬는 칸이 어떻게 달라지는지 보세요.
+쉬는 칸을 bubble이라 하고, 전체 10칸 중 2개라 bubble 비율은 \(2/10 = 0.2\)입니다. 아래 그림은 이 표를 회전 1부터 차례로 자동 재생해 칸이 채워지고 쉼이 생기는 모습을 보여 줍니다. 가로가 회전, 세로가 장이고 칸의 색은 microbatch 번호입니다. 처음에는 위 표와 같은 '장 2개, microbatch 4개'가 재생됩니다. 'microbatch 1개' 버튼은 batch를 쪼개지 않고 통째로 흘렸을 때(비율 0.5), '장 4개' 버튼은 아래 퀴즈의 경우(비율 3/7)를 보여 줍니다. 쉼이 어디에 생기는지 눈여겨보세요. 첫 회전의 뒤쪽 장과 마지막 회전의 앞쪽 장, 곧 파이프가 채워지고 비워지는 가장자리에서만 생깁니다.
 
-<PipelineBubble />
+<PipelineBubbleAnim />
 
 ## 서빙 설정에서는
 
