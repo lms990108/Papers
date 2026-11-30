@@ -16,7 +16,7 @@ parallelism은 모델이나 데이터를 여러 GPU에 나눠 두고, 나눈 뒤
 - **큰 모델 서빙**: 가중치가 GPU 한 장에 안 들어가면 여러 장에 나눕니다. vLLM 같은 서빙 엔진의 `--tensor-parallel-size` 설정이 이것입니다.
 - **MoE 모델 읽기**: 전체 파라미터는 큰데 token마다 일부 expert만 계산합니다. 메모리와 계산량이 따로 움직입니다.
 - **긴 문맥**: token 축으로 나누는 context parallelism이 있습니다.
-- **fine-tuning 인프라**: FSDP, ZeRO 같은 이름이 설정에 나옵니다.
+- **fine-tuning 인프라**: FSDP, ZeRO 같은 이름이 설정에 나옵니다. FSDP2와 DTensor는 → [PyTorch의 새 개념](../trends/pytorch-new-concepts.md)
 
 ## 왜 필요한가
 

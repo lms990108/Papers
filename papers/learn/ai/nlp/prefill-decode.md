@@ -13,7 +13,7 @@ LLM 서빙은 두 구간으로 나뉩니다. prompt의 token을 한꺼번에 읽
 - **지연 시간**: 첫 token이 나오기까지의 시간(TTFT)은 prefill이, token 사이의 간격(TPOT)은 decode가 정합니다.
 - **입력과 출력의 단가 차이**: 입력 token과 출력 token의 요금이 다른 데에는 두 구간의 계산 방식 차이가 있습니다.
 - **prompt caching**: 앞부분이 같으면 prefill을 건너뜁니다. 에이전트 루프에서 효과가 큰 최적화입니다.
-- **KV cache 메모리**: 긴 context와 동시 요청이 많을수록 GPU 메모리를 먹습니다. → [컨티뉴어스 배칭](../deep-learning/serving.md)
+- **KV cache 메모리**: 긴 context와 동시 요청이 많을수록 GPU 메모리를 먹습니다. → [KV 캐시](./kv-cache.md), [컨티뉴어스 배칭](../deep-learning/serving.md)
 
 ## 왜 필요한가
 
@@ -57,15 +57,7 @@ prompt caching은 요청의 앞부분이 이전과 정확히 같으면 그 구�
 
 ### KV cache는 가중치만큼 메모리를 먹습니다
 
-token 하나의 캐시 크기는 다음과 같습니다.
-
-\[
-\text{token당 KV cache} = 2 \times \text{층 수} \times \text{KV 헤드 수} \times \text{헤드 크기} \times \text{바이트}
-\]
-
-앞의 2는 key와 value 두 벡터를 저장한다는 뜻이고, KV 헤드 수는 key와 value를 따로 두는 헤드의 수입니다.
-
-층 32, KV 헤드 8, 헤드 크기 128, bfloat16(2바이트)이면 \(2 \times 32 \times 8 \times 128 \times 2 = 131{,}072\)바이트, 곧 128KiB입니다. 8,000 token의 요청 하나가 약 1GB이고, 동시에 32개를 처리하면 약 34GB입니다. 이 구성은 파라미터가 80억 개쯤인 모델에 해당하고(앞의 70억 개 예보다 조금 큽니다) bfloat16 가중치는 약 16GB입니다. 그래서 긴 context를 많은 사용자에게 서비스할 때는 캐시가 가중치보다 큰 비용이 됩니다. 메모리가 모자라면 캐시를 지우고 그 요청의 prefill부터 다시 하거나 요청을 대기시킵니다.
+token 하나의 캐시는 층 수, KV 헤드 수, 헤드 크기에 비례합니다. 층 32, KV 헤드 8, 헤드 크기 128, bfloat16이면 token당 128KiB이고, 8,000 token의 요청 하나가 약 1GB, 동시에 32개를 처리하면 약 34GB입니다. 이 모델의 bfloat16 가중치는 약 16GB라서 긴 context를 많은 사용자에게 서비스할 때는 캐시가 가중치보다 큰 비용이 됩니다. 메모리가 모자라면 캐시를 지우고 그 요청의 prefill부터 다시 하거나 요청을 대기시킵니다. 크기 계산과 줄이는 방법은 [KV 캐시](./kv-cache.md)에서 다룹니다.
 
 ### TTFT와 TPOT를 따로 봅니다
 

@@ -12,7 +12,7 @@ import SpecDecodeAnim from '@site/src/components/viz/trends/SpecDecodeAnim';
 
 에이전트를 만들 때는 이런 곳에서 만납니다.
 
-- **모델 파일명과 서빙 옵션**: `Q4_K_M`, `int8`, `fp8` 같은 표기는 quantization 방식을 가리킵니다.
+- **모델 파일명과 서빙 옵션**: `Q4_K_M`, `int8`, `fp8` 같은 표기는 quantization 방식을 가리킵니다. 학습 쪽 float8은 → [PyTorch의 새 개념](./pytorch-new-concepts.md)
 - **작은 모델 선택**: 7B~14B 모델이 특정 작업에서 큰 모델 수준을 낸다면 distillation이나 post-training의 결과인 경우가 많습니다.
 - **서빙 엔진 옵션**: vLLM 같은 엔진에서 draft 모델을 지정하면 speculative decoding이 켜집니다.
 - **API 가격표**: 모델 등급별 단가 차이는 쉬운 요청을 싼 모델로 보내는 라우팅의 근거이고, cached input 단가는 prompt caching이 적용된 입력의 가격입니다.
@@ -46,7 +46,7 @@ int4        0.5             35GB
 
 저장하는 것은 정수 4개와 눈금 간격 하나이고, 계산할 때 정수에 간격을 곱해 되돌립니다. 되돌린 값이 원래와 조금 다른 것이 quantization의 오차입니다. 한 값의 오차는 작아도 파라미터가 수십억 개이고 층이 이어지면 쌓일 수 있어서 아래에서 평가를 권합니다.
 
-KV cache는 따로 듭니다([KV cache 크기 계산](../nlp/prefill-decode.md)). decode 속도도 같은 비율로 영향을 받습니다. prefill-decode 문서의 7B 모델은 가중치 14GB를 읽는 데 7ms였는데, int4로 3.5GB가 되면 읽기는 1.75ms입니다. 이론상 상한은 4배이고 실제로는 변환 연산과 KV cache 읽기 때문에 그보다 낮습니다.
+KV cache는 따로 듭니다([KV cache 크기 계산](../nlp/kv-cache.md)). decode 속도도 같은 비율로 영향을 받습니다. prefill-decode 문서의 7B 모델은 가중치 14GB를 읽는 데 7ms였는데, int4로 3.5GB가 되면 읽기는 1.75ms입니다. 이론상 상한은 4배이고 실제로는 변환 연산과 KV cache 읽기 때문에 그보다 낮습니다.
 
 speculative decoding은 작은 draft 모델이 token \(k\)개를 제안하고, 큰 모델이 이를 한 번에 검증합니다. 검증은 prefill처럼 \(k\)개를 한꺼번에 계산할 수 있어서 큰 모델의 가중치를 한 번만 읽습니다. 앞에서부터 차례로 받아들이다가 처음 거절된 자리에서는 큰 모델이 token 하나를 대신 뽑고, 전부 받아들여지면 큰 모델이 하나를 더 뽑습니다. token 하나가 받아들여질 확률(acceptance)이 \(\alpha\)이고 독립이라고 가정하면, 한 step에서 얻는 token 수의 기댓값은 다음과 같습니다.
 
