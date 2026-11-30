@@ -2,7 +2,7 @@
 title: AI
 ---
 
-에이전트와 LLM을 만들 때 마주치는 개념을 주제별로 모았습니다. 값을 직접 고르는 실무 개념과 배경 지식이 섞여 있습니다. 아래 순서대로 앞 섹션이 뒤 섹션의 바탕이 되니, 처음이라면 머신러닝부터 읽습니다. RAG나 에이전트를 만드는 것이 목적이면 맨 아래의 빠른 길을 따라가도 됩니다.
+에이전트와 LLM을 만들 때 마주치는 개념을 주제별로 모았습니다. 값을 직접 고르는 실무 개념과 배경 지식이 섞여 있습니다. 아래 순서대로 앞 섹션이 뒤 섹션의 바탕이 되니, 처음이라면 머신러닝부터 읽습니다. RAG나 에이전트가 목적이면 맨 아래의 빠른 길을 따라갑니다.
 
 - [머신러닝](./machine-learning/): 데이터로 파라미터를 정하는 방법의 기초입니다.
 - [딥러닝](./deep-learning/): 신경망과 학습 절차, 그리고 서빙과 평가입니다. 앞쪽 신경망 기초까지 읽고 자연어처리로 넘어가도 됩니다. 뒤쪽의 서빙, 병렬화, 평가는 뒤 섹션에서 링크로 이어집니다.
@@ -12,57 +12,41 @@ title: AI
 
 ## RAG·에이전트 개발자를 위한 빠른 길
 
-위 순서는 이론을 처음부터 쌓는 길이라 합성곱이나 디퓨전처럼 RAG와 에이전트에 거의 쓰이지 않는 페이지도 지나갑니다. 문서 Q&A나 에이전트를 만드는 것이 목적이라면 아래 순서로 읽으면 됩니다. 앞 단계가 뒤 단계의 바탕이고, 단계마다 "여기까지 읽으면 할 수 있는 일"을 적어 두었습니다.
+### 1단계: 기초
 
-### 1단계. 모델을 쓰는 데 필요한 기초
+- [토큰화](./nlp/tokenization.md): token 수, 비용, context window
+- [LLM](./nlp/llm.md): 다음 token을 이어 쓰는 구조
+- [소프트맥스](./machine-learning/softmax.md): 점수에서 확률로, temperature
+- [포스트 트레이닝](./nlp/post-training.md): 지시를 따르는 모델이 되는 과정
 
-LLM이 글을 어떻게 받아 token으로 쪼개고 어떻게 답을 만드는지부터 봅니다.
+### 2단계: 검색
 
-1. [토큰화](./nlp/tokenization.md): 글이 token으로 바뀌는 과정입니다. 비용과 context window가 token 수로 정해집니다.
-2. [LLM](./nlp/llm.md): 다음 token을 하나씩 만들어 답을 이어 쓰는 구조입니다.
-3. [소프트맥스](./machine-learning/softmax.md): 점수가 확률이 되는 과정이고 temperature가 여기서 나옵니다.
-4. [포스트 트레이닝](./nlp/post-training.md): 같은 모델이 지시를 따르고 대화하게 되는 과정입니다.
+- [임베딩](./nlp/embedding.md): 글을 벡터로
+- [코사인 유사도](./nlp/cosine-similarity.md): 벡터 사이의 거리
+- [TF-IDF](./nlp/tf-idf.md): 키워드 검색(BM25)의 바탕
 
-여기까지 읽으면 prompt 길이와 비용을 어림하고 temperature를 왜 바꾸는지 설명할 수 있습니다.
+### 3단계: RAG
 
-### 2단계. 검색의 바탕
+- [RAG 개요](./rag/): 전체 파이프라인과 단계별 설정
+- [청킹](./rag/chunking.md): 문서를 자르는 크기와 경계
+- [검색](./rag/retrieval.md): 임베딩 모델, top-k, 키워드 검색 병행
+- [그라운딩](./rag/grounding.md): 찾은 조각을 prompt에 붙이는 방법
+- [벡터 인덱스](./rag/vector-index.md): 검색 속도와 메모리
 
-RAG는 "질문과 가까운 문서 찾기"이므로 가깝다는 것을 수로 재는 방법이 먼저입니다.
+### 4단계: 에이전트
 
-1. [임베딩](./nlp/embedding.md): 글의 뜻을 숫자 벡터로 바꿉니다.
-2. [코사인 유사도](./nlp/cosine-similarity.md): 두 벡터가 얼마나 가까운지 재는 방법입니다.
-3. [TF-IDF](./nlp/tf-idf.md): 키워드 검색(BM25)의 바탕이 되는 점수입니다. hybrid search에서 벡터 검색과 섞습니다.
+- [에이전트와 도구](./trends/agents-and-tools.md): 도구 호출 루프, MCP, context engineering
+- [추론 모델](./trends/reasoning-models.md): 오래 생각하는 모델, 정확도와 token의 교환
 
-여기까지 읽으면 벡터 검색과 키워드 검색이 각각 무엇을 찾고 어디서 빗나가는지 설명할 수 있습니다.
+### 5단계: 운영
 
-### 3단계. RAG 파이프라인
+- [프리필과 디코드](./nlp/prefill-decode.md): 지연이 생기는 두 구간
+- [컨티뉴어스 배칭](./deep-learning/serving.md): 처리량을 높이는 서빙
+- [효율적 추론](./trends/efficient-inference.md): quantization, distillation, speculative decoding
+- [평가](./deep-learning/evaluation.md): 점수 읽는 법, 시험 문제 오염
 
-문서가 답이 되는 길을 앞에서부터 따라갑니다.
+### 6단계: 고도화
 
-1. [RAG 개요](./rag/): 전체 흐름과 단계마다 정해야 하는 설정을 한 표로 봅니다.
-2. [청킹](./rag/chunking.md): 문서를 어떤 크기와 경계로 자를지 정합니다.
-3. [검색](./rag/retrieval.md): 임베딩 모델, top-k, 키워드 검색 병행을 정합니다.
-4. [그라운딩](./rag/grounding.md): 찾은 조각을 prompt에 어떻게 붙이고 근거가 없으면 어떻게 답하게 할지 정합니다.
-5. [고급 RAG](./rag/advanced-rag.md): hybrid search, reranking, 검색 반복으로 품질을 끌어올립니다.
-
-여기까지 읽으면 사내 문서 Q&A를 만들고 답이 틀렸을 때 어느 단계를 볼지 정할 수 있습니다. 검색 속도와 메모리를 다룰 일이 생기면 [벡터 인덱스](./rag/vector-index.md)를, 여러 문서에 걸친 관계를 묻는 질문이 많으면 [지식 그래프](./rag/knowledge-graph.md)와 [GraphRAG](./rag/graph-rag.md)를 이어서 읽습니다.
-
-### 4단계. 에이전트
-
-검색을 도구 하나로 두고, 모델이 도구를 골라 쓰며 여러 단계를 스스로 진행하게 만듭니다.
-
-1. [에이전트와 도구](./trends/agents-and-tools.md): 도구 호출 루프, MCP, context engineering, 오류 누적을 다룹니다.
-2. [추론 모델](./trends/reasoning-models.md): 답하기 전에 오래 생각하는 모델이고 정확도를 token과 시간으로 삽니다.
-
-여기까지 읽으면 도구를 가진 에이전트의 한 사이클을 그리고 어디서 실패하는지 따져 볼 수 있습니다.
-
-### 5단계. 운영과 비용
-
-서비스로 내보내면 지연, 비용, 품질 측정이 문제가 됩니다.
-
-1. [프리필과 디코드](./nlp/prefill-decode.md): prompt를 읽는 구간과 token을 이어 쓰는 구간은 병목이 다릅니다.
-2. [컨티뉴어스 배칭](./deep-learning/serving.md): 여러 요청을 한 번에 처리해 처리량을 높이는 서빙 방식입니다.
-3. [효율적 추론](./trends/efficient-inference.md): quantization, distillation, speculative decoding으로 비용과 지연을 줄입니다.
-4. [평가](./deep-learning/evaluation.md): 모델 점수를 읽는 법과, 시험 문제가 학습에 섞여 있을 가능성입니다.
-
-모델을 직접 호스팅한다면 [MoE](./trends/moe.md)와 [병렬화](./deep-learning/parallel.md)도 함께 읽습니다.
+- [고급 RAG](./rag/advanced-rag.md): hybrid search, reranking, 검색 반복
+- [지식 그래프](./rag/knowledge-graph.md), [GraphRAG](./rag/graph-rag.md): 문서 사이의 관계를 묻는 질문
+- [MoE](./trends/moe.md), [병렬화](./deep-learning/parallel.md): 모델을 직접 호스팅할 때
