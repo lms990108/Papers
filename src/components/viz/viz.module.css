@@ -87,6 +87,10 @@
   color: #fff;
 }
 
+:global([data-theme='dark']) .btnOn {
+  color: #0b1220;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
@@ -126,8 +130,13 @@
   height: auto;
   margin-left: auto;
   margin-right: auto;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
+}
+
+.svg[data-drag],
+.canvas[data-drag] {
+  touch-action: none;
 }
 
 .canvas {
@@ -138,7 +147,7 @@
   margin: 0 auto;
   border: 1px solid var(--ifm-color-emphasis-200);
   border-radius: 8px;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .t {

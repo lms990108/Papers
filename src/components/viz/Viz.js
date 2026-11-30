@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import s from './viz.module.css';
 
 export const cx = (...a) => a.filter(Boolean).join(' ');
@@ -8,9 +8,38 @@ export const fmt = (x, n = 2) => {
   return (Object.is(v, -0) ? 0 : v).toFixed(n);
 };
 
+// 가로가 넓은 SVG(viewBox 폭 560 이상)는 좁은 화면에서 글자가 너무 작아진다.
+// 이런 그림에만 최소 폭을 주고 바로 바깥 상자에서 가로로 밀어 볼 수 있게 한다.
+const WIDE_VIEWBOX = 560;
+const WIDE_KEEP = 0.85;
+
 export function Viz({title, caption, children}) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const apply = () => {
+      el.querySelectorAll('svg[viewBox]').forEach((sv) => {
+        const vb = sv.viewBox && sv.viewBox.baseVal;
+        if (vb && vb.width >= WIDE_VIEWBOX && !sv.dataset.wide) {
+          sv.dataset.wide = '1';
+          sv.style.minWidth = `${Math.round(vb.width * WIDE_KEEP)}px`;
+          if (sv.parentElement) sv.parentElement.style.overflowX = 'auto';
+        }
+      });
+    };
+    apply();
+    let mo = null;
+    try {
+      mo = new MutationObserver(apply);
+      mo.observe(el, {childList: true, subtree: true});
+    } catch (e) {
+      mo = null;
+    }
+    return () => mo && mo.disconnect();
+  }, []);
   return (
-    <figure className={s.frame}>
+    <figure className={s.frame} ref={ref}>
       {title ? <div className={s.title}>{title}</div> : null}
       {children}
       {caption ? <figcaption className={s.caption}>{caption}</figcaption> : null}
@@ -96,7 +125,7 @@ export function useDrag(svgRef, vw, vh, onMove) {
   return {
     dragging: drag,
     start,
-    svgProps: {onPointerMove: move, onPointerUp: end, onPointerCancel: end},
+    svgProps: {onPointerMove: move, onPointerUp: end, onPointerCancel: end, 'data-drag': 'true'},
   };
 }
 

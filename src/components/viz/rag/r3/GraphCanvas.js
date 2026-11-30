@@ -4,7 +4,7 @@ import {POS, ALL_NODES, FULL} from './graphToy';
 
 const W = 560;
 const H = 290;
-const tint = (c, p = 18) => `color-mix(in srgb, ${c} ${p}%, var(--ifm-background-color))`;
+const tint = (c, p = 18) => `color-mix(in srgb, ${c} ${p}%, var(--ifm-background-surface-color))`;
 const widthOf = (n) => 14 + 11.5 * n.length;
 
 // 작은 지식 그래프를 그리는 공용 그림. 노드는 글자 라벨이 붙은 알약 모양입니다.
