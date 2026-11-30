@@ -81,7 +81,7 @@ Anthropic은 2024년 10월 computer use를 공개했습니다. 모델이 스크�
 
 ### 최종 답과 경로를 같이 평가합니다
 
-답이 맞아도 도구를 서른 번 부르고 비용을 열 배 썼다면 쓸 수 없습니다. 최종 결과와 함께 도구 호출 순서, 단계 수, token 비용, 지연을 기록합니다. 실행마다 경로가 달라지므로 같은 과제를 여러 번 돌려 봅니다. → [평가](../deep-learning/evaluation.md), [에이전트 평가와 관측](./agent-evaluation.md)
+답이 맞아도 도구를 서른 번 부르고 비용을 열 배 썼다면 쓸 수 없습니다. 최종 결과와 함께 도구 호출 순서, 단계 수, token 비용, 지연을 기록합니다. 실행마다 경로가 달라지므로 같은 과제를 여러 번 돌려 봅니다. → [평가](../evaluation/generation-evaluation.md), [에이전트 평가와 관측](../evaluation/agent-evaluation.md)
 
 ## 퀴즈
 

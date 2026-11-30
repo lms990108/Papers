@@ -24,7 +24,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 - **모델 선택과 설정**: 같은 모델에서도 생각을 켜고 끄거나, 생각 길이의 상한(budget)을 정하는 설정이 있습니다.
 - **비용과 지연**: 보이지 않는 생각 token도 출력 token으로 과금되고 시간을 씁니다. → [프리필과 디코드](../nlp/prefill-decode.md)
 - **도구 호출 루프**: 에이전트가 도구를 부르고 결과를 읽는 일을 반복하는 구조입니다. 결과를 받은 뒤 다시 생각하게 할지 정합니다. → [에이전트와 도구](./agents-and-tools.md)
-- **eval 비용**: 점수가 같아도 쓴 token이 열 배 다를 수 있습니다. → [평가](../deep-learning/evaluation.md)
+- **eval 비용**: 점수가 같아도 쓴 token이 열 배 다를 수 있습니다. → [평가](../evaluation/generation-evaluation.md)
 
 ## 왜 필요한가
 
@@ -134,7 +134,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 <summary>더 깊이: 다수결 일반식, 평가에서의 token, 생각 길이와 정확도</summary>
 
 - \(n\)번 시도에서 \(k\)번 이상 맞을 확률은 \(\sum_{i \ge k} \binom{n}{i} p^i (1-p)^{n-i}\)입니다. 다수결은 \(k\)가 과반인 경우입니다. \(p = 0.6\)이면 다섯 번 다수결은 \(10 \times 0.6^3 \times 0.4^2 + 5 \times 0.6^4 \times 0.4 + 0.6^5 = 0.3456 + 0.2592 + 0.07776 \approx 0.683\)입니다. 시도를 두 번 더 늘리면 token이 5/3배가 되고 정확도는 0.035 오릅니다. 시도를 늘릴수록 오름폭이 줄어듭니다.
-- 다수결은 정답을 몰라도 쓸 수 있습니다. [pass@k](../deep-learning/evaluation.md)는 맞는지 확인하는 장치가 있어야 합니다. 같은 "여러 번 뽑기"여도 서로 다른 일입니다.
+- 다수결은 정답을 몰라도 쓸 수 있습니다. [pass@k](../evaluation/generation-evaluation.md)는 맞는지 확인하는 장치가 있어야 합니다. 같은 "여러 번 뽑기"여도 서로 다른 일입니다.
 - 추론 모델을 평가할 때는 점수와 함께 문제당 평균 출력 token, 총 비용, 지연을 같이 적습니다. 점수 차이가 작은데 token이 크게 다르면 비용 대비 이득을 따져야 합니다. 생각 길이를 바꾸면 점수도 바뀌므로, 비교할 때는 설정을 맞춥니다.
 - 생각이 길수록 늘 정확해지는 것은 아닙니다. 쉬운 문제에서 생각이 불필요하게 길어지는 현상(overthinking)이 알려져 있어서 생각 길이의 상한이 필요합니다.
 - 서빙 쪽에서는 생각이 긴 요청이 KV cache를 오래 차지해서 동시에 처리할 수 있는 요청 수가 줄어듭니다. → [컨티뉴어스 배칭](../deep-learning/serving.md)
