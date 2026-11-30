@@ -6,7 +6,7 @@ mdx:
 ---
 
 import SlotSchedule from '@site/src/components/viz/dl/d4/SlotSchedule';
-import PageAlloc from '@site/src/components/viz/dl/d4/PageAlloc';
+import PageAllocAnim from '@site/src/components/viz/dl/d4/PageAllocAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
 continuous batching은 매 회전(모델을 한 번 통과하는 계산 한 번)마다 끝난 요청을 빼고, decode 중인 요청(token을 하나씩 이어 쓰는 중)과 새 요청의 prefill 조각(prompt를 읽는 일의 일부)을 같은 가중치 읽기에 같이 넣는 서빙 방식입니다.
@@ -45,9 +45,13 @@ A는 첫 회전이 끝나는 연산 160에서 token을 받습니다. 연산 합�
 
 <SlotSchedule />
 
-이제 캐시 메모리를 봅니다. 요청이 얼마나 길어질지 미리 모르니 최대 길이만큼 연속으로 예약하는 것이 쉬운 방법이지만 낭비가 큽니다. 그래서 4 token짜리 page를 필요한 만큼 붙입니다(PagedAttention). 최대 길이를 16 token으로 예약하면 token 3개인 A는 13칸이, 8개인 B는 8칸이 비어 32칸 중 실제 캐시는 11칸입니다. page로 붙이면 A는 page 1개(마지막에 1칸 빔), B는 page 2개입니다. 아래 그림에서 두 방식의 빈 칸을 비교해 보세요.
+이제 캐시 메모리를 봅니다. 요청이 얼마나 길어질지 미리 모르니 최대 길이만큼 연속으로 예약하는 것이 쉬운 방법이지만 낭비가 큽니다. 그래서 4 token짜리 page를 필요한 만큼 붙입니다(PagedAttention). 최대 길이를 16 token으로 예약하면 token 3개인 A는 13칸이, 8개인 B는 8칸이 비어 32칸 중 실제 캐시는 11칸입니다. page로 붙이면 A는 page 1개(마지막에 1칸 빔), B는 page 2개입니다.
 
-<PageAlloc />
+아래 그림은 메모리 32칸에 token이 하나씩 도착하는 과정을 자동으로 재생합니다. page로 붙이기에서는 page가 가득 찰 때마다 빈 page를 하나씩 받고, 요청이 끝나면 그 page 번호를 반납합니다. 위쪽 버튼으로 최대 길이 연속 예약으로 바꾸면 같은 단계에서 빈 칸이 얼마나 다른지 비교됩니다. 파랑(A)과 주황(B) 칸이 실제 캐시이고 빨강 칸이 잡아 두고 비어 있는 칸입니다. 8 / 10 단계가 위 설명의 11칸 시점입니다.
+
+<PageAllocAnim />
+
+마지막 단계에서 B가 9 token이 되면 page 3개에 담기고 마지막 page 4칸 중 3칸이 빕니다. page 방식에도 빈 칸은 남지만 최대 길이 전체가 아니라 마지막 page의 나머지뿐입니다.
 
 ## 엔진 설정에서는
 

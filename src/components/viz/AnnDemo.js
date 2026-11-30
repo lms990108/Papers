@@ -165,6 +165,7 @@ export default function AnnDemo({mode = 'graph'}) {
         width={W}
         height={H}
         className={s.canvas}
+        data-drag="true"
         role="img"
         aria-label="점 400개의 근접 그래프와 한 질문의 탐색 결과"
         onPointerDown={(e) => {

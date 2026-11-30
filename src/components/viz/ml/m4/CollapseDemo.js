@@ -76,7 +76,7 @@ function Axis({P, title, tone}) {
       <line x1={px(0)} x2={px(0)} y1="52" y2="72" stroke="var(--ifm-color-emphasis-400)" />
       {DATA.map((d, i) => (
         <g key={i}>
-          <circle cx={px(P[0] * d.x)} cy={62 - (i % 2) * 14} r="8" fill="var(--ifm-background-color)" stroke={d.y ? 'var(--vb)' : 'var(--va)'} strokeWidth="2" />
+          <circle cx={px(P[0] * d.x)} cy={62 - (i % 2) * 14} r="8" fill="var(--ifm-background-surface-color)" stroke={d.y ? 'var(--vb)' : 'var(--va)'} strokeWidth="2" />
           <text x={px(P[0] * d.x)} y={66 - (i % 2) * 14} textAnchor="middle" className={s.t} fontSize="11">{d.y ? 8 : 3}</text>
         </g>
       ))}

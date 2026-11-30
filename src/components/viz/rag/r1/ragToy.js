@@ -26,7 +26,9 @@ export const rankChunks = (qvec) =>
 
 export const box = (extra) => ({
   padding: '8px 12px',
-  border: '1px solid var(--ifm-color-emphasis-300)',
+  borderWidth: 1,
+  borderStyle: 'solid',
+  borderColor: 'var(--ifm-color-emphasis-300)',
   borderRadius: 8,
   background: 'var(--ifm-background-color)',
   fontSize: '0.88rem',

@@ -6,7 +6,7 @@ mdx:
 ---
 
 import HybridFuse from '@site/src/components/viz/rag/r4/HybridFuse';
-import RerankFunnel from '@site/src/components/viz/rag/r4/RerankFunnel';
+import RerankFunnelAnim from '@site/src/components/viz/rag/r4/RerankFunnelAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
 고급 RAG는 한 번 검색하고 한 번 답하는 기본 RAG가 틀리는 자리마다 붙이는 보강입니다. 어느 것도 항상 더 좋은 것은 아니고 대가가 있어서, 기본 RAG를 먼저 재 본 뒤에 문제가 보이는 곳에만 붙입니다.
@@ -54,9 +54,9 @@ c7은 두 목록에서 모두 점수를 받고 c8은 한 목록에서만 받으�
 
 임베딩 검색은 질문과 청크를 따로 벡터로 만들기 때문에 둘이 서로를 보지 못합니다. reranking에서는 cross-encoder가 질문과 청크를 한 입력으로 함께 읽고 점수를 매깁니다. 더 정확하지만 질문과 청크 쌍마다 모델을 돌려야 합니다. 청크 100만 개 전부에 쓰면 질문마다 100만 쌍을 돌려야 해서 쓸 수 없습니다. 그래서 값싼 검색이 후보 n개를 넉넉히 뽑고, 그 후보 안에서만 순서를 다시 매겨 상위 m개를 prompt에 붙입니다. 예로 n=20, m=5이면 20쌍을 점수화해 5개를 붙이고, 쌍당 10ms를 순차로 돌리면 200ms가 듭니다.
 
-아래 그림에서 후보 수 n을 1에서 8로 움직여 보세요. n이 작으면 정답 c1이 후보 밖이라 reranking이 한 번도 보지 못하고, n이 3이 되면 후보에 들어와 1등으로 올라옵니다. 쌍당 시간 10ms는 설명용 값입니다.
+아래 그림은 질문 "휴가 일수"로 이 깔때기를 자동으로 되풀이해 보여 줍니다. 1단계 검색이 세운 순서에서 위의 n개가 후보로 뽑히고, reranker가 후보를 한 쌍씩 읽어 점수를 매기고, 점수가 큰 순서로 다시 줄을 세운 뒤 위에서 m개만 prompt로 내보냅니다. 오른쪽 위 상자에 호출 횟수와 누적 시간이 쌓이는 것을 보세요. 버튼으로 n을 2로 바꾸면 정답 c1(1단계 3위)이 후보 밖이라 reranker가 한 번도 보지 못하고, n이 3 이상이면 후보에 들어와 1등으로 올라옵니다. 일시정지와 이전·다음으로 한 단계씩 볼 수 있습니다. 재정렬 점수와 쌍당 시간 10ms는 설명용 값입니다.
 
-<RerankFunnel />
+<RerankFunnelAnim />
 
 ## agentic RAG
 

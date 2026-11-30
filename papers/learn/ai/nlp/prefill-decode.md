@@ -5,7 +5,7 @@ mdx:
   format: mdx
 ---
 
-import KvCacheGrowth from '@site/src/components/viz/nlp/g6/KvCacheGrowth';
+import KvCacheAnim from '@site/src/components/viz/nlp/g6/KvCacheAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
 LLM 서빙은 두 구간으로 나뉩니다. prompt의 token을 한꺼번에 읽는 구간이 prefill이고, 그다음부터 token을 하나씩 이어 쓰는 구간이 decode입니다. 에이전트 개발에서 지연 시간과 비용을 직접 좌우하는 개념입니다.
@@ -35,9 +35,13 @@ TTFT(time to first token)는 요청을 보낸 뒤 첫 token이 나올 때까지�
 
 token 하나당 걸리는 시간은 prefill이 decode보다 훨씬 짧습니다. 하는 일이 다르기 때문입니다. prefill은 token 여러 개가 가중치를 한 번 읽는 동안 함께 곱해져서 계산이 빽빽합니다(계산 속도가 시간을 정하는 compute-bound). decode는 token 하나를 만들 때마다 가중치 전체를 다시 읽습니다. 70억 파라미터 모델을 bfloat16으로 두면 14GB입니다. 메모리 대역폭이 초당 2TB인 GPU는 이것을 읽는 데만 7ms가 듭니다(메모리에서 읽는 속도가 시간을 정하는 memory-bound). token 하나에 최소 7ms이므로 요청 하나의 속도는 이론상 초당 140 token 안팎이 상한입니다.
 
-decode의 한 걸음에서 KV cache는 이렇게 쓰입니다. 새 token은 자기 key와 value만 새로 계산해 cache에 덧붙이고, 앞 token의 값은 cache에서 읽습니다. query는 한 번 쓰고 버립니다. 과거 token의 query는 다시 쓰이지 않아서 저장하지 않습니다. 아래 그림에서 prefill 뒤에 token이 하나씩 붙을 때 캐시가 쌓이는 모습과, 캐시가 없을 때 다시 계산해야 하는 양을 비교해 보세요.
+decode의 한 걸음에서 KV cache는 이렇게 쓰입니다. 새 token은 자기 key와 value만 새로 계산해 cache에 덧붙이고, 앞 token의 값은 cache에서 읽습니다. query는 한 번 쓰고 버립니다. 과거 token의 query는 다시 쓰이지 않아서 저장하지 않습니다.
 
-<KvCacheGrowth />
+아래 그림은 prompt 4 token을 prefill로 읽은 뒤 decode를 4번 하는 과정을 자동으로 재생합니다. 위 줄은 KV cache를 쓰는 경우, 아래 줄은 쓰지 않는 경우입니다. 칸 하나는 token 하나의 key 또는 value이고, 색은 그 칸을 어떻게 얻었는지를 뜻합니다. 파랑은 캐시에서 읽은 칸, 주황은 그 step에 새로 계산한 칸, 점선은 아직 없거나 남아 있지 않은 칸입니다. token이 하나 붙을 때마다 위 줄은 새 칸만 주황이 되고, 아래 줄은 앞 token까지 전부 주황이 됩니다. 일시정지한 뒤 이전과 다음으로 한 장면씩 넘기면 연산 횟수가 어떻게 달라지는지 따라갈 수 있습니다. 연산은 token 하나에 32번으로 세며, 뒤의 '더 깊이'에 나오는 4×4 가중치 예와 같은 단위입니다.
+
+<KvCacheAnim />
+
+그림의 마지막 장면에서 누적 연산은 캐시 있음 256번, 캐시 없음 960번입니다. 길이가 길수록 이 차이는 커지고, 앞의 4,000 token 예에서는 약 470배가 됩니다. 대신 위 줄은 token마다 수 8개(key 4개와 value 4개)를 메모리에 남기며, 이 비용이 아래 '기억할 것' 세 번째 절의 주제입니다.
 
 ## 기억할 것 네 가지
 
