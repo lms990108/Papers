@@ -9,7 +9,7 @@ LLM과 에이전트를 만들 때 요즘 자주 마주치는 흐름을 모았습
 - **Mixture of Experts**: 총 파라미터는 크고 token당 쓰는 파라미터는 작은 구조입니다. 호스팅할 때 메모리가 병목입니다. → [MoE](./moe.md)
 - **에이전트와 도구**: 도구 호출 루프, MCP, context engineering, 오류 누적을 다룹니다. → [에이전트와 도구](./agents-and-tools.md)
 - **효율적 추론**: quantization, distillation, speculative decoding으로 비용과 지연을 줄입니다. → [효율적 추론](./efficient-inference.md)
-- **에이전트 평가와 관측**: trace를 남기고, 결과뿐 아니라 경로를 채점하고, 실패를 회귀 테스트로 쌓습니다. → [에이전트 평가와 관측](./agent-evaluation.md)
+- **에이전트 평가와 관측**: trace를 남기고, 결과뿐 아니라 경로를 채점하고, 실패를 회귀 테스트로 쌓습니다. → [에이전트 평가와 관측](../evaluation/agent-evaluation.md)
 - **에이전트 보안**: 읽는 글에 숨은 지시(prompt injection)와 메모리 오염을 권한 구조로 줄입니다. → [에이전트 보안](./agent-security.md)
 - **구조화 출력**: schema를 강제해 tool call 인자와 JSON이 깨지지 않게 합니다. → [구조화 출력](./structured-output.md)
 - **PyTorch의 새 개념**: torch.compile, FlexAttention, float8, 분산 학습처럼 모델과 서빙 엔진 뒤에서 일어나는 일입니다. 배경 지식입니다. → [PyTorch의 새 개념](./pytorch-new-concepts.md)
@@ -17,4 +17,4 @@ LLM과 에이전트를 만들 때 요즘 자주 마주치는 흐름을 모았습
 
 ## 읽는 순서
 
-이 섹션은 [프리필과 디코드](../nlp/prefill-decode.md)와 [컨티뉴어스 배칭](../deep-learning/serving.md)을 읽었다고 가정합니다. 에이전트를 만든다면 [에이전트와 도구](./agents-and-tools.md)부터 읽고, 이어서 [구조화 출력](./structured-output.md), [에이전트 평가와 관측](./agent-evaluation.md), [에이전트 보안](./agent-security.md)을 읽습니다. 그다음 모델 선택과 비용이 궁금해지면 [추론 모델](./reasoning-models.md)과 [효율적 추론](./efficient-inference.md)으로 넘어갑니다. 모델을 직접 호스팅한다면 [MoE](./moe.md)를 함께 읽습니다. 처음부터 순서대로 읽어도 됩니다.
+이 섹션은 [프리필과 디코드](../nlp/prefill-decode.md)와 [컨티뉴어스 배칭](../deep-learning/serving.md)을 읽었다고 가정합니다. 에이전트를 만든다면 [에이전트와 도구](./agents-and-tools.md)부터 읽고, 이어서 [구조화 출력](./structured-output.md), [에이전트 평가와 관측](../evaluation/agent-evaluation.md), [에이전트 보안](./agent-security.md)을 읽습니다. 그다음 모델 선택과 비용이 궁금해지면 [추론 모델](./reasoning-models.md)과 [효율적 추론](./efficient-inference.md)으로 넘어갑니다. 모델을 직접 호스팅한다면 [MoE](./moe.md)를 함께 읽습니다. 처음부터 순서대로 읽어도 됩니다.

@@ -24,4 +24,3 @@ LLM과 임베딩 모델이 어떻게 만들어지고 돌아가는지를 다루�
 - [디퓨전과 플로 (diffusion, flow)](./generation.md)
 - [컨티뉴어스 배칭 (continuous batching)](./serving.md)
 - [병렬화 (parallelism)](./parallel.md)
-- [평가 (evaluation)](./evaluation.md)
