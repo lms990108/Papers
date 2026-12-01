@@ -56,10 +56,13 @@ const PAPERS = [
 
 const AREAS = [
   {to: '/learn/ai/machine-learning/', title: '머신러닝', note: '회귀와 분류, softmax, HMM'},
-  {to: '/learn/ai/deep-learning/', title: '딥러닝', note: '신경망, CNN, VLM, 서빙'},
+  {to: '/learn/ai/deep-learning/', title: '딥러닝', note: '신경망, CNN, VLM, diffusion'},
   {to: '/learn/ai/nlp/', title: '자연어 처리', note: 'token, 임베딩, 트랜스포머, LLM'},
-  {to: '/learn/ai/rag/', title: 'RAG', note: 'chunking, 검색, grounding'},
-  {to: '/learn/ai/trends/', title: '최신 동향', note: '추론 모델, MoE, 에이전트, 효율적 추론'},
+  {to: '/learn/ai/inference/', title: '추론·서빙', note: 'KV 캐시, 서빙, 양자화, MoE'},
+  {to: '/learn/ai/rag/', title: 'RAG', note: '검색, 그래프 RAG, 벡터 DB 운영'},
+  {to: '/learn/ai/agent/', title: '에이전트', note: '도구 호출, 워크플로, 보안'},
+  {to: '/learn/ai/evaluation/', title: '평가', note: '검색 지표, RAGAS, LLM 심판'},
+  {to: '/learn/ai/trends/', title: '최신 동향', note: '시기별 타임라인'},
 ];
 
 function Card({to, label, title, children}) {

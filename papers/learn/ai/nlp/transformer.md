@@ -13,7 +13,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 에이전트를 만들 때는 구조 자체보다 구조가 정하는 숫자를 만납니다.
 
 - **모델 크기와 GPU 메모리**: 블록 수와 벡터 길이로 파라미터 수가 정해지고, 그 수가 가중치 메모리입니다.
-- **context window와 KV cache**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [KV 캐시](./kv-cache.md), [프리필과 디코드](./prefill-decode.md)
+- **context window와 KV cache**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [KV 캐시](../inference/kv-cache.md), [프리필과 디코드](../inference/prefill-decode.md)
 - **모델 종류**: 생성용 LLM, 임베딩 모델, 번역 모델이 같은 블록으로 다르게 조립됩니다.
 
 ## 왜 필요한가
@@ -22,7 +22,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 다만 셀프 어텐션만 쌓아서는 모델이 되지 않습니다. 어텐션은 value를 비율대로 섞는 계산이라, token 하나하나의 정보를 따로 가공하는 단계가 빠져 있습니다. 또 층을 깊게 쌓으면 학습 신호가 앞쪽 층까지 닿지 못하는 일이 생깁니다. → [기울기 소실](../deep-learning/gradient-vanishing.md) 트랜스포머는 섞는 단계(어텐션) 뒤에 가공하는 단계(FFN)를 두고, 더하기와 정규화로 감싸서 깊게 쌓을 수 있게 만든 구조입니다.
 
-학습과 입력 읽기는 병렬이지만, 답을 생성할 때는 token을 하나 만들어야 다음 token의 입력이 생겨서 한 개씩 순서대로 만듭니다. → [프리필과 디코드](./prefill-decode.md)
+학습과 입력 읽기는 병렬이지만, 답을 생성할 때는 token을 하나 만들어야 다음 token의 입력이 생겨서 한 개씩 순서대로 만듭니다. → [프리필과 디코드](../inference/prefill-decode.md)
 
 ## 블록 하나
 

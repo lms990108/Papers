@@ -18,6 +18,12 @@ RAG는 질문에 답하기 전에 관련 문서 조각을 찾아 prompt에 붙�
 
 모델은 학습에 없던 사내 규정을 모릅니다. 규정 전체를 매번 prompt에 넣기에는 context window가 모자라거나 비용이 큽니다. 그래서 질문과 가까운 조각만 골라 붙입니다.
 
+## 이 섹션의 구성
+
+- **기초**(이 페이지와 청킹, 검색, 벡터 인덱스, 그라운딩, 고급 RAG): 파이프라인과 단계별 설정입니다.
+- **[그래프 RAG](./graph/index.md)**: 관계를 따라가야 하는 질문을 위한 지식 그래프입니다.
+- **[RAG 운영](./operations/index.md)**: 규모가 커질 때 만나는 메모리, 디스크, 벡터 DB 선택입니다.
+
 ## 파이프라인
 
 미리 해 두는 일과 질문이 올 때 하는 일로 나뉩니다. 미리 문서를 잘라 청크라는 조각으로 만들고, 청크마다 임베딩(뜻을 담은 숫자 벡터)을 계산해 검색용 색인에 넣어 둡니다. 질문이 오면 질문도 임베딩해 가까운 청크 k개(top-k)를 찾고, 그 청크와 질문을 prompt로 묶어 LLM에 보냅니다.
@@ -40,7 +46,8 @@ RAG는 질문에 답하기 전에 관련 문서 조각을 찾아 prompt에 붙�
 | 색인 | 인덱스 종류, 메모리와 recall(정답을 얼마나 찾아내는지)의 균형 | [벡터 인덱스](./vector-index.md) |
 | prompt | 근거 배치, 인용 형식, 모르면 모른다고 하는 지시 | [그라운딩](./grounding.md) |
 | 보강 | hybrid search, reranking, 검색 반복 | [고급 RAG](./advanced-rag.md) |
-| 관계형 질문 | 지식 그래프, 커뮤니티 요약 | [지식 그래프](./knowledge-graph.md), [그래프 자동 구축](./graph-construction.md), [GraphRAG](./graph-rag.md), [Text-to-Cypher](./text-to-cypher.md) |
+| 관계형 질문 | 지식 그래프, 커뮤니티 요약 | [그래프 RAG](./graph/index.md): [지식 그래프](./graph/knowledge-graph.md), [그래프 자동 구축](./graph/graph-construction.md), [GraphRAG](./graph/graph-rag.md), [Text-to-Cypher](./graph/text-to-cypher.md) |
+| 대규모 운영 | 메모리와 디스크 계산, 양자화, 벡터 DB 선택, 색인 파이프라인 | [RAG 운영](./operations/index.md) |
 
 ## 정리
 
@@ -63,11 +70,11 @@ RAG는 질문에 답하기 전에 관련 문서 조각을 찾아 prompt에 붙�
 ]} />
 
 <details>
-<summary>더 깊이: 이 사이트의 RAG 글 읽는 순서</summary>
+<summary>더 깊이: 이 사이트의 RAG 글 읽는 순서 (기초, 그래프, 운영)</summary>
 
 - 기본 흐름은 청킹, 검색, 그라운딩 순서입니다. [LLM](../nlp/llm.md), [임베딩](../nlp/embedding.md), [코사인 유사도](../nlp/cosine-similarity.md)를 먼저 읽어 두면 편합니다.
-- 검색 속도와 메모리를 다룰 일이 생기면 [벡터 인덱스](./vector-index.md)를 봅니다.
-- 한 청크에 답이 없는 질문이나 코퍼스 전체를 묻는 질문은 [지식 그래프](./knowledge-graph.md)와 [GraphRAG](./graph-rag.md)가 다룹니다.
+- 검색 속도와 메모리를 다룰 일이 생기면 [벡터 인덱스](./vector-index.md)를 봅니다. 벡터가 수천만 개가 되는 규모에서는 [RAG 운영](./operations/index.md)으로 이어집니다.
+- 한 청크에 답이 없는 질문이나 코퍼스 전체를 묻는 질문은 [지식 그래프](./graph/knowledge-graph.md)와 [GraphRAG](./graph/graph-rag.md)가 다룹니다.
 - 생성 단계의 계산은 [LLM](../nlp/llm.md)과 같습니다. RAG는 새 손실 함수를 만들지 않고 입력에 조각이 더 붙을 뿐입니다.
 
 </details>

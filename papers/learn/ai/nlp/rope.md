@@ -12,8 +12,8 @@ RoPE는 query와 key를 token의 위치에 비례하는 각도만큼 돌려서 �
 에이전트를 만들 때는 이런 곳에서 만납니다.
 
 - **context window 확장 설정**: 모델 카드나 서빙 설정에 `rope_theta`, `rope_type`, `factor` 같은 값이 나옵니다. 이 값이 긴 입력에서 품질을 좌우합니다.
-- **긴 context 논문**: "저주파 성분", "고주파 성분"이라는 말이 RoPE의 성질을 가리킵니다. 최신 희소 어텐션과 추측 디코딩 논문에도 나옵니다. → [희소 어텐션](../trends/sparse-attention.md)
-- **KV cache**: 저장된 key에는 위치에 따른 회전이 이미 들어 있을 수 있습니다. → [KV 캐시](./kv-cache.md)
+- **긴 context 논문**: "저주파 성분", "고주파 성분"이라는 말이 RoPE의 성질을 가리킵니다. 최신 희소 어텐션과 추측 디코딩 논문에도 나옵니다. → [희소 어텐션](../inference/sparse-attention.md)
+- **KV cache**: 저장된 key에는 위치에 따른 회전이 이미 들어 있을 수 있습니다. → [KV 캐시](../inference/kv-cache.md)
 
 ## 왜 필요한가
 
@@ -123,7 +123,7 @@ KV cache와는 이렇게 이어집니다. 구현에 따라 다르지만 많은 �
 
 1. `factor`와 `--max-model-len`은 함께 바꿈
    - vLLM 문서는 `max_model_len`이 원래 길이 × `factor`이고 KV cache 사전 할당과 요청 길이 제한에 쓰인다고 설명. vLLM 문서의 예도 둘을 함께 바꿈
-   - 길어진 만큼 요청당 KV cache가 늘므로 동시 요청 수가 줄어듦 → [KV 캐시](./kv-cache.md)
+   - 길어진 만큼 요청당 KV cache가 늘므로 동시 요청 수가 줄어듦 → [KV 캐시](../inference/kv-cache.md)
 2. 설정만으로 긴 context 품질이 보장되지 않음
    - PI는 최대 1,000 step, YaRN은 400 step 안팎의 추가 학습을 거친 결과가 논문의 수치. 설정 값만 바꾼 경우는 이 문서가 확인하지 않았음
    - 긴 입력에서 찾기, 인용, 도구 호출 정확도를 내 eval로 먼저 확인
@@ -146,6 +146,6 @@ KV cache와는 이렇게 이어집니다. 구현에 따라 다르지만 많은 �
 - 더하는 방식과 달리 돌리기는 벡터 길이를 바꾸지 않습니다. RoFormer 논문은 이 성질이 선형 어텐션과 함께 쓰기 좋다고 설명합니다.
 - 짝을 어떻게 묶는지(이웃 칸끼리, 앞쪽 절반과 뒤쪽 절반)는 구현마다 달라서 가중치를 옮길 때 확인해야 합니다. 이 문서는 그 구현 차이를 확인하지 않았습니다.
 - Gemma 4 기술 보고서(검색으로 확인한 문장)는 global 층에 p-RoPE(p=0.25), 국소 sliding window 층에 일반 RoPE를 쓴다고 적습니다. p-RoPE의 정의는 Barbero 외 논문에서 확인해야 하고 이 문서는 읽지 않았습니다.
-- 희소 어텐션처럼 top-k로 읽을 token을 고르는 방식에서 저주파 성분이 중요한 이유는 위 DFly2 절을 봅니다. → [희소 어텐션](../trends/sparse-attention.md)
+- 희소 어텐션처럼 top-k로 읽을 token을 고르는 방식에서 저주파 성분이 중요한 이유는 위 DFly2 절을 봅니다. → [희소 어텐션](../inference/sparse-attention.md)
 
 </details>

@@ -97,3 +97,5 @@ c_j = \mathrm{round}\!\left(\frac{x_j - \min_j}{\text{step}_j}\right)
 복원값 \(\hat{x}_j = \min_j + c_j \cdot \text{step}_j\)의 오차는 \(\text{step}_j / 2\) 이하입니다. 8비트에서 6비트로 가면 눈금이 256개에서 64개가 되어 오차 폭이 약 4배입니다. 점수는 1024개 곱의 합이라 차원마다의 오차가 서로 상쇄되어 순위가 덜 흔들리지만, 정도는 데이터마다 달라 직접 재야 합니다. 고른 청크는 [그라운딩](./grounding.md)에서 질문과 이어 붙입니다.
 
 </details>
+
+벡터가 수천만 개로 커지면 인덱스 종류별 메모리와 선택은 [ANN 알고리즘](./operations/ann-algorithms.md)과 [용량 산정](./operations/capacity-planning.md)에서 이어집니다.

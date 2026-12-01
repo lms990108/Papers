@@ -1,6 +1,6 @@
 ---
 title: 고급 RAG (hybrid search, reranking, agentic RAG)
-sidebar_position: 7
+sidebar_position: 4.5
 mdx:
   format: mdx
 ---
@@ -113,7 +113,7 @@ BM25는 단어 빈도와 희귀도(idf)를 쓰는 점수입니다. 질문 단어
 - **agentic RAG**: 정의가 문헌마다 다릅니다. ReAct는 추론과 행동을 번갈아 하고, IRCoT는 추론 문장마다 검색을 끼우며, FLARE는 확신이 낮을 때 검색하고, Self-RAG는 반성 token으로 검색 여부를 정합니다. 이 글은 모델의 출력이 다음 검색의 횟수나 내용을 정하는 반복 구조를 넓게 가리킵니다.
 - Anthropic의 Contextual Retrieval 글은 자체 평가에서 contextual embedding과 contextual BM25를 합친 설정은 상위 20개에서 정답을 놓친 비율이 2.9%였고, 150개를 가져와 reranking으로 20개로 줄이면 1.9%였다고 밝혔습니다. 한 회사의 설정에서 나온 값입니다.
 
-앞 단계는 [검색](./retrieval.md), [그라운딩](./grounding.md)입니다. 지식 그래프를 따라가는 검색은 [지식 그래프](./knowledge-graph.md)와 [GraphRAG](./graph-rag.md)에서 다룹니다. BM25는 [TF-IDF](../nlp/tf-idf.md)와 같은 계열이고, 재정렬에 쓰는 cross-encoder는 [BERT](../nlp/bert.md)와 이어집니다.
+앞 단계는 [검색](./retrieval.md), [그라운딩](./grounding.md)입니다. 지식 그래프를 따라가는 검색은 [지식 그래프](./graph/knowledge-graph.md)와 [GraphRAG](./graph/graph-rag.md)에서 다룹니다. BM25는 [TF-IDF](../nlp/tf-idf.md)와 같은 계열이고, 재정렬에 쓰는 cross-encoder는 [BERT](../nlp/bert.md)와 이어집니다.
 
 참고 자료
 
