@@ -15,7 +15,7 @@ import AgentLoopAnim from '@site/src/components/viz/nlp/AgentLoopAnim';
 - **tool calling**: 모델이 도구 이름과 JSON 인자를 출력하고, 실행은 호출자가 합니다. → [도구 호출](./tool-calling.md)
 - **MCP 서버 연결**: 도구와 데이터 소스를 표준 규격으로 붙입니다. → [MCP](./mcp.md)
 - **멀티 에이전트**: 에이전트 여러 개가 역할을 나눕니다. → [멀티 에이전트](./multi-agent.md)
-- **긴 작업의 context 관리**: 도구 결과가 쌓여 context window가 차고 비용이 늡니다. → [LLM](../nlp/llm.md)
+- **긴 작업의 context 관리**: 도구 결과가 쌓여 context window가 차고 비용이 늡니다. → [컨텍스트 엔지니어링](./context-engineering.md)
 - **코딩 에이전트, GUI 에이전트**: 파일을 고치고 테스트를 돌리거나, 스크린샷을 보고 클릭합니다.
 - **권한과 승인**: 에이전트가 쓸 수 있는 도구가 곧 사고가 났을 때의 피해 범위입니다. → [grounding](../rag/grounding.md)
 
@@ -70,7 +70,7 @@ harness   함수를 실행하고 {"remaining": 7}을 context에 붙여 모델을
    - 붙인 MCP 서버가 늘수록 도구 정의가 늘어 앞의 입력 비용도 같이 늚
 3. context에는 필요한 것만 넣음
    - 도구 결과는 통째로 붙이지 않고 필요한 줄만 자름. 대화가 길면 앞부분을 요약(compaction), 많은 문서는 필요할 때 검색. → [RAG](../rag/index.md)
-   - 오래 쓸 내용은 파일이나 메모리에 적어 두고 필요할 때 읽게 함. 무엇을 넣고 뺄지 설계하는 일이 context engineering
+   - 오래 쓸 내용은 파일이나 메모리에 적어 두고 필요할 때 읽게 함. 무엇을 넣고 뺄지 설계하는 일이 context engineering. 기법과 대가는 → [컨텍스트 엔지니어링](./context-engineering.md)
    - Liu 외(2023, "Lost in the Middle"): 긴 입력의 가운데 내용은 덜 활용되므로 길게 붙일수록 손해일 수 있음. → [grounding](../rag/grounding.md)
 4. GUI 에이전트와 코딩 에이전트는 대표 사례이고 한계가 같음
    - Anthropic은 2024년 10월 computer use 공개. 둘 다 단계가 길고 화면 한 장이나 테스트 한 번마다 모델을 불러 느림

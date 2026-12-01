@@ -10,6 +10,7 @@ sidebar_position: 0
 | 상황 | 먼저 볼 페이지 |
 | --- | --- |
 | 도구를 붙이고 루프를 어떻게 돌리는지, 긴 작업에서 context가 왜 커지는지 모르겠다 | [에이전트 루프](./agents-and-tools.md) |
+| 긴 작업에서 context가 차서 비용이 늘고 답이 흐려진다 | [컨텍스트 엔지니어링](./context-engineering.md) |
 | 모델이 도구를 어떻게 부르는지, 도구 정의를 어떻게 써야 하는지 모르겠다 | [도구 호출](./tool-calling.md) |
 | MCP(도구를 붙이는 표준 규격)가 무엇이고 서버를 붙여도 되는지 모르겠다 | [MCP](./mcp.md) |
 | tool call 인자나 JSON이 가끔 깨져서 파서가 죽는다 | [구조화 출력](./structured-output.md) |
@@ -21,13 +22,14 @@ sidebar_position: 0
 
 ## 읽는 순서
 
-1. [에이전트 루프](./agents-and-tools.md): 도구 호출을 반복하는 루프와 context 관리
-2. [도구 호출](./tool-calling.md): 호출 규격, 도구 정의, 오류를 돌려주는 법
-3. [MCP](./mcp.md): 도구를 표준 규격으로 붙이는 구조와 보안
-4. [구조화 출력](./structured-output.md): 호출 인자가 깨지지 않게 하는 기본 장치
-5. [에이전트 워크플로](./agent-workflows.md): 루프를 상태 그래프로 설계하는 법(LangGraph)
-6. [멀티 에이전트](./multi-agent.md): 역할을 나누는 패턴과 그 비용
-7. [에이전트 보안](./agent-security.md): prompt injection(읽는 글에 숨은 지시)과 권한·승인 구조
-8. [에이전트 스택](./agent-stack.md): 나머지 부품의 전체 지도
+1. [에이전트 루프](./agents-and-tools.md): 도구 호출을 반복하는 루프
+2. [컨텍스트 엔지니어링](./context-engineering.md): context에 무엇을 넣고 뺄지 설계하는 법
+3. [도구 호출](./tool-calling.md): 호출 규격, 도구 정의, 오류를 돌려주는 법
+4. [MCP](./mcp.md): 도구를 표준 규격으로 붙이는 구조와 보안
+5. [구조화 출력](./structured-output.md): 호출 인자가 깨지지 않게 하는 기본 장치
+6. [에이전트 워크플로](./agent-workflows.md): 루프를 상태 그래프로 설계하는 법(LangGraph)
+7. [멀티 에이전트](./multi-agent.md): 역할을 나누는 패턴과 그 비용
+8. [에이전트 보안](./agent-security.md): prompt injection(읽는 글에 숨은 지시)과 권한·승인 구조
+9. [에이전트 스택](./agent-stack.md): 나머지 부품의 전체 지도
 
-처음이면 1번과 8번을 먼저 읽어 전체 모양을 잡고, 만들면서 2번부터 7번을 찾아 읽어도 됩니다.
+처음이면 1번과 9번을 먼저 읽어 전체 모양을 잡고, 만들면서 2번부터 8번을 찾아 읽어도 됩니다.
