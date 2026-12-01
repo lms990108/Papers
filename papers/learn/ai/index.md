@@ -8,6 +8,7 @@ title: AI
 - [딥러닝](./deep-learning/): 신경망과 학습 절차, 그리고 서빙입니다. 앞쪽 신경망 기초까지 읽고 자연어처리로 넘어가도 됩니다. 뒤쪽의 서빙과 병렬화는 뒤 섹션에서 링크로 이어집니다.
 - [자연어처리](./nlp/): 글을 token으로 바꾸는 일부터 LLM이 token을 만드는 과정까지입니다.
 - [RAG](./rag/): LLM이 모르는 문서를 찾아 붙여 답하게 하는 방법입니다.
+- [RAG·에이전트 인프라](./infra/): 벡터가 수천만 개가 될 때 메모리와 디스크를 계산하고, 양자화와 벡터 DB를 고르고, 색인 파이프라인을 운영하는 방법입니다.
 - [평가](./evaluation/): 검색 지표, RAG 평가(RAGAS), LLM 심판, 에이전트 평가, 벤치마크 읽는 법입니다. 만든 시스템이 잘 되는지 재는 방법을 모았습니다.
 - [최신 동향](./trends/): 추론 모델, MoE, 에이전트, 효율적 추론처럼 빠르게 바뀌는 쪽입니다. 앞 섹션을 읽은 뒤 봅니다.
 
@@ -48,7 +49,16 @@ title: AI
 - [효율적 추론](./trends/efficient-inference.md): quantization, distillation, speculative decoding
 - [평가](./evaluation/): 지표를 고르는 법, 점수 읽는 법, 시험 문제 오염
 
-### 6단계: 고도화
+### 6단계: 인프라
+
+- [용량 산정](./infra/capacity-planning.md): 벡터 N개의 메모리와 디스크 계산
+- [양자화 실무](./infra/quantization.md): 비트를 낮출 때 줄어드는 것과 잃는 recall
+- [Elasticsearch](./infra/elasticsearch.md), [Milvus](./infra/milvus.md): 디스크와 메모리가 커지는 이유
+- [벡터 DB 고르기](./infra/vector-db-comparison.md): 병목별 선택 기준
+- [색인 파이프라인](./infra/ingestion-pipeline.md): 대용량 적재, 증분 갱신, 재색인
+- [에이전트 스택](./infra/agent-stack.md): 메모리, 캐시, 파서, 관측 같은 나머지 부품
+
+### 7단계: 고도화
 
 - [고급 RAG](./rag/advanced-rag.md): hybrid search, reranking, 검색 반복
 - [지식 그래프](./rag/knowledge-graph.md), [GraphRAG](./rag/graph-rag.md): 문서 사이의 관계를 묻는 질문
