@@ -13,10 +13,10 @@ sidebar_position: 0
 | 동시 요청이 늘면 GPU 메모리가 먼저 찬다. context가 길수록 요청 수가 줄어든다 | [KV 캐시](./kv-cache.md) |
 | 요청이 몰릴 때 처리량을 올리고 싶다 | [컨티뉴어스 배칭](./serving.md) |
 | 모델이 GPU 한 장에 안 들어간다 | [병렬화](./parallel.md) |
-| 같은 품질에서 비용과 지연을 줄이고 싶다(quantization, distillation, speculative decoding) | [효율적 추론](./efficient-inference.md) |
-| 파라미터는 큰데 호스팅 비용이 왜 이런지 모르겠다 | [MoE](./moe.md) |
+| 같은 품질에서 비용과 지연을 줄이고 싶다(가중치를 낮은 비트로 저장하는 quantization, 큰 모델로 작은 모델을 가르치는 distillation, 작은 모델이 먼저 써 보는 speculative decoding) | [효율적 추론](./efficient-inference.md) |
+| 파라미터는 큰데 호스팅 비용이 왜 이런지 모르겠다(token마다 일부 expert만 쓰는 MoE 모델) | [MoE](./moe.md) |
 | 긴 context의 attention 비용을 어떻게 줄이는지 궁금하다 | [희소 어텐션](./sparse-attention.md) |
-| speculative decoding의 drafter가 어떻게 만들어지는지 궁금하다 | [drafter](./speculative-drafters.md) |
+| speculative decoding의 drafter(token을 먼저 제안하는 쪽)가 어떻게 만들어지는지 궁금하다 | [drafter](./speculative-drafters.md) |
 | 서빙 엔진 뒤에서 쓰이는 PyTorch 기능(torch.compile, FlexAttention, float8)이 궁금하다 | [PyTorch의 새 개념](./pytorch-new-concepts.md) |
 
 ## 읽는 순서

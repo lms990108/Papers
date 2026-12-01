@@ -9,20 +9,20 @@ mdx:
 
 LLM 에이전트의 입력과 출력은 거의 다 글이어서, 이 영역의 개념이 곧 LLM과 RAG의 바탕입니다.
 
-- **prompt와 응답**: 글을 token으로 자르고 번호로 바꿔 모델에 넣습니다. 비용과 context window가 token 수로 정해집니다. → [토큰화](./tokenization.md)
+- **prompt와 응답**: 글을 token으로 자르고 번호로 바꿔 모델에 넣습니다. 비용과 context window(한 번에 넣을 수 있는 token 한도)가 token 수로 정해집니다. → [토큰화](./tokenization.md)
 - **검색(RAG)**: 글을 벡터로 바꿔 가까운 것을 찾고, 키워드 검색과 섞어 씁니다. → [임베딩](./embedding.md), [코사인 유사도](./cosine-similarity.md), [TF-IDF](./tf-idf.md)
 - **생성**: 다음 token의 확률을 만들어 하나씩 고릅니다. → [다음 token](./next-token.md), [언어 모델](./language-model.md)
 - **서빙과 비용**: prompt를 읽는 구간과 token을 이어 쓰는 구간의 성격이 다릅니다. [추론·서빙](../inference/index.md) 섹션에서 이어집니다. → [프리필과 디코드](../inference/prefill-decode.md), [KV 캐시](../inference/kv-cache.md)
 
 ## 읽는 순서
 
-왼쪽 목차는 개념이 쌓이는 순서입니다(전처리, 단어 주머니, TF-IDF, 코사인 유사도, 언어 모델, 임베딩, 순환 신경망, 어텐션, 트랜스포머, LLM 순). 처음부터 차례로 읽어도 되고, LLM을 쓰는 데 바로 필요한 것만 보려면 아래 표의 순서로 읽으면 됩니다.
+왼쪽 목차는 개념이 쌓이는 순서입니다(토큰화, 전처리, 단어 주머니, TF-IDF, 코사인 유사도, 언어 모델, 임베딩, 순환 신경망, 어텐션, 트랜스포머, LLM 순). 처음부터 차례로 읽어도 되고, LLM을 쓰는 데 바로 필요한 것만 보려면 아래 표의 순서로 읽으면 됩니다.
 
 | 주제 | 에이전트 개발에서 만나는 곳 |
 | --- | --- |
 | [토큰화](./tokenization.md) | token 수, 비용, context window |
+| [코사인 유사도](./cosine-similarity.md) | 임베딩 검색의 유사도 점수 |
 | [임베딩](./embedding.md) | 벡터 검색, 의미 비교 |
-| [코사인 유사도](./cosine-similarity.md) | 임베딩 검색의 거리 |
 | [언어 모델](./language-model.md) | logprobs, 퍼플렉서티, n-gram(BLEU, ROUGE, 반복 억제) |
 | [다음 token](./next-token.md) | 생성, 학습 목표 |
 | [어텐션](./attention.md), [셀프 어텐션](./self-attention.md), [트랜스포머](./transformer.md), [디코더 블록](./block.md) | LLM의 내부 구조 |
@@ -43,6 +43,6 @@ LLM 에이전트의 입력과 출력은 거의 다 글이어서, 이 영역의 �
 
 한국어는 조사와 어미가 단어에 붙습니다. `날씨가`는 `날씨`에 조사 `가`가 붙은 한 어절입니다. 띄어쓰기로만 자르면 `날씨`, `날씨가`, `날씨는`이 서로 다른 조각이 되어 키워드 검색과 횟수 기반 방법이 흩어집니다.
 
-LLM의 tokenizer는 이 문제를 학습한 조각으로 풀지만, 같은 뜻의 영어보다 token을 더 쓰는 경향이 있어서 비용과 context window에 영향을 줍니다. 키워드 검색에서는 형태소 분석기로 조사를 떼는 설정을 따로 확인합니다.
+LLM의 tokenizer는 이 문제를 학습한 조각으로 풀지만, 같은 뜻의 영어보다 token을 더 쓰는 경향이 있어서 비용과 context window에 영향을 줍니다. 키워드 검색에서는 형태소 분석기(단어를 뜻 있는 조각으로 나누는 도구)로 조사를 떼는 설정을 따로 확인합니다.
 
 선수 지식은 [머신러닝](../machine-learning/)과 [신경망](../deep-learning/neural-network.md)의 기초입니다. 첫 페이지는 [토큰화](./tokenization.md)입니다.
