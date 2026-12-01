@@ -38,7 +38,8 @@ title: AI
 
 ### 4단계: 에이전트
 
-- [에이전트 루프](./agent/agents-and-tools.md): 도구 호출 루프, context engineering
+- [에이전트 루프](./agent/agents-and-tools.md): 도구 호출 루프
+- [컨텍스트 엔지니어링](./agent/context-engineering.md): context에 넣고 뺄 것을 설계, compaction, 캐시
 - [도구 호출](./agent/tool-calling.md): 호출 규격, 도구 정의, 오류 처리
 - [MCP](./agent/mcp.md): 도구를 표준 규격으로 붙이는 구조와 보안
 - [구조화 출력](./agent/structured-output.md): tool call 인자와 JSON이 깨지지 않게 schema를 강제
@@ -70,4 +71,6 @@ title: AI
 
 - [고급 RAG](./rag/advanced-rag.md): hybrid search, reranking, 검색 반복
 - [그래프 RAG](./rag/graph/): 지식 그래프, 자동 구축, GraphRAG, Text-to-Cypher. 문서 사이의 관계를 묻는 질문
+- [온톨로지 설계](./rag/graph/ontology-design.md): 클래스와 관계, 제약, 스키마를 키우는 법
+- [엔티티·관계 추출](./rag/graph/entity-extraction.md): 개체와 관계를 뽑는 방법과 도구
 - [MoE](./inference/moe.md), [병렬화](./inference/parallel.md): 모델을 직접 호스팅할 때
