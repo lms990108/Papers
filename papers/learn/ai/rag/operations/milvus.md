@@ -6,6 +6,7 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import MilvusLife from '@site/src/components/viz/ops/MilvusLife';
 
 Milvus는 벡터 검색 전용으로 만든 분산 데이터베이스입니다. 데이터는 오브젝트 스토리지(S3, MinIO)에 두고, 검색할 때는 QueryNode가 그 데이터를 메모리에 올려(load) 응답합니다. 그래서 용량 문제는 대부분 "QueryNode 메모리가 얼마나 필요한가"로 나타납니다.
 
@@ -54,6 +55,10 @@ segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본
 | 오브젝트 스토리지 | MinIO, S3, Azure Blob. 데이터와 인덱스 파일의 원본 |
 
 배포 형태는 세 가지입니다. **Milvus Lite**는 Python 라이브러리라 노트북이나 소형 기기에서 쓰고, 별도 서비스가 없습니다. **Standalone**은 서버 한 대에 구성요소를 한 이미지로 묶은 것입니다. **Distributed**는 Kubernetes 위 클러스터입니다. 클라이언트 API는 비슷하지만 기능 차이가 있고 데이터는 따로 옮겨야 하므로 Lite 프로토타입이 그대로 운영으로 이어지지 않습니다. Standalone으로 시작해 측정한 메모리와 부하가 한 대를 넘을 때 Distributed로 가는 흐름이 문서의 권고입니다.
+
+이 구조에서 메모리에 올라오는 것은 어느 시점의 어떤 데이터인지 아래 그림으로 따라갑니다. 왼쪽은 일을 하는 노드이고, 굵게 칠해진 노드가 그 단계의 담당입니다. 오른쪽 위는 오브젝트 스토리지, 오른쪽 아래는 RAM입니다. 막대의 숫자는 설명용 단위입니다. insert한 데이터는 growing segment로 RAM에 있다가 seal, 인덱스 빌드를 거쳐 오브젝트 스토리지에 놓이고, 4단계(load)가 되어서야 Query Node가 인덱스와 스칼라 필드를 RAM에 올립니다. load 이후 단계에서 `mmap` 버튼을 눌러 보세요. load가 디스크 파일 매핑으로 바뀌어 RAM 상주 막대가 줄고, 매핑만 된 부분을 읽을 때 page fault가 나는 모습이 보입니다.
+
+<MilvusLife />
 
 ## 메모리가 커지는 이유
 
