@@ -38,9 +38,12 @@ title: AI
 
 ### 4단계: 에이전트
 
-- [에이전트와 도구](./agent/agents-and-tools.md): 도구 호출 루프, MCP, context engineering
+- [에이전트 루프](./agent/agents-and-tools.md): 도구 호출 루프, context engineering
+- [도구 호출](./agent/tool-calling.md): 호출 규격, 도구 정의, 오류 처리
+- [MCP](./agent/mcp.md): 도구를 표준 규격으로 붙이는 구조와 보안
 - [구조화 출력](./agent/structured-output.md): tool call 인자와 JSON이 깨지지 않게 schema를 강제
 - [에이전트 워크플로](./agent/agent-workflows.md): 분기, 재시도, 중단 후 재개를 상태 그래프로
+- [멀티 에이전트](./agent/multi-agent.md): 역할 분담 패턴과 token 비용
 - [에이전트 보안](./agent/agent-security.md): prompt injection, 도구 권한, 메모리 오염
 - [추론 모델](./trends/reasoning-models.md): 오래 생각하는 모델, 정확도와 token의 교환
 

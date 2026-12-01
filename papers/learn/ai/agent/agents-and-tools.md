@@ -1,5 +1,5 @@
 ---
-title: 에이전트와 도구 (agents, tool calling, MCP)
+title: 에이전트 루프 (agent loop)
 sidebar_position: 1
 mdx:
   format: mdx
@@ -12,8 +12,9 @@ import AgentLoopAnim from '@site/src/components/viz/nlp/AgentLoopAnim';
 
 에이전트를 만들 때는 이런 곳에서 만납니다.
 
-- **tool calling**: 모델이 도구 이름과 JSON 인자를 출력하고, 실행은 호출자가 합니다.
-- **MCP 서버 연결**: 도구와 데이터 소스를 표준 규격으로 붙입니다.
+- **tool calling**: 모델이 도구 이름과 JSON 인자를 출력하고, 실행은 호출자가 합니다. → [도구 호출](./tool-calling.md)
+- **MCP 서버 연결**: 도구와 데이터 소스를 표준 규격으로 붙입니다. → [MCP](./mcp.md)
+- **멀티 에이전트**: 에이전트 여러 개가 역할을 나눕니다. → [멀티 에이전트](./multi-agent.md)
 - **긴 작업의 context 관리**: 도구 결과가 쌓여 context window가 차고 비용이 늡니다. → [LLM](../nlp/llm.md)
 - **코딩 에이전트, GUI 에이전트**: 파일을 고치고 테스트를 돌리거나, 스크린샷을 보고 클릭합니다.
 - **권한과 승인**: 에이전트가 쓸 수 있는 도구가 곧 사고가 났을 때의 피해 범위입니다. → [grounding](../rag/grounding.md)
@@ -62,9 +63,9 @@ harness   함수를 실행하고 {"remaining": 7}을 context에 붙여 모델을
 1. tool calling은 모델이 인자를 만드는 일
    - 모델은 `search(query="연차 일수")` 같은 호출을 글로 출력할 뿐이고, 실행·결과 붙이기·모델 재호출은 harness가 함
    - 루프는 도구 호출 없이 답할 때, 최대 단계 수나 비용 예산에 닿을 때, 사람 승인을 기다릴 때 끝남. 최대 단계 수는 반드시 둠
-   - 인자가 깨지는 문제는 → [구조화 출력](./structured-output.md)
+   - 호출 규격과 도구 정의 쓰는 법은 → [도구 호출](./tool-calling.md), 인자가 깨지는 문제는 → [구조화 출력](./structured-output.md)
 2. MCP는 에이전트와 도구, A2A는 에이전트와 에이전트를 이음
-   - MCP(Model Context Protocol): Anthropic이 2024년 11월 공개한 개방형 프로토콜. 서버 하나를 붙이면 도구마다 연동 코드를 새로 짜지 않아도 됨. → [도구 연결](./agent-stack.md). 2025년 12월 Linux Foundation 산하 Agentic AI Foundation으로 이관
+   - MCP(Model Context Protocol): Anthropic이 2024년 11월 공개한 개방형 프로토콜. 서버 하나를 붙이면 도구마다 연동 코드를 새로 짜지 않아도 됨. 구조와 보안은 → [MCP](./mcp.md). 2025년 12월 Linux Foundation 산하 Agentic AI Foundation으로 이관
    - A2A(Agent2Agent): Google이 2025년 4월 발표, 2025년 6월부터 Linux Foundation 프로젝트. 서로 다른 에이전트가 작업을 주고받는 규격
    - 붙인 MCP 서버가 늘수록 도구 정의가 늘어 앞의 입력 비용도 같이 늚
 3. context에는 필요한 것만 넣음

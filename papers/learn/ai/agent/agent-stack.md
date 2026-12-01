@@ -138,9 +138,9 @@ prompt caching은 가장 안전한 첫 단계입니다. Anthropic API는 `cache_
 
 함수 호출(function calling)은 모델 API에 도구의 이름과 인자 스키마를 JSON으로 넘기고, 모델이 호출할 도구와 인자를 고르게 하는 방식입니다. 도구가 내 코드 안에 있으면 이것으로 충분합니다. 문제는 도구가 늘고 앱이 여러 개일 때입니다. 같은 사내 시스템 연동을 앱마다 다시 짜게 됩니다.
 
-MCP(Model Context Protocol)는 이 연결을 표준으로 만든 오픈 프로토콜입니다. AI 앱인 host가 서버마다 client를 하나씩 만들고, server가 tools(실행 함수), resources(맥락 데이터), prompts(템플릿)를 노출합니다. 전송은 로컬 프로세스용 stdio와 원격용 Streamable HTTP 두 가지입니다. 이 설명은 프로토콜 버전 2026-07-28 문서 기준입니다. 한 번 만든 서버를 여러 앱이 재사용하는 것이 이점입니다.
+MCP(Model Context Protocol, 자세한 구조는 [MCP](./mcp.md))는 이 연결을 표준으로 만든 오픈 프로토콜입니다. AI 앱인 host가 서버마다 client를 하나씩 만들고, server가 tools(실행 함수), resources(맥락 데이터), prompts(템플릿)를 노출합니다. 전송은 로컬 프로세스용 stdio와 원격용 Streamable HTTP 두 가지입니다. 이 설명은 프로토콜 버전 2026-07-28 문서 기준입니다. 한 번 만든 서버를 여러 앱이 재사용하는 것이 이점입니다.
 
-대가는 두 가지입니다. 첫째는 context 비용입니다. 연결한 서버의 도구 설명이 전부 prompt에 들어가므로, MCP 공식 문서도 서버가 많은 client는 도구를 처음부터 다 싣지 않는 progressive tool discovery를 권합니다. 둘째는 신뢰 경계입니다. 서드파티 서버의 도구 설명과 출력도 모델이 읽는 글이라 주입 경로가 됩니다. 도구 설계는 [에이전트와 도구](./agents-and-tools.md)에 있습니다.
+대가는 두 가지입니다. 첫째는 context 비용입니다. 연결한 서버의 도구 설명이 전부 prompt에 들어가므로, MCP 공식 문서도 서버가 많은 client는 도구를 처음부터 다 싣지 않는 progressive tool discovery를 권합니다. 둘째는 신뢰 경계입니다. 서드파티 서버의 도구 설명과 출력도 모델이 읽는 글이라 주입 경로가 됩니다. 도구 설계는 [도구 호출](./tool-calling.md)에 있습니다.
 
 ### 8. LLM 게이트웨이와 라우터
 

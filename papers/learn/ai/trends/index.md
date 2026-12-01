@@ -30,16 +30,16 @@ LLM과 에이전트 쪽은 몇 달 단위로 바뀝니다. 이 페이지는 이 
 **4분기 (10~12월)**
 
 - 12월: DeepSeek-V3.2 논문이 DSA를 lightning indexer를 앞 부품으로 하는 두 부품 구조로 설명했습니다. → [희소 어텐션](../inference/sparse-attention.md)
-- 12월: MCP(에이전트와 도구를 잇는 규격)가 Linux Foundation 산하 Agentic AI Foundation으로 이관됐습니다. → [에이전트와 도구](../agent/agents-and-tools.md)
+- 12월: MCP(에이전트와 도구를 잇는 규격)가 Linux Foundation 산하 Agentic AI Foundation으로 이관됐습니다. → [MCP](../agent/mcp.md)
 - 11월: Anthropic이 브라우저 에이전트의 prompt injection 방어 결과를 공개했습니다. → [에이전트 보안](../agent/agent-security.md)
 - 10월: PyTorch Monarch(스크립트 하나로 여러 GPU를 다루는 도구)가 공개됐습니다. → [PyTorch의 새 개념](../inference/pytorch-new-concepts.md)
 - 9월 29일: DeepSeek이 DSA를 넣은 V3.2-Exp를 공개하고 API 가격을 내렸습니다. → [희소 어텐션](../inference/sparse-attention.md)
 
 **2분기 (4~6월)**
 
-- 6월: Simon Willison이 lethal trifecta(사적 데이터 접근, 신뢰할 수 없는 글, 외부 전송이 한 에이전트에 겹치는 위험)를 정리했습니다. A2A(에이전트끼리 작업을 주고받는 규격)가 Linux Foundation 프로젝트가 됐습니다. → [에이전트 보안](../agent/agent-security.md), [에이전트와 도구](../agent/agents-and-tools.md)
+- 6월: Simon Willison이 lethal trifecta(사적 데이터 접근, 신뢰할 수 없는 글, 외부 전송이 한 에이전트에 겹치는 위험)를 정리했습니다. A2A(에이전트끼리 작업을 주고받는 규격)가 Linux Foundation 프로젝트가 됐습니다. → [에이전트 보안](../agent/agent-security.md), [멀티 에이전트](../agent/multi-agent.md)
 - 5월: PyTorch 블로그가 torchao float8과 FSDP2를 함께 쓴 float8 학습을 소개했습니다. → [PyTorch의 새 개념](../inference/pytorch-new-concepts.md)
-- 4월: Google이 A2A를 발표했습니다. → [에이전트와 도구](../agent/agents-and-tools.md)
+- 4월: Google이 A2A를 발표했습니다. → [멀티 에이전트](../agent/multi-agent.md)
 
 **1분기 (1~3월)**
 
@@ -48,7 +48,7 @@ LLM과 에이전트 쪽은 몇 달 단위로 바뀝니다. 이 페이지는 이 
 
 ## 2024
 
-- 11월: Anthropic이 MCP(Model Context Protocol)를 공개했습니다. → [에이전트와 도구](../agent/agents-and-tools.md)
+- 11월: Anthropic이 MCP(Model Context Protocol)를 공개했습니다. → [MCP](../agent/mcp.md)
 
 ## 주제별로 보려면
 

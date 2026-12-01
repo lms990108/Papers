@@ -23,7 +23,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 
 - **모델 선택과 설정**: 같은 모델에서도 생각을 켜고 끄거나, 생각 길이의 상한(budget)을 정하는 설정이 있습니다.
 - **비용과 지연**: 보이지 않는 생각 token도 출력 token으로 과금되고 시간을 씁니다. → [프리필과 디코드](../inference/prefill-decode.md)
-- **도구 호출 루프**: 에이전트가 도구를 부르고 결과를 읽는 일을 반복하는 구조입니다. 결과를 받은 뒤 다시 생각하게 할지 정합니다. → [에이전트와 도구](../agent/agents-and-tools.md)
+- **도구 호출 루프**: 에이전트가 도구를 부르고 결과를 읽는 일을 반복하는 구조입니다. 결과를 받은 뒤 다시 생각하게 할지 정합니다. → [에이전트 루프](../agent/agents-and-tools.md)
 - **eval 비용**: 점수가 같아도 쓴 token이 열 배 다를 수 있습니다. → [평가](../evaluation/generation-evaluation.md)
 
 ## 왜 필요한가
@@ -90,7 +90,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 | 처음에만 생각 | 1,000 | 20 + 20 | 50 | 1,090 token | 0.0109달러 |
 | 결과마다 생각 | 1,000 + 500 + 500 | 20 + 20 | 50 | 2,090 token | 0.0209달러 |
 
-결과마다 생각하면 출력이 1,000 token(0.01달러) 늘어납니다. 사용자 요청과 도구 결과는 모델이 읽는 입력 token이라 이 표에서는 빼고 출력만 셉니다. 도구 결과가 쌓이면서 입력이 늘어나는 비용은 [에이전트와 도구](../agent/agents-and-tools.md)에서 다룹니다.
+결과마다 생각하면 출력이 1,000 token(0.01달러) 늘어납니다. 사용자 요청과 도구 결과는 모델이 읽는 입력 token이라 이 표에서는 빼고 출력만 셉니다. 도구 결과가 쌓이면서 입력이 늘어나는 비용은 [에이전트 루프](../agent/agents-and-tools.md)에서 다룹니다.
 
 아래 그림은 같은 일을 두 방식으로 재생합니다. 한 줄이 한 단계이고, 보라는 생각, 파랑은 도구 호출과 답, 주황은 도구 결과, 회색은 사용자 요청입니다. 오른쪽 숫자는 그 줄의 token 수이고, 출력은 비용에 들어가는 token, 입력은 모델이 읽기만 하는 token입니다. 굵은 테두리가 이번 단계에 새로 붙은 줄이고, 맨 아래 막대는 출력 token이 쌓인 모습입니다. 위의 버튼으로 두 방식을 바꿔 볼 수 있습니다.
 
