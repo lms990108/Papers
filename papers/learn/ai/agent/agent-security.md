@@ -6,6 +6,7 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import InjectionPath from '@site/src/components/viz/agent/InjectionPath';
 
 prompt injection은 모델이 읽는 글 속에 숨은 지시가 모델의 행동을 바꾸는 공격입니다. 에이전트는 검색 결과, 웹 페이지, 메일, 도구 출력을 계속 읽기 때문에 이 공격을 가장 직접 맞는 구조입니다. 2026년 11월 기준 정리이고 제공사 가이드는 자주 바뀌니 적용 전에 최신 문서를 확인합니다.
 
@@ -91,7 +92,15 @@ OpenAI의 agent 안전 가이드(Safety in building agents)도 같은 방향입�
 | 사람 승인 | 보내기 직전에 수신자와 본문을 사람이 본다 | 외부 전송 |
 | context 격리 | untrusted 글은 도구 없는 하위 호출에서 읽고, 정해진 필드만 돌려받는다 | untrusted 노출 |
 
+<<<<<<< HEAD
 Willison은 같은 글에서 trifecta를 아예 만들지 않는 것이 믿을 만한 유일한 방법이라고 말하고 탐지 제품은 탐지율이 95%라 해도 웹 보안에서는 낙제점이라며 의심합니다. 공격자는 문장을 바꿔 가며 계속 시도할 수 있어서 놓치는 5%가 결국 뚫린다는 뜻입니다. 개발자 쪽 원칙으로는 한 논문이 제시한 것을 인용합니다. 에이전트가 untrusted 입력을 받은 뒤에는, 그 입력이 중요한 행동을 일으킬 수 없게 제약해야 한다는 것입니다. 이 논문은 Beurer-Kellner 외(2025)의 "Design Patterns for Securing LLM Agents against Prompt Injections"입니다. 위의 context 격리 같은 구조가 그런 설계입니다.
+=======
+아래 그림은 처음의 메일 비서 장면에서 숨은 지시가 도구 호출까지 이어지는 다섯 단계를 보여 주고, 위 표의 네 가지 구조가 각각 어느 단계에서 길을 끊는지 확인하게 합니다. 점선 가로줄이 신뢰 경계이고, 그 아래가 바깥 사람이 쓴 글이 들어오는 쪽입니다. 화살표 위의 칩이 방어 구조이며 위쪽 버튼으로 켭니다. 켜면 초록이고, 실제로 길을 끊으면 빨강으로 바뀌며 끊긴 단계는 "일어나지 않음"으로 표시됩니다. 먼저 아무것도 켜지 않고 끝까지 재생해 유출까지 가는 길을 보세요. 그다음 `context 격리`와 `사람 승인`을 하나씩 켜서 끊기는 단계가 어떻게 다른지 비교하고, 여러 개를 함께 켜면 어느 쪽이 먼저 걸리는지 보세요.
+
+<InjectionPath />
+
+Willison은 같은 글에서 trifecta를 아예 만들지 않는 것이 믿을 만한 유일한 방법이라고 말하고 탐지 제품은 탐지율이 95%라 해도 웹 보안에서는 낙제점이라며 의심합니다. 개발자 쪽 원칙으로는 한 논문이 제시한 것을 인용합니다. 에이전트가 untrusted 입력을 받은 뒤에는, 그 입력이 중요한 행동을 일으킬 수 없게 제약해야 한다는 것입니다. 이 논문은 Beurer-Kellner 외(2025)의 "Design Patterns for Securing LLM Agents against Prompt Injections"입니다. 위의 context 격리 같은 구조가 그런 설계입니다.
+>>>>>>> origin/main
 
 ### 장기 메모리는 오염된 입력이 신뢰받는 기억이 되는 통로입니다
 

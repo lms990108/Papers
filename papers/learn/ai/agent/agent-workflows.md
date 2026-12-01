@@ -6,6 +6,7 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import StateGraphAnim from '@site/src/components/viz/agent/StateGraphAnim';
 
 LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노드 사이의 간선(edge)으로 짜는 오픈소스 라이브러리입니다. 여기서 그래프는 "다음에 어느 함수를 실행할까"를 나타내는 실행 흐름입니다. 개체와 관계를 저장하는 [지식 그래프](../rag/graph/knowledge-graph.md)와는 관계가 없습니다. 2026년 11월 기준 정리이고 직접 설치해 확인한 버전은 langgraph 1.2.24입니다. API 이름은 버전마다 바뀌므로 쓰기 전에 공식 문서를 확인하세요.
 
@@ -133,6 +134,12 @@ app.invoke(Command(resume=True), cfg)          # 같은 thread_id로 재개. int
 저장소는 공식 문서가 이렇게 안내합니다. `InMemorySaver`는 RAM에 두므로 재시작하면 사라지고 운영에는 맞지 않습니다. `SqliteSaver`는 파일 기반이라 개발용으로 권합니다. 운영에는 PostgreSQL 기반의 `PostgresSaver`를 권합니다. 대화가 길어지면 체크포인트가 쌓여 지연과 저장 비용이 늘 수 있어 정리 정책이 필요하다고도 적습니다.
 
 결과를 기다리지 않고 진행을 받아 보려면 `app.stream(...)`을 씁니다. `stream_mode="updates"`면 노드가 끝날 때마다 `{'prepare': {'log': ['prepare']}}` 같은 갱신분이 나오고, 멈춘 지점에서는 `__interrupt__` 항목이 나옵니다. 문서에는 `values`(매 단계의 전체 state), `messages`(LLM token), `custom` 같은 모드도 있습니다.
+
+### 실행 따라가기
+
+아래 그림은 위의 두 예제를 한 걸음씩 재생합니다. 왼쪽이 그래프이고 오른쪽이 state와 checkpoint입니다. 주황 테두리가 방금 실행한 노드, 파랑이 이미 지난 노드와 edge, 점선이 아직 쓰이지 않은 conditional edge입니다. state 상자에서 주황 줄이 이번 노드가 바꾼 값이고, 노드가 끝날 때마다 그 아래 checkpoint 목록이 한 줄씩 늘어납니다. 먼저 환불 문의에서 `ok=False` 때문에 `refund`가 한 번 더 도는 루프를 보고, 배송 문의로 바꿔 같은 `classify`가 다른 edge를 고르는 모습을 확인해 보세요. 마지막 예에서는 `approve`에서 멈췄다가 재개할 때 어느 노드가 다시 도는지 보세요.
+
+<StateGraphAnim />
 
 ## 멀티 에이전트
 

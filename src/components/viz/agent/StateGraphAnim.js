@@ -1,0 +1,307 @@
+import React, {useEffect, useState} from 'react';
+import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+
+// agent-workflows 문서의 두 예제를 한 걸음씩 재생한다.
+//  - 환불 문의 / 배송 문의: START → classify → (refund | faq) → END, refund는 ok=False면 자기 자신으로 되돌아감
+//  - approve에서 멈췄다 재개: prepare → approve(interrupt) → pay
+// 왼쪽은 그래프(SVG), 오른쪽은 state 상자와 checkpoint 목록. 값은 문서의 실행 결과와 같다.
+
+const W = 540;
+const H = 336;
+const PX = 312;
+const PW = 224;
+
+// ---- 그래프 모양 -------------------------------------------------------
+const GA = {
+  nodes: {
+    start: {x: 150, y: 22, w: 70, h: 24, t: 'START', pill: true},
+    classify: {x: 150, y: 84, w: 100, h: 32, t: 'classify'},
+    refund: {x: 92, y: 178, w: 96, h: 32, t: 'refund'},
+    faq: {x: 232, y: 178, w: 96, h: 32, t: 'faq'},
+    end: {x: 150, y: 292, w: 70, h: 24, t: 'END', pill: true},
+  },
+  edges: {
+    startclass: {d: 'M150,34 L150,68'},
+    classrefund: {d: 'M128,100 L100,162', cond: true, label: 'kind=refund', lx: 96, ly: 130, anchor: 'end'},
+    classfaq: {d: 'M172,100 L224,162', cond: true, label: 'kind=faq', lx: 206, ly: 130, anchor: 'start'},
+    loop: {d: 'M44,186 C6,208 6,148 44,170', cond: true, label: 'ok=False', lx: 4, ly: 226, anchor: 'start'},
+    refundend: {d: 'M104,194 L128,280', cond: true, label: 'ok=True', lx: 108, ly: 250, anchor: 'end'},
+    faqend: {d: 'M232,194 L174,280'},
+  },
+};
+const GB = {
+  nodes: {
+    start: {x: 100, y: 22, w: 70, h: 24, t: 'START', pill: true},
+    prepare: {x: 100, y: 88, w: 100, h: 32, t: 'prepare'},
+    approve: {x: 100, y: 160, w: 100, h: 32, t: 'approve'},
+    pay: {x: 100, y: 232, w: 100, h: 32, t: 'pay'},
+    end: {x: 100, y: 296, w: 70, h: 24, t: 'END', pill: true},
+  },
+  edges: {
+    startprep: {d: 'M100,34 L100,72'},
+    prepapp: {d: 'M100,104 L100,144'},
+    apppay: {d: 'M100,176 L100,216'},
+    payend: {d: 'M100,248 L100,284'},
+  },
+};
+
+// ---- 재생할 걸음 -------------------------------------------------------
+// state: 이 걸음이 끝난 뒤의 값, changed: 이번 노드가 바꾼 키, cp: 이 노드가 끝나며 저장된 checkpoint 이름
+const TX_R = '"환불해 주세요"';
+const TX_F = '"배송 언제 와요?"';
+const SCENARIOS = [
+  {
+    id: 'refund',
+    label: 'text = 환불해 주세요',
+    graph: GA,
+    keys: ['text', 'kind', 'ok', 'log'],
+    frames: [
+      {node: 'start', edge: 'startclass', state: {text: TX_R, kind: null, ok: null, log: []}, changed: [],
+        note: '입력으로 text만 들어 있습니다. kind와 ok는 아직 비어 있고 log는 빈 리스트입니다. START에서 classify로 이어집니다.'},
+      {node: 'classify', edge: 'classrefund', state: {text: TX_R, kind: '"refund"', ok: null, log: ['classify']}, changed: ['kind', 'log'], cp: 'classify 끝',
+        note: 'classify는 바뀐 kind와 log만 돌려줍니다. log는 reducer(operator.add)가 앞 기록 뒤에 이어 붙입니다. 노드가 끝나 checkpoint가 저장되고, conditional edge가 kind=refund를 보고 refund를 고릅니다.'},
+      {node: 'refund', edge: 'loop', state: {text: TX_R, kind: '"refund"', ok: 'False', log: ['classify', 'refund']}, changed: ['ok', 'log'], cp: 'refund 끝',
+        note: '첫 refund는 읽은 log에 refund가 없어 ok가 False입니다(예제의 가짜 함수가 첫 호출을 실패시킵니다). conditional edge가 ok=False를 보고 같은 refund로 되돌려 보냅니다. 이것이 루프입니다.'},
+      {node: 'refund', edge: 'refundend', state: {text: TX_R, kind: '"refund"', ok: 'True', log: ['classify', 'refund', 'refund']}, changed: ['ok', 'log'], cp: 'refund 끝',
+        note: '두 번째 refund는 읽은 log에 refund가 있어 ok가 True입니다. 이번에는 conditional edge가 END를 고릅니다. 재시도 루프에 횟수 상한이 없으면 끝나지 않으므로 상한을 둡니다.'},
+      {node: 'end', edge: null, state: {text: TX_R, kind: '"refund"', ok: 'True', log: ['classify', 'refund', 'refund']}, changed: [],
+        note: '끝났습니다. 최종 log는 [\'classify\', \'refund\', \'refund\']로 문서의 실행 결과와 같습니다. refund가 두 번 돌았고 checkpoint는 노드가 끝난 횟수만큼 세 개입니다.'},
+    ],
+  },
+  {
+    id: 'faq',
+    label: 'text = 배송 언제 와요?',
+    graph: GA,
+    keys: ['text', 'kind', 'ok', 'log'],
+    frames: [
+      {node: 'start', edge: 'startclass', state: {text: TX_F, kind: null, ok: null, log: []}, changed: [],
+        note: '같은 그래프에 다른 입력을 넣었습니다. 이번 text에는 "환불"이 없습니다.'},
+      {node: 'classify', edge: 'classfaq', state: {text: TX_F, kind: '"faq"', ok: null, log: ['classify']}, changed: ['kind', 'log'], cp: 'classify 끝',
+        note: 'classify가 kind를 "faq"로 씁니다. conditional edge는 state의 kind 값을 보고 다음 노드를 고르므로 이번에는 faq 쪽 edge가 켜지고 refund 쪽은 쓰이지 않습니다.'},
+      {node: 'faq', edge: 'faqend', state: {text: TX_F, kind: '"faq"', ok: 'True', log: ['classify', 'faq']}, changed: ['ok', 'log'], cp: 'faq 끝',
+        note: 'faq는 ok를 True로 쓰고 끝납니다. faq에서 END로 가는 edge는 조건 없이 정해진 edge입니다.'},
+      {node: 'end', edge: null, state: {text: TX_F, kind: '"faq"', ok: 'True', log: ['classify', 'faq']}, changed: [],
+        note: '최종 log는 [\'classify\', \'faq\']로 문서의 실행 결과와 같습니다.'},
+    ],
+  },
+  {
+    id: 'interrupt',
+    label: 'approve에서 멈췄다 재개',
+    graph: GB,
+    keys: ['amount', 'approved', 'log'],
+    frames: [
+      {node: 'start', edge: 'startprep', state: {amount: '30000', approved: null, log: []}, changed: [],
+        note: 'checkpointer를 붙여 compile한 그래프를 thread_id "t-1"로 부릅니다. thread_id가 이 작업의 checkpoint를 묶는 열쇠입니다.'},
+      {node: 'prepare', edge: 'prepapp', state: {amount: '30000', approved: null, log: ['prepare']}, changed: ['log'], cp: 'prepare 끝',
+        note: 'prepare가 끝나 checkpoint가 저장됩니다.'},
+      {node: 'approve', edge: null, paused: true, state: {amount: '30000', approved: null, log: ['prepare']}, changed: [],
+        tags: {approve: {t: 'interrupt()에서 멈춤', tone: 'bad'}},
+        extra: [['__interrupt__:', 'bad'], ['"30000원 환불 승인?"', 'bad'], ["next = ('approve',)", 'bad']],
+        note: 'approve 안의 interrupt()에서 그래프가 멈추고 질문이 결과의 __interrupt__에 담겨 나옵니다. 다음에 실행할 노드는 approve입니다. state는 prepare까지 저장된 checkpoint 그대로입니다.'},
+      {node: 'approve', edge: 'apppay', state: {amount: '30000', approved: 'True', log: ['prepare', 'approve']}, changed: ['approved', 'log'], cp: 'approve 끝',
+        tags: {approve: {t: '처음부터 다시 실행', tone: 'warn'}, prepare: {t: '다시 돌지 않음', tone: 'muted'}},
+        extra: [['Command(resume=True)', 'warn']],
+        note: '같은 thread_id로 재개하면 approve가 interrupt() 줄이 아니라 노드의 처음부터 다시 실행되고, interrupt()가 True를 돌려줍니다. prepare는 저장된 결과를 쓰므로 다시 돌지 않습니다. 그래서 interrupt() 앞에 결제 호출 같은 부작용을 두면 두 번 일어납니다.'},
+      {node: 'pay', edge: 'payend', state: {amount: '30000', approved: 'True', log: ['prepare', 'approve', 'pay']}, changed: ['log'], cp: 'pay 끝',
+        note: 'pay가 실행되어 log가 이어집니다.'},
+      {node: 'end', edge: null, state: {amount: '30000', approved: 'True', log: ['prepare', 'approve', 'pay']}, changed: [],
+        note: '최종 log는 [\'prepare\', \'approve\', \'pay\']입니다. prepare는 한 번, approve는 멈추기 전에 한 번 시작해 재개하면서 처음부터 다시 돌았습니다.'},
+    ],
+  },
+];
+
+const STEP_MS = 2600;
+const est = (t) => Array.from(t).reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 11.6 : 6.6), 0);
+const TONE = {bad: 'var(--vbad)', warn: 'var(--vb)', muted: 'var(--ifm-color-emphasis-600)'};
+const MONO = {fontFamily: 'var(--ifm-font-family-monospace)'};
+
+function Marker({id, color}) {
+  return (
+    <marker id={id} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill={color} />
+    </marker>
+  );
+}
+
+export default function StateGraphAnim() {
+  const [si, setSi] = useState(0);
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const sc = SCENARIOS[si];
+  const frames = sc.frames;
+  const last = frames.length - 1;
+  const cur = Math.min(step, last);
+  const fr = frames[cur];
+  const g = sc.graph;
+
+  useEffect(() => {
+    let reduce = false;
+    try {
+      reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {
+      reduce = false;
+    }
+    setPlaying(!reduce);
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const id = setInterval(() => setStep((v) => (v >= last ? 0 : v + 1)), STEP_MS);
+    return () => clearInterval(id);
+  }, [playing, last]);
+
+  const pick = (i) => {
+    setSi(i);
+    setStep(0);
+  };
+
+  // 지난 걸음에서 지나온 node와 edge, node별 실행 횟수, 저장된 checkpoint
+  const past = frames.slice(0, cur);
+  const doneNodes = new Set(past.map((f) => f.node));
+  const doneEdges = new Set(past.map((f) => f.edge).filter(Boolean));
+  const runs = {};
+  frames.slice(0, cur + 1).forEach((f) => {
+    if (f.node !== 'start' && f.node !== 'end') runs[f.node] = (runs[f.node] || 0) + 1;
+  });
+  const cps = frames.slice(0, cur + 1).filter((f) => f.cp).map((f) => f.cp);
+  const tags = fr.tags || {};
+
+  const edgeStyle = (id, cond) => {
+    if (fr.edge === id) return {stroke: 'var(--vb)', w: 3.2, m: 'url(#sg-o)', dash: undefined};
+    if (doneEdges.has(id)) return {stroke: 'var(--va)', w: 2.2, m: 'url(#sg-b)', dash: undefined};
+    return {stroke: 'var(--ifm-color-emphasis-400)', w: 1.6, m: 'url(#sg-g)', dash: cond ? '5 4' : undefined};
+  };
+
+  const nodeStyle = (id) => {
+    if (id === fr.node) {
+      const c = fr.paused ? 'var(--vbad)' : 'var(--vb)';
+      return {stroke: c, w: 3, fill: `color-mix(in srgb, ${c} 16%, transparent)`};
+    }
+    if (doneNodes.has(id)) return {stroke: 'var(--va)', w: 1.8, fill: 'color-mix(in srgb, var(--va) 10%, transparent)'};
+    return {stroke: 'var(--ifm-color-emphasis-400)', w: 1.4, fill: 'transparent'};
+  };
+
+  // state 상자의 줄 만들기: log는 항목마다 한 줄
+  const rows = [];
+  sc.keys.forEach((k) => {
+    const v = fr.state[k];
+    if (k === 'log') {
+      if (v.length === 0) rows.push({k, v: '[ ]', hl: false, first: true});
+      v.forEach((it, idx) => rows.push({k, v: `'${it}'`, hl: fr.changed.includes('log') && idx === v.length - 1, first: idx === 0}));
+    } else {
+      rows.push({k, v: v == null ? '—' : v, hl: fr.changed.includes(k), first: true, empty: v == null});
+    }
+  });
+
+  return (
+    <Viz
+      title="상태 그래프를 한 걸음씩 실행해 보기"
+      caption="왼쪽이 그래프이고 오른쪽이 state와 checkpoint입니다. 주황 테두리가 방금 실행한 노드, 파랑이 이미 지난 노드와 edge, 점선이 아직 쓰이지 않은 conditional edge입니다. state 상자에서 주황 줄이 이번 노드가 바꾼 값입니다. checkpointer를 붙여 compile했다고 가정합니다."
+    >
+      <Controls>
+        <span className={s.ts}>실행 예</span>
+        {SCENARIOS.map((o, i) => (
+          <Btn key={o.id} on={i === si} onClick={() => pick(i)}>{o.label}</Btn>
+        ))}
+      </Controls>
+      <Controls>
+        <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>다음 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
+        <Btn onClick={() => setStep(0)}>처음으로</Btn>
+      </Controls>
+      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="노드와 edge로 된 상태 그래프, 오른쪽에 state와 checkpoint 목록">
+        <defs>
+          <Marker id="sg-g" color="var(--ifm-color-emphasis-500)" />
+          <Marker id="sg-b" color="var(--va)" />
+          <Marker id="sg-o" color="var(--vb)" />
+        </defs>
+
+        {Object.entries(g.edges).map(([id, e]) => {
+          const st = edgeStyle(id, e.cond);
+          return (
+            <g key={id}>
+              <path d={e.d} fill="none" stroke={st.stroke} strokeWidth={st.w} strokeDasharray={st.dash} markerEnd={st.m} />
+              {e.label ? (
+                <text x={e.lx} y={e.ly} textAnchor={e.anchor} className={s.ts} style={{...MONO, fontSize: 11, fill: fr.edge === id ? 'var(--vb)' : undefined, fontWeight: fr.edge === id ? 700 : 400}}>{e.label}</text>
+              ) : null}
+            </g>
+          );
+        })}
+
+        {Object.entries(g.nodes).map(([id, n]) => {
+          const st = nodeStyle(id);
+          const x = n.x - n.w / 2;
+          const y = n.y - n.h / 2;
+          const tag = tags[id];
+          const savedHere = id === fr.node && fr.cp;
+          return (
+            <g key={id}>
+              <rect x={x} y={y} width={n.w} height={n.h} rx={n.pill ? n.h / 2 : 8} fill={st.fill} stroke={st.stroke} strokeWidth={st.w} />
+              <text x={n.x} y={n.y + 4.5} textAnchor="middle" className={s.t} style={{...MONO, fontWeight: id === fr.node ? 700 : 400}}>{n.t}</text>
+              {savedHere ? (
+                <g>
+                  <rect x={x + n.w - 30} y={y - 11} width={34} height={15} rx={7} fill="color-mix(in srgb, var(--vok) 18%, var(--ifm-background-surface-color))" stroke="var(--vok)" />
+                  <text x={x + n.w - 13} y={y} textAnchor="middle" style={{fontSize: 10.5, fill: 'var(--vok)', fontWeight: 700}}>저장</text>
+                </g>
+              ) : null}
+              {runs[id] >= 2 ? (
+                <g>
+                  <rect x={x + n.w - 28} y={y + n.h - 4} width={30} height={15} rx={7} fill="color-mix(in srgb, var(--vc) 18%, var(--ifm-background-surface-color))" stroke="var(--vc)" />
+                  <text x={x + n.w - 13} y={y + n.h + 7} textAnchor="middle" style={{fontSize: 10.5, fill: 'var(--vc)', fontWeight: 700}}>×{runs[id]}</text>
+                </g>
+              ) : null}
+              {tag ? (
+                <g>
+                  <rect x={n.x + n.w / 2 + 10} y={n.y - 10} width={est(tag.t) + 12} height={20} rx={10} fill={`color-mix(in srgb, ${TONE[tag.tone]} 14%, transparent)`} stroke={TONE[tag.tone]} />
+                  <text x={n.x + n.w / 2 + 16} y={n.y + 4} style={{fontSize: 11.5, fill: TONE[tag.tone], fontWeight: 700}}>{tag.t}</text>
+                </g>
+              ) : null}
+            </g>
+          );
+        })}
+
+        <g>
+          <rect x={PX} y={0} width={PW} height={152} rx={8} fill="var(--ifm-background-surface-color)" stroke="var(--ifm-color-emphasis-300)" />
+          <text x={PX + 10} y={19} className={s.t} style={{fontWeight: 700}}>state</text>
+          <text x={PX + 56} y={19} className={s.ts}>노드가 같이 읽고 쓰는 데이터</text>
+          {rows.map((r, i) => {
+            const y = 42 + i * 19;
+            return (
+              <g key={i}>
+                {r.hl ? <rect x={PX + 4} y={y - 14} width={PW - 8} height={19} rx={4} fill="color-mix(in srgb, var(--vb) 22%, transparent)" /> : null}
+                {r.first ? <text x={PX + 10} y={y} className={s.ts} style={MONO}>{r.k}</text> : null}
+                <text x={PX + 66} y={y} className={s.t} style={{...MONO, fontSize: 12, fill: r.empty ? 'var(--ifm-color-emphasis-500)' : undefined, fontWeight: r.hl ? 700 : 400}}>{r.v}</text>
+              </g>
+            );
+          })}
+        </g>
+
+        <g>
+          <rect x={PX} y={162} width={PW} height={96} rx={8} fill="var(--ifm-background-surface-color)" stroke="var(--ifm-color-emphasis-300)" />
+          <text x={PX + 10} y={181} className={s.t} style={{fontWeight: 700}}>checkpoint</text>
+          <text x={PX + 96} y={181} className={s.ts}>노드가 끝날 때 저장</text>
+          {cps.length === 0 ? <text x={PX + 10} y={204} className={s.ts}>아직 없음</text> : null}
+          {cps.map((c, i) => {
+            const newest = i === cps.length - 1 && fr.cp;
+            return (
+              <text key={i} x={PX + 10} y={204 + i * 18} className={s.ts} style={{fontSize: 12, fill: newest ? 'var(--vok)' : undefined, fontWeight: newest ? 700 : 400}}>
+                {`#${i + 1}  state 저장: ${c}`}
+              </text>
+            );
+          })}
+        </g>
+
+        {(fr.extra || []).map(([t, tone], i) => (
+          <text key={i} x={PX + 10} y={282 + i * 17} className={s.ts} style={{...MONO, fontSize: 12, fill: TONE[tone], fontWeight: 700}}>{t}</text>
+        ))}
+      </svg>
+      <Stats>
+        <Stat label="걸음" value={`${cur + 1} / ${frames.length}`} />
+        <Stat label="방금 실행한 노드" value={fr.node === 'start' ? 'START' : fr.node === 'end' ? 'END' : fr.node} />
+        <Stat label="저장된 checkpoint" value={`${cps.length}개`} tone={cps.length ? 'good' : undefined} />
+      </Stats>
+      <Note>{fr.note}</Note>
+    </Viz>
+  );
+}

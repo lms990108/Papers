@@ -6,6 +6,7 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import DiskAnnPath from '@site/src/components/viz/ops/DiskAnnPath';
 
 ANN 알고리즘은 벡터를 전부 비교하지 않고 가까운 벡터를 찾는 방법입니다. 알고리즘마다 메모리, 디스크, 빌드 시간, 업데이트 비용이 다르고, 규모가 커지면 이 차이가 곧 서버 대수와 비용 차이가 됩니다.
 
@@ -90,6 +91,10 @@ DiskANN은 SSD에 두는 것을 전제로 설계한 그래프 인덱스입니다
 | 그래프 + 원본 벡터 | SSD | 원본 409.6GB + 링크. `MaxDegree` 56이면 노드당 4,096B + 4B × 57 = 약 4,324B로 약 432GB (직접 계산한 추정, 아래 details) |
 
 HNSW가 422GB를 RAM에 둔다면 DiskANN은 51GB를 RAM에, 약 430GB를 NVMe SSD에 둡니다. RAM이 대략 8분의 1입니다. 노드 하나가 4,324B로 SSD의 기본 읽기 단위 4KB(4,096B)를 넘으니 읽기가 늘 수 있습니다. 구현이 이를 어떻게 처리하는지는 버전 확인이 필요합니다.
+
+아래 그림은 같은 질문 하나가 HNSW를 SSD에 내려놓았을 때와 DiskANN에서 SSD를 몇 번 읽는지 셉니다. 왼쪽 상자가 RAM이고 오른쪽 상자가 SSD이며, SSD 안의 14개짜리 축소 그래프를 시작 노드에서 질문 쪽으로 따라갑니다. 두 방식이 가는 길(주황 선)은 같습니다. 빨간 노드는 SSD에서 읽은 노드이고, 파란 고리는 RAM의 PQ 코드로만 거리를 어림해 SSD를 읽지 않은 노드입니다. 왼쪽 아래의 빨간 칸이 SSD 읽기 한 번입니다. 두 방식을 끝까지 재생하고 읽기 횟수와 읽기 지연 합계를 비교해 보세요. 읽기 1번을 300μs로 둔 것은 앞에서 쓴 가정이고, 노드 수와 읽기 횟수는 설명용입니다.
+
+<DiskAnnPath />
 
 Milvus에서 쓰려면 `queryNode.enableDisk: true`를 켜고 데이터 디렉터리를 NVMe에 둡니다. 검색 파라미터 `search_list`(기본 100)는 후보 풀 크기로, 올리면 recall이 오르고 지연이 늘어납니다. 빌드 파라미터(`MaxDegree`, `SearchListSize` 등)는 `milvus.yaml`에서 정합니다. 값이 클수록 빌드가 오래 걸립니다.
 

@@ -6,6 +6,7 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import SegmentLife from '@site/src/components/viz/ops/SegmentLife';
 
 Elasticsearch는 역색인(inverted index)으로 키워드 검색을 하는 검색 엔진이고, 8.x부터 벡터 검색(`dense_vector`, HNSW)도 같은 인덱스에서 합니다. OpenSearch는 같은 계보에서 갈라진 프로젝트로, 벡터는 `knn_vector` 필드와 k-NN 플러그인으로 다룹니다.
 
@@ -58,6 +59,10 @@ index (예: chunks)
 - **segment**: 샤드 안의 불변 파일 묶음입니다. 문서를 수정하면 옛 문서에 삭제 표시만 하고 새 문서를 새 segment에 씁니다.
 - **refresh**: 새 문서를 검색되게 만드는 작업으로, 새 segment를 만듭니다. `index.refresh_interval` 기본값은 `1s`입니다.
 - **merge**: 작은 segment를 큰 segment로 합치고, 이때 삭제 표시된 문서를 실제로 버립니다. 백그라운드에서 자동으로 돕니다.
+
+segment가 불변이라는 점이 디스크 용량에 영향을 줍니다. 아래 그림은 한 shard 안에서 segment가 생기고, 문서가 수정되고, merge로 합쳐지는 과정을 단계별로 보여 줍니다. 칸 하나가 문서 하나입니다. 파랑은 살아 있는 문서, 주황은 수정으로 새로 쓰인 문서, 회색 빗금은 삭제 표시만 되고 공간은 그대로 차지하는 문서, 보라는 merge가 새로 쓰는 segment입니다. 맨 아래 막대가 디스크 합계입니다. 4단계(문서 수정)에서 문서를 고쳤는데 합계가 왜 늘어나는지, 5단계(merge 진행 중)에서 합계가 왜 가장 커지는지 보세요. 숫자는 설명용입니다.
+
+<SegmentLife />
 
 ## 디스크가 커지는 이유
 
