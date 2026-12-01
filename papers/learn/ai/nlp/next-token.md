@@ -13,7 +13,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 에이전트를 만들 때 이 과정은 호출 파라미터로 나타납니다.
 
 - **sampling 설정**: `temperature`, `top_p`, `top_k`가 비율에서 token을 고르는 방식을 정합니다.
-- **출력 길이와 지연 시간**: token을 하나씩 만들기 때문에 출력이 길수록 오래 걸립니다. `max_tokens`와 stop sequence(이 문자열이 나오면 출력을 멈추게 하는 설정)가 멈추는 지점을 정합니다. → [프리필과 디코드](./prefill-decode.md)
+- **출력 길이와 지연 시간**: token을 하나씩 만들기 때문에 출력이 길수록 오래 걸립니다. `max_tokens`와 stop sequence(이 문자열이 나오면 출력을 멈추게 하는 설정)가 멈추는 지점을 정합니다. → [프리필과 디코드](../inference/prefill-decode.md)
 - **logprobs**: 고른 token의 비율을 돌려주는 옵션입니다. 분류나 라우팅의 신뢰도로 읽고 싶어지는 값입니다.
 - **구조화 출력**: JSON이나 tool call 인자도 token을 하나씩 이어 쓴 결과입니다.
 
@@ -73,7 +73,7 @@ T=2     0.475
    - 답을 짧게 쓰게 하고 `max_tokens`를 필요한 만큼으로 제한
 3. 한 번 고른 token은 되돌리지 못함
    - 앞에서 틀어지면 뒤가 그 위에서 이어져 JSON 중간에 형식이 깨지기도 함
-   - 파싱이 중요하면 prompt로 부탁하기보다 structured outputs 사용 → [구조화 출력](../trends/structured-output.md)
+   - 파싱이 중요하면 prompt로 부탁하기보다 structured outputs 사용 → [구조화 출력](../agent/structured-output.md)
 4. logprobs는 정확도가 아님
    - 0.711은 "71% 확률로 맞다"는 보증이 아님. 정답 비율 0.4, 나머지 0.2씩이어도 가장 큰 칸이 맞으면 정확도로는 맞음(오차 \(-\log 0.4 \approx 0.916\))
    - 신뢰도로 쓰려면 실제 정답과 대조해 보정

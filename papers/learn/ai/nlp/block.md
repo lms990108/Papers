@@ -13,7 +13,7 @@ decoder block은 LLM을 이루는 층 하나입니다. 어텐션 한 번과 FFN 
 모델을 고르고 서빙할 때 이 구조가 숫자로 드러납니다.
 
 - **모델 설정 읽기**: 모델 카드의 층 수(layers), hidden size(벡터 길이), head 수(어텐션을 나눠 돌리는 조각 수), intermediate size(FFN이 넓히는 폭)가 모두 이 블록의 크기입니다. 파라미터 수와 필요한 GPU 메모리를 가늠하는 출발점입니다.
-- **context window와 메모리**: 어텐션 계산이 층마다 들어 있어서 긴 prompt는 층 수만큼 곱해진 KV cache를 만듭니다. → [KV 캐시](./kv-cache.md)
+- **context window와 메모리**: 어텐션 계산이 층마다 들어 있어서 긴 prompt는 층 수만큼 곱해진 KV cache를 만듭니다. → [KV 캐시](../inference/kv-cache.md)
 - **한 token씩 생성하는 이유**: causal mask 때문에 각 자리는 앞 token만 봅니다. 그래서 생성은 앞에서부터 한 token씩 이어집니다.
 
 ## 왜 필요한가

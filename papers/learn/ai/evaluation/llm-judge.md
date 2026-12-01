@@ -14,7 +14,7 @@ LLM 심판은 채점 기준(rubric)과 답을 다른 LLM에게 주고 점수나 
 - **prompt나 모델을 바꾼 뒤 비교**: 두 버전의 답을 같은 질문에 돌려 어느 쪽이 나은지 채점합니다. → [생성 평가](./generation-evaluation.md)
 - **운영 트래픽 샘플링**: 정답이 없는 실제 대화를 규칙으로는 못 잡는 항목만 심판이 채점합니다. → [에이전트 평가](./agent-evaluation.md)
 - **RAG 답변 점검**: 답이 검색된 문서에 근거했는지 확인합니다. → [grounding](../rag/grounding.md)
-- **채점 결과를 코드가 읽는 곳**: 점수와 이유를 JSON으로 받아 집계합니다. → [구조화 출력](../trends/structured-output.md)
+- **채점 결과를 코드가 읽는 곳**: 점수와 이유를 JSON으로 받아 집계합니다. → [구조화 출력](../agent/structured-output.md)
 
 ## 왜 필요한가
 
@@ -126,7 +126,7 @@ def judge(rubric, question, answer, client=anthropic.Anthropic()):
     return r.parsed_output   # Verdict(reason=..., score=...)
 ```
 
-`reason`을 앞에 둔 것은 모델이 token을 앞에서부터 쓰기 때문에 근거를 먼저 쓴 뒤 점수를 내게 하려는 것입니다. 논문의 심판 prompt도 짧은 설명을 먼저 쓰게 합니다. 채점 대상 안의 지시문에 속는 문제는 [에이전트 보안](../trends/agent-security.md)에서 다룹니다. 위 prompt의 마지막 문장은 완전한 방어가 아닙니다.
+`reason`을 앞에 둔 것은 모델이 token을 앞에서부터 쓰기 때문에 근거를 먼저 쓴 뒤 점수를 내게 하려는 것입니다. 논문의 심판 prompt도 짧은 설명을 먼저 쓰게 합니다. 채점 대상 안의 지시문에 속는 문제는 [에이전트 보안](../agent/agent-security.md)에서 다룹니다. 위 prompt의 마지막 문장은 완전한 방어가 아닙니다.
 
 ## 정리
 

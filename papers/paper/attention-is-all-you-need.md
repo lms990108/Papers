@@ -92,7 +92,7 @@ PE(pos, 2i) = \sin\!\left(pos / 10000^{2i/d_{model}}\right), \quad PE(pos, 2i+1)
    - 이후 모델은 고정 함수 대신 학습하는 방식이나 회전 방식으로 바꿈 → [셀프 어텐션](../learn/ai/nlp/self-attention.md)
 2. decoder는 뒤를 가림
    - 학습 때는 정답이 입력에 이미 있으므로 뒤 token을 점수에서 가려야 학습과 생성이 같아짐
-   - 이 가림 덕분에 앞 token의 key와 value를 저장해 재사용하는 KV cache가 가능 → [프리필과 디코드](../learn/ai/nlp/prefill-decode.md)
+   - 이 가림 덕분에 앞 token의 key와 value를 저장해 재사용하는 KV cache가 가능 → [프리필과 디코드](../learn/ai/inference/prefill-decode.md)
 3. 헤드는 많을수록 좋지 않음
    - 헤드 1개는 기본(8개)보다 BLEU가 0.9 낮았고, 32개는 25.4로 떨어짐(기본 25.8)
    - key 차원을 16이나 32로 줄이면 낮아지고 층 수와 차원은 클수록 좋았음. dropout을 빼면 24.6으로 크게 떨어져 정칙화가 중요

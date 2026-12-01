@@ -12,7 +12,7 @@ LLM 에이전트의 입력과 출력은 거의 다 글이어서, 이 영역의 �
 - **prompt와 응답**: 글을 token으로 자르고 번호로 바꿔 모델에 넣습니다. 비용과 context window가 token 수로 정해집니다. → [토큰화](./tokenization.md)
 - **검색(RAG)**: 글을 벡터로 바꿔 가까운 것을 찾고, 키워드 검색과 섞어 씁니다. → [임베딩](./embedding.md), [코사인 유사도](./cosine-similarity.md), [TF-IDF](./tf-idf.md)
 - **생성**: 다음 token의 확률을 만들어 하나씩 고릅니다. → [다음 token](./next-token.md), [언어 모델](./language-model.md)
-- **서빙과 비용**: prompt를 읽는 구간과 token을 이어 쓰는 구간의 성격이 다릅니다. → [프리필과 디코드](./prefill-decode.md), [KV 캐시](./kv-cache.md)
+- **서빙과 비용**: prompt를 읽는 구간과 token을 이어 쓰는 구간의 성격이 다릅니다. [추론·서빙](../inference/index.md) 섹션에서 이어집니다. → [프리필과 디코드](../inference/prefill-decode.md), [KV 캐시](../inference/kv-cache.md)
 
 ## 읽는 순서
 
@@ -26,7 +26,9 @@ LLM 에이전트의 입력과 출력은 거의 다 글이어서, 이 영역의 �
 | [언어 모델](./language-model.md) | logprobs, 퍼플렉서티, n-gram(BLEU, ROUGE, 반복 억제) |
 | [다음 token](./next-token.md) | 생성, 학습 목표 |
 | [어텐션](./attention.md), [셀프 어텐션](./self-attention.md), [트랜스포머](./transformer.md), [디코더 블록](./block.md) | LLM의 내부 구조 |
-| [LLM](./llm.md), [포스트 트레이닝](./post-training.md), [프리필과 디코드](./prefill-decode.md), [KV 캐시](./kv-cache.md) | 모델 종류, 정렬, 서빙 |
+| [LLM](./llm.md), [포스트 트레이닝](./post-training.md) | 모델 종류, 정렬 |
+| [위치 인코딩과 RoPE](./rope.md) | 긴 context 설정, 서빙 엔진의 rope 옵션 |
+| [프리필과 디코드](../inference/prefill-decode.md), [KV 캐시](../inference/kv-cache.md) | 지연과 GPU 메모리(추론·서빙 섹션) |
 
 아래는 LLM 이전의 방법들입니다. 직접 쓰는 일은 드물고, 키워드 검색과 평가 지표를 이해하는 정도로 필요합니다.
 

@@ -1,23 +1,55 @@
 ---
-title: 최신 동향
+title: 최신 동향 (timeline)
 sidebar_position: 0
 ---
 
-LLM과 에이전트를 만들 때 요즘 자주 마주치는 흐름을 모았습니다. 앞의 섹션이 오래 바뀌지 않는 원리라면, 이곳은 빠르게 바뀌는 쪽입니다. 2026년 11월 기준으로 정리했고 모델과 제품 이름은 예시입니다. 이름은 바뀌어도 아래 개념은 남습니다.
+LLM과 에이전트 쪽은 몇 달 단위로 바뀝니다. 이 페이지는 이 사이트의 글이 다루는 사건을 시기별로 모았습니다. 글 자체는 주제별 섹션에 있고, 여기서는 "언제 무엇이 나왔나"를 보고 해당 글로 넘어갑니다. 날짜는 각 글에 적힌 것만 옮겼고 모델과 제품 이름은 예시입니다. 이름은 바뀌어도 글이 다루는 개념은 남습니다.
 
-- **추론 모델**: 답하기 전에 긴 생각 token을 쓰는 모델입니다. 정확도를 token과 시간으로 삽니다. → [추론 모델](./reasoning-models.md)
-- **Mixture of Experts**: 총 파라미터는 크고 token당 쓰는 파라미터는 작은 구조입니다. 호스팅할 때 메모리가 병목입니다. → [MoE](./moe.md)
-- **에이전트와 도구**: 도구 호출 루프, MCP, context engineering, 오류 누적을 다룹니다. → [에이전트와 도구](./agents-and-tools.md)
-- **효율적 추론**: quantization, distillation, speculative decoding으로 비용과 지연을 줄입니다. → [효율적 추론](./efficient-inference.md)
-- **희소 어텐션**: 긴 context에서 token마다 읽을 과거 위치를 top-k만 골라 비용을 줄입니다. DSA, indexer, 잠재 KV를 다룹니다. → [희소 어텐션](./sparse-attention.md)
-- **추측 디코딩의 drafter**: 수용 길이, EAGLE, MTP, block-parallel drafter, drafter가 context를 얻는 방법입니다. → [drafter](./speculative-drafters.md)
-- **에이전트 워크플로와 LangGraph**: 분기, 재시도, 중단 후 재개, 사람 승인을 상태 그래프로 다룹니다. → [에이전트 워크플로](./agent-workflows.md)
-- **에이전트 평가와 관측**: trace를 남기고, 결과뿐 아니라 경로를 채점하고, 실패를 회귀 테스트로 쌓습니다. → [에이전트 평가와 관측](../evaluation/agent-evaluation.md)
-- **에이전트 보안**: 읽는 글에 숨은 지시(prompt injection)와 메모리 오염을 권한 구조로 줄입니다. → [에이전트 보안](./agent-security.md)
-- **구조화 출력**: schema를 강제해 tool call 인자와 JSON이 깨지지 않게 합니다. → [구조화 출력](./structured-output.md)
-- **PyTorch의 새 개념**: torch.compile, FlexAttention, float8, 분산 학습처럼 모델과 서빙 엔진 뒤에서 일어나는 일입니다. 배경 지식입니다. → [PyTorch의 새 개념](./pytorch-new-concepts.md)
-- **VLM과 멀티모달**: 이미지, 문서, 화면, 비디오를 읽는 모델입니다. → [VLM](../deep-learning/vlm.md), [멀티모달](../deep-learning/multimodal.md)
+시간에 민감한 글은 이 섹션에 직접 있습니다. [추론 모델](./reasoning-models.md)은 모델 종류와 정책이 빨리 바뀌어서, 읽기 전에 날짜부터 확인합니다.
 
-## 읽는 순서
+## 2026
 
-이 섹션은 [프리필과 디코드](../nlp/prefill-decode.md)와 [컨티뉴어스 배칭](../deep-learning/serving.md)을 읽었다고 가정합니다. 에이전트를 만든다면 [에이전트와 도구](./agents-and-tools.md)부터 읽고, 이어서 [구조화 출력](./structured-output.md), [에이전트 평가와 관측](../evaluation/agent-evaluation.md), [에이전트 보안](./agent-security.md)을 읽습니다. 그다음 모델 선택과 비용이 궁금해지면 [추론 모델](./reasoning-models.md)과 [효율적 추론](./efficient-inference.md)으로 넘어갑니다. 모델을 직접 호스팅한다면 [MoE](./moe.md)를 함께 읽습니다. 처음부터 순서대로 읽어도 됩니다.
+**4분기 (10~12월)**
+
+- 11월: DFly2 논문(KV top-k drafter). 희소 어텐션 모델의 drafter를 다룹니다. → [drafter](../inference/speculative-drafters.md), [논문 리뷰](../../../paper/dfly2.md)
+
+**3분기 (7~9월)**
+
+- 7월: PyTorch 2.13이 `nn.LinearCrossEntropyLoss`를 추가했습니다. 큰 vocabulary에서 학습 메모리 최대치를 줄입니다. → [PyTorch의 새 개념](../inference/pytorch-new-concepts.md)
+
+**2분기 (4~6월)**
+
+- 4월 24일: DeepSeek이 V4 Preview를 발표했습니다. 공지는 attention에 "Token-wise compression + DSA"를 쓰고 1M context를 기본으로 제공한다고 적었습니다. → [희소 어텐션](../inference/sparse-attention.md)
+
+**1분기 (1~3월)**
+
+- 3월: PyTorch 2.11이 FlexAttention에 FlashAttention-4 kernel backend(Hopper, Blackwell)를 넣었습니다. → [PyTorch의 새 개념](../inference/pytorch-new-concepts.md)
+
+## 2025
+
+**4분기 (10~12월)**
+
+- 12월: DeepSeek-V3.2 논문이 DSA를 lightning indexer를 앞 부품으로 하는 두 부품 구조로 설명했습니다. → [희소 어텐션](../inference/sparse-attention.md)
+- 12월: MCP가 Linux Foundation 산하 Agentic AI Foundation으로 이관됐습니다. → [에이전트와 도구](../agent/agents-and-tools.md)
+- 11월: Anthropic이 브라우저 에이전트의 prompt injection 방어 결과를 공개했습니다. → [에이전트 보안](../agent/agent-security.md)
+- 10월: PyTorch Monarch가 공개됐습니다. → [PyTorch의 새 개념](../inference/pytorch-new-concepts.md)
+- 9월 29일: DeepSeek이 DSA를 넣은 V3.2-Exp를 공개하고 API 가격을 내렸습니다. → [희소 어텐션](../inference/sparse-attention.md)
+
+**2분기 (4~6월)**
+
+- 6월: Simon Willison이 lethal trifecta를 정리했습니다. A2A가 Linux Foundation 프로젝트가 됐습니다. → [에이전트 보안](../agent/agent-security.md), [에이전트와 도구](../agent/agents-and-tools.md)
+- 5월: PyTorch 블로그가 torchao float8과 FSDP2를 함께 쓴 float8 학습을 소개했습니다. → [PyTorch의 새 개념](../inference/pytorch-new-concepts.md)
+- 4월: Google이 A2A를 발표했습니다. → [에이전트와 도구](../agent/agents-and-tools.md)
+
+**1분기 (1~3월)**
+
+- 2월: Claude 3.7 Sonnet 같은 hybrid reasoning 모델이 나왔습니다. → [추론 모델](./reasoning-models.md)
+- 1월: DeepSeek-R1 논문이 검산 가능한 보상의 강화학습만으로 긴 추론이 생긴다는 것을 보였습니다. → [추론 모델](./reasoning-models.md)
+
+## 2024
+
+- 11월: Anthropic이 MCP(Model Context Protocol)를 공개했습니다. → [에이전트와 도구](../agent/agents-and-tools.md)
+
+## 주제별로 보려면
+
+시기가 아니라 주제로 찾을 때는 [추론·서빙](../inference/index.md), [에이전트](../agent/index.md), [RAG](../rag/index.md), [평가](../evaluation/index.md) 섹션의 첫 페이지에서 시작합니다.

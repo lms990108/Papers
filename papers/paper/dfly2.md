@@ -19,7 +19,7 @@ Hong Liu, Rui Cen, Junhan Shi 외 (Tencent). *arXiv*, 2026. [원문 PDF](https:/
 
 ### 풀려던 문제
 
-추측 디코딩은 작은 drafter가 token을 \(\gamma\)개 먼저 제안하고 큰 target 모델이 한 번의 forward로 검증하는 방식이다([효율적 추론](../learn/ai/trends/efficient-inference.md), [drafter 구조](../learn/ai/trends/speculative-drafters.md)). token 하나당 걸리는 시간은 논문의 식 (1)로 쓴다.
+추측 디코딩은 작은 drafter가 token을 \(\gamma\)개 먼저 제안하고 큰 target 모델이 한 번의 forward로 검증하는 방식이다([효율적 추론](../learn/ai/inference/efficient-inference.md), [drafter 구조](../learn/ai/inference/speculative-drafters.md)). token 하나당 걸리는 시간은 논문의 식 (1)로 쓴다.
 
 \[
 T_{\text{tok}} = \frac{T_{\text{draft}} + T_{\text{verify}}}{\tau}
@@ -40,7 +40,7 @@ DeepSeek 모델에서는 drafter cache를 두면 token당 KV가 target만 쓸 �
 
 ### 핵심 관찰: 한 step 앞의 선택이 거의 그대로 맞는다
 
-오늘의 큰 모델은 어텐션이 처음부터 희소하다([희소 어텐션](../learn/ai/trends/sparse-attention.md)). 각 층의 indexer가 token마다 과거 위치를 점수로 매기고 어텐션은 상위 \(k\)개(DeepSeek-V4.1-Flash는 512개)만 읽는다. target은 이 선택을 위한 점수 계산 비용을 어차피 이미 치르고 있고 읽을 cache도 어차피 저장해 두었다. 논문의 질문은 이것이다. drafter가 이 선택을 그대로 빌려 쓸 수 있는가.
+오늘의 큰 모델은 어텐션이 처음부터 희소하다([희소 어텐션](../learn/ai/inference/sparse-attention.md)). 각 층의 indexer가 token마다 과거 위치를 점수로 매기고 어텐션은 상위 \(k\)개(DeepSeek-V4.1-Flash는 512개)만 읽는다. target은 이 선택을 위한 점수 계산 비용을 어차피 이미 치르고 있고 읽을 cache도 어차피 저장해 두었다. 논문의 질문은 이것이다. drafter가 이 선택을 그대로 빌려 쓸 수 있는가.
 
 drafter는 검증이 끝난 직후, 즉 anchor token 바로 앞 행(row \(A-1\))의 선택만 알고 있다. 그 선택이 뒤에 만들 칸들에서도 쓸모 있는지를 논문은 coverage(식 5)로 잰다. \(t\)번째 행의 indexer 점수 분포를 \(p_t\)라 할 때 이렇다.
 

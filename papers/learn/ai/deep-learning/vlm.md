@@ -22,7 +22,7 @@ LLaVA나 Qwen-VL 같은 공개 모델이 이 틀을 씁니다. 비공개 API의 
 - **문서·스크린샷 읽기**: PDF 페이지나 화면 캡처를 이미지로 넣을지, OCR(이미지에서 글자를 뽑아내는 기술)로 글을 뽑아 넘길지 정합니다.
 - **GUI·computer use 에이전트**: 스크린샷을 보고 "어디를 누를지"를 좌표로 답하게 합니다.
 - **차트·표 읽기**: 이미지 안의 수치를 뽑아 JSON으로 받습니다.
-- **비용 계산**: 이미지와 비디오 프레임이 몇 token이 되는지가 prefill(LLM이 입력 token을 처음에 한꺼번에 읽는 구간)의 비용과 지연을 정합니다. → [프리필과 디코드](../nlp/prefill-decode.md)
+- **비용 계산**: 이미지와 비디오 프레임이 몇 token이 되는지가 prefill(LLM이 입력 token을 처음에 한꺼번에 읽는 구간)의 비용과 지연을 정합니다. → [프리필과 디코드](../inference/prefill-decode.md)
 
 ## 왜 필요한가
 
@@ -110,6 +110,6 @@ click = (x * scale, y * scale)    # 가로세로를 같은 비율로 줄였을 �
 - 텍스트, 이미지, 오디오, 비디오를 한 모델이 처리하는 네이티브 멀티모달(native multimodal, omni) 모델이 늘고 있습니다. 오디오를 글로 먼저 바꾸지 않아서 억양 같은 정보가 남습니다. 가중치가 공개된 Qwen3-Omni가 한 예입니다.
 - GUI 에이전트용으로 화면 요소를 정확히 가리키는 능력을 따로 학습한 모델이 나오고 있습니다. 좌표를 text token으로 쓰는 방식은 학습하지 않은 해상도에서 정확도가 떨어진다는 보고가 있어 입력 크기를 학습 때와 맞추는 것이 안전합니다.
 - 가중치가 공개된 VLM이 넓게 퍼져 있습니다. Qwen-VL 계열(Qwen3-VL은 Apache 2.0), InternVL, LLaVA 계열이 대표적이며 자기 서버에서 돌리거나 자기 데이터로 추가 학습할 수 있습니다.
-- 이미지 token은 prefill에서 글 token과 같이 처리되므로 [프리필과 디코드](../nlp/prefill-decode.md)의 prompt caching이 그대로 적용됩니다. 같은 이미지를 반복해 물으면 이미지를 prompt 앞쪽에 두는 편이 유리합니다.
+- 이미지 token은 prefill에서 글 token과 같이 처리되므로 [프리필과 디코드](../inference/prefill-decode.md)의 prompt caching이 그대로 적용됩니다. 같은 이미지를 반복해 물으면 이미지를 prompt 앞쪽에 두는 편이 유리합니다.
 
 </details>

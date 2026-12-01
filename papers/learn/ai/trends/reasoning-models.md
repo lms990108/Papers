@@ -22,8 +22,8 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 에이전트를 만들 때는 이런 곳에서 만납니다.
 
 - **모델 선택과 설정**: 같은 모델에서도 생각을 켜고 끄거나, 생각 길이의 상한(budget)을 정하는 설정이 있습니다.
-- **비용과 지연**: 보이지 않는 생각 token도 출력 token으로 과금되고 시간을 씁니다. → [프리필과 디코드](../nlp/prefill-decode.md)
-- **도구 호출 루프**: 에이전트가 도구를 부르고 결과를 읽는 일을 반복하는 구조입니다. 결과를 받은 뒤 다시 생각하게 할지 정합니다. → [에이전트와 도구](./agents-and-tools.md)
+- **비용과 지연**: 보이지 않는 생각 token도 출력 token으로 과금되고 시간을 씁니다. → [프리필과 디코드](../inference/prefill-decode.md)
+- **도구 호출 루프**: 에이전트가 도구를 부르고 결과를 읽는 일을 반복하는 구조입니다. 결과를 받은 뒤 다시 생각하게 할지 정합니다. → [에이전트와 도구](../agent/agents-and-tools.md)
 - **eval 비용**: 점수가 같아도 쓴 token이 열 배 다를 수 있습니다. → [평가](../evaluation/generation-evaluation.md)
 
 ## 왜 필요한가
@@ -39,7 +39,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 
 추론 모델은 풀이를 쓰는 일 자체를 학습 목표로 삼습니다. 정답을 검산할 수 있는 문제에서 풀이 끝에 정답에 닿으면 보상을 줍니다. 그러면 모델이 스스로 긴 풀이를 쓰는 습관을 익힙니다.
 
-추론 모델이 곧 더 큰 모델은 아닙니다. 늘어나는 것은 모델의 크기가 아니라 답할 때 쓰는 계산량입니다. 그 계산량은 생각 token의 수로 나타나서 비용과 시간에 그대로 붙습니다. 학습 방식은 [포스트 트레이닝](../nlp/post-training.md)에, token을 하나씩 만드는 decode가 시간을 정하는 이유는 [프리필과 디코드](../nlp/prefill-decode.md)에 있습니다. 아래 계산에서 그 값을 숫자로 봅니다.
+추론 모델이 곧 더 큰 모델은 아닙니다. 늘어나는 것은 모델의 크기가 아니라 답할 때 쓰는 계산량입니다. 그 계산량은 생각 token의 수로 나타나서 비용과 시간에 그대로 붙습니다. 학습 방식은 [포스트 트레이닝](../nlp/post-training.md)에, token을 하나씩 만드는 decode가 시간을 정하는 이유는 [프리필과 디코드](../inference/prefill-decode.md)에 있습니다. 아래 계산에서 그 값을 숫자로 봅니다.
 
 ## 계산
 
@@ -90,7 +90,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 | 처음에만 생각 | 1,000 | 20 + 20 | 50 | 1,090 token | 0.0109달러 |
 | 결과마다 생각 | 1,000 + 500 + 500 | 20 + 20 | 50 | 2,090 token | 0.0209달러 |
 
-결과마다 생각하면 출력이 1,000 token(0.01달러) 늘어납니다. 사용자 요청과 도구 결과는 모델이 읽는 입력 token이라 이 표에서는 빼고 출력만 셉니다. 도구 결과가 쌓이면서 입력이 늘어나는 비용은 [에이전트와 도구](./agents-and-tools.md)에서 다룹니다.
+결과마다 생각하면 출력이 1,000 token(0.01달러) 늘어납니다. 사용자 요청과 도구 결과는 모델이 읽는 입력 token이라 이 표에서는 빼고 출력만 셉니다. 도구 결과가 쌓이면서 입력이 늘어나는 비용은 [에이전트와 도구](../agent/agents-and-tools.md)에서 다룹니다.
 
 아래 그림은 같은 일을 두 방식으로 재생합니다. 한 줄이 한 단계이고, 보라는 생각, 파랑은 도구 호출과 답, 주황은 도구 결과, 회색은 사용자 요청입니다. 오른쪽 숫자는 그 줄의 token 수이고, 출력은 비용에 들어가는 token, 입력은 모델이 읽기만 하는 token입니다. 굵은 테두리가 이번 단계에 새로 붙은 줄이고, 맨 아래 막대는 출력 token이 쌓인 모습입니다. 위의 버튼으로 두 방식을 바꿔 볼 수 있습니다.
 
@@ -128,6 +128,6 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 - 다수결은 정답을 몰라도 쓸 수 있습니다. [pass@k](../evaluation/generation-evaluation.md)는 맞는지 확인하는 장치가 있어야 합니다. 같은 "여러 번 뽑기"여도 서로 다른 일입니다.
 - 추론 모델을 평가할 때는 점수와 함께 문제당 평균 출력 token, 총 비용, 지연을 같이 적습니다. 점수 차이가 작은데 token이 크게 다르면 비용 대비 이득을 따져야 합니다. 생각 길이를 바꾸면 점수도 바뀌므로, 비교할 때는 설정을 맞춥니다.
 - 생각이 길수록 늘 정확해지는 것은 아닙니다. 쉬운 문제에서 생각이 불필요하게 길어지는 현상(overthinking)이 알려져 있어서 생각 길이의 상한이 필요합니다.
-- 서빙 쪽에서는 생각이 긴 요청이 KV cache를 오래 차지해서 동시에 처리할 수 있는 요청 수가 줄어듭니다. → [컨티뉴어스 배칭](../deep-learning/serving.md)
+- 서빙 쪽에서는 생각이 긴 요청이 KV cache를 오래 차지해서 동시에 처리할 수 있는 요청 수가 줄어듭니다. → [컨티뉴어스 배칭](../inference/serving.md)
 
 </details>
