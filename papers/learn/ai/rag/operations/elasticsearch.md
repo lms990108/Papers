@@ -151,7 +151,7 @@ POST chunks/_search
 | `int4_hnsw` | `n × (⌈d/2⌉ + 16)` + 그래프 |
 | `bbq_hnsw` | `n × (⌈d/64⌉ × 8 + 14)` + 그래프 |
 
-양자화하면 원본은 rescore 때만 읽으므로 필수 RAM에서 빠집니다. 하지만 RAM이 모자라면 오류가 나는 것이 아니라 느려집니다. 공식 문서 표현으로 working set(검색 중 자주 읽는 데이터 묶음)이 캐시에 안 들어가면 "지연이 급격히 오릅니다". 디스크 용량 문제가 아니라 지연 문제입니다.
+양자화하면 원본은 rescore 때만 읽으므로 필수 RAM에서 빠집니다. 하지만 RAM이 모자라도 오류는 나지 않고 느려집니다. 공식 문서 표현으로 working set(검색 중 자주 읽는 데이터 묶음)이 캐시에 안 들어가면 "지연이 급격히 오릅니다". 디스크 용량 문제가 아니라 지연 문제입니다.
 
 **segment 수가 지연을 정합니다.** 샤드의 segment마다 HNSW 그래프가 따로 있어 knn 검색은 모든 segment를 각각 탐색합니다. 공식 문서는 segment가 적으면 검색이 "최대 몇 배" 빨라질 수 있다고 적습니다. 대량 색인 중에는 `refresh_interval`을 `-1`(refresh 끔)로 두고, `index.merge.policy.max_merged_segment`(합쳐진 segment 크기의 상한, 기본 5GB)를 10~20GB로 올려 더 크게 합쳐지게 해서 segment 수를 줄이는 방법을 문서가 권합니다. 색인을 마친 읽기 전용 인덱스에서만 `max_num_segments=1` force merge를 쓰고, 그때는 샤드 크기의 최대 3배 여유가 필요합니다.
 

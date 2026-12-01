@@ -54,7 +54,7 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 
 모델은 글자를 받지, PDF를 받지 않습니다. 파서가 문서를 글자(대개 markdown)로 바꿔 주는데, 여기서 틀리면 뒤의 모든 단계가 틀린 재료로 일합니다. 텍스트 PDF는 글자를 그대로 꺼내면 되지만 스캔본은 OCR(이미지에서 글자 읽기)이 필요하고, 표와 다단 편집은 읽는 순서까지 복원해야 합니다.
 
-고르는 기준은 문서 종류입니다. docx·html처럼 구조가 살아 있는 형식이 대부분이면 Apache Tika(1,000가지 넘는 형식에서 텍스트와 메타데이터를 꺼내는 ASF 프로젝트)로 충분한 경우가 많습니다. PDF 레이아웃이 문제면 Docling(MIT 라이선스 오픈소스, 레이아웃·읽기 순서·표 구조·OCR 포함, IBM Research Zurich에서 시작해 LF AI & Data가 호스팅)처럼 레이아웃을 분석하는 도구를 씁니다. Unstructured의 오픈소스 라이브러리는 문서가 말하기를 "빠른 프로토타입의 출발점"이고, 최신 VLM(이미지를 읽는 모델)·튜닝된 OCR·더 나은 표 추출은 호스팅 API 쪽에 있습니다. LlamaParse는 정확도와 비용을 바꾸는 등급(tier)이 있고, 쉬운 페이지는 싼 등급으로 보내는 Cost Optimizer를 제공하는 호스팅 서비스입니다. AWS Textract, Azure Document Intelligence, Google Document AI 같은 클라우드 OCR은 표·양식 추출에 강하게 설계돼 있고 페이지 단위 과금입니다.
+문서 종류를 기준으로 고릅니다. docx·html처럼 구조가 살아 있는 형식이 대부분이면 Apache Tika(1,000가지 넘는 형식에서 텍스트와 메타데이터를 꺼내는 ASF 프로젝트)로 충분한 경우가 많습니다. PDF 레이아웃이 문제면 Docling(MIT 라이선스 오픈소스, 레이아웃·읽기 순서·표 구조·OCR 포함, IBM Research Zurich에서 시작해 LF AI & Data가 호스팅)처럼 레이아웃을 분석하는 도구를 씁니다. Unstructured의 오픈소스 라이브러리는 문서가 말하기를 "빠른 프로토타입의 출발점"이고, 최신 VLM(이미지를 읽는 모델)·튜닝된 OCR·더 나은 표 추출은 호스팅 API 쪽에 있습니다. LlamaParse는 정확도와 비용을 바꾸는 등급(tier)이 있고, 쉬운 페이지는 싼 등급으로 보내는 Cost Optimizer를 제공하는 호스팅 서비스입니다. AWS Textract, Azure Document Intelligence, Google Document AI 같은 클라우드 OCR은 표·양식 추출에 강하게 설계돼 있고 페이지 단위 과금입니다.
 
 조심할 점은 오류가 조용하다는 것입니다. 표 열이 한 칸 밀려도 예외가 나지 않고, 틀린 숫자가 그대로 색인됩니다. 파서를 고를 때는 내 문서 20장에서 30장을 실제로 돌려 표와 읽기 순서를 눈으로 대조합니다. 대량 색인에서 파서가 병목이 되는 이야기는 [색인 파이프라인](../rag/operations/ingestion-pipeline.md), 청크 경계는 [청킹](../rag/chunking.md)을 봅니다.
 
@@ -186,11 +186,11 @@ trace에 반드시 남길 것은 아래와 같습니다.
 
 가드레일은 입력과 출력, 도구 호출 앞뒤에 규칙을 끼워 넣는 검사 계층입니다. NVIDIA의 NeMo Guardrails(Apache 2.0)는 입출력, 도구 호출과 결과, RAG의 검색 결과(민감 정보 마스킹, 답이 근거와 맞는지 검증)를 검사합니다. OpenAI Agents SDK는 guardrail을 기본 구성 요소로 둡니다. 검사는 모델 호출 앞뒤에 붙으므로 지연이 늘고 오탐도 생깁니다.
 
-가드레일보다 먼저 구조로 막을 것이 둘 있습니다. 하나는 권한 있는 검색입니다. 사용자가 볼 수 없는 문서(누가 어떤 문서를 볼 수 있는지 적은 목록이 ACL입니다)는 검색 단계에서 필터로 제외해야 하고, 모델에게 "보여 주지 마"라고 시키는 것으로는 부족합니다. 방법은 [필터 검색](../rag/operations/filtered-hybrid-search.md)에 있습니다. 다른 하나는 코드 실행이나 파일 접근 도구를 샌드박스 안에서 돌리는 것입니다. 공격 유형과 방어 설계는 [에이전트 보안](./agent-security.md)에서 다룹니다.
+가드레일보다 먼저 구조로 막을 것이 둘 있습니다. 하나는 권한 있는 검색입니다. 사용자가 볼 수 없는 문서(누가 어떤 문서를 볼 수 있는지 적은 목록이 ACL입니다)는 검색 단계에서 필터로 제외해야 하고 모델에게 "보여 주지 마"라고 시키는 것으로는 부족합니다. 방법은 [필터 검색](../rag/operations/filtered-hybrid-search.md)에 있습니다. 다른 하나는 코드 실행이나 파일 접근 도구를 샌드박스 안에서 돌리는 것입니다. 공격 유형과 방어 설계는 [에이전트 보안](./agent-security.md)에서 다룹니다.
 
 ### 12. 큐와 워크플로 엔진
 
-색인이나 긴 에이전트 작업은 몇 분에서 몇 시간이 걸려서 요청 안에서 끝낼 수 없습니다. 작업을 큐에 넣고 worker가 처리하게 하면 요청은 바로 돌아옵니다. Celery는 Python 분산 작업 큐이고 broker(작업을 worker에 전달해 주는 중간 저장소)로 RabbitMQ와 Redis를 지원합니다. Temporal은 worker가 죽어도 event history를 재생해 중단된 지점부터 이어 가는 durable execution 엔진이며, 며칠짜리 대기도 코드 안에서 표현합니다. 대량 색인에서 재시도와 배치는 [색인 파이프라인](../rag/operations/ingestion-pipeline.md)에서 이어집니다. 에이전트 상태 저장(3번)으로 충분한 작업에 Temporal까지 도입할 필요는 없습니다.
+색인이나 긴 에이전트 작업은 몇 분에서 몇 시간이 걸려서 요청 안에서 끝낼 수 없습니다. 작업을 큐에 넣고 worker가 처리하게 하면 요청은 바로 돌아옵니다. Celery는 Python 분산 작업 큐이고 broker(작업을 worker에 전달해 주는 중간 저장소)로 RabbitMQ와 Redis를 지원합니다. Temporal은 worker가 죽어도 event history를 재생해 중단된 지점부터 이어 가는 durable execution 엔진이며 며칠짜리 대기도 코드 안에서 표현합니다. 대량 색인에서 재시도와 배치는 [색인 파이프라인](../rag/operations/ingestion-pipeline.md)에서 이어집니다. 에이전트 상태 저장(3번)으로 충분한 작업에 Temporal까지 도입할 필요는 없습니다.
 
 ## 처음 최소 구성과 늘어나는 순서
 
