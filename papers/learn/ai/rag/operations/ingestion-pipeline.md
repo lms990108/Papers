@@ -15,7 +15,7 @@ import AliasSwap from '@site/src/components/viz/ops/AliasSwap';
 - **첫 적재**: 청크 1억 개를 처음 넣는 작업입니다. 며칠 걸리고 중간에 반드시 한두 번 실패합니다.
 - **매일 증분 갱신**: 바뀐 문서만 골라 옛 청크를 지우고 새 청크를 넣습니다. 권한 회수나 개인정보 삭제 요청도 이 경로로 들어옵니다.
 - **재색인**: 청킹 규칙, 임베딩 모델, 양자화 설정 중 하나를 바꾸면 전체를 다시 만들어야 합니다.
-- **장애 복구**: 임베딩 API가 429를 돌려주거나 PDF 한 건이 파서를 죽일 때, 어디서부터 다시 할지 정해 둔 적이 있어야 합니다.
+- **장애 복구**: 임베딩 API가 429(요청 한도 초과 오류)를 돌려주거나 PDF 한 건이 파서를 죽일 때, 어디서부터 다시 할지 정해 둔 적이 있어야 합니다.
 
 ## 왜 필요한가
 
@@ -35,7 +35,7 @@ import AliasSwap from '@site/src/components/viz/ops/AliasSwap';
          표·이미지
 ```
 
-단계마다 자원이 다릅니다. 파싱은 CPU(스캔 문서는 OCR이라 더 무겁습니다), 임베딩은 GPU 또는 API 호출 한도, 색인은 대상 DB의 write와 인덱스 빌드입니다. 청킹은 보통 가볍습니다. 청킹 규칙은 [청킹](../chunking.md)에서 다룹니다.
+단계마다 자원이 다릅니다. 파싱은 CPU(스캔 문서는 OCR(이미지 속 글자를 읽어 내는 작업)이라 더 무겁습니다), 임베딩은 GPU 또는 API 호출 한도, 색인은 대상 DB의 write와 인덱스 빌드입니다. 청킹은 보통 가볍습니다. 청킹 규칙은 [청킹](../chunking.md)에서 다룹니다.
 
 **수집**은 원본 저장소(파일 서버, 위키, DB, 웹)에서 문서와 메타데이터(문서 ID, 수정 시각, 접근 권한)를 읽어 오는 단계입니다. 권한 정보를 여기서 같이 가져와야 나중에 [필터 검색](./filtered-hybrid-search.md)에서 쓸 수 있습니다.
 
@@ -66,7 +66,7 @@ import AliasSwap from '@site/src/components/viz/ops/AliasSwap';
 임베딩을 외부 API로 한다면 한도가 병목입니다. API는 보통 분당 요청 수(RPM)와 분당 token 수(TPM)를 따로 제한하고 먼저 닿는 쪽에 막힙니다. 300억 token을 TPM 1,000만 한도로 넣으면 50시간(약 2.1일)이고, 100만이면 약 20.8일입니다. 이럴 때 쓰는 방법이 셋 있습니다.
 
 - **batch 인터페이스**: OpenAI는 Batch API가 `/v1/embeddings`를 지원합니다. 완료 기한이 24시간이고 동기 호출보다 50% 싸며, 요청 5만 건·파일 200MB까지 한 번에 올립니다. 동기 한도와 별도의 한도를 씁니다(2026-12 문서 기준).
-- **재시도**: 429를 받으면 `Retry-After` 헤더가 있을 때 그만큼 기다리고, 없으면 지터를 섞은 지수 백오프로 재시도합니다. 시도 횟수와 총 시간에 상한을 둡니다. 실패한 요청도 분당 한도에 잡히므로 바로 재전송하면 더 막힙니다.
+- **재시도**: 429를 받으면 `Retry-After` 헤더가 있을 때 그만큼 기다리고, 없으면 지터를 섞은 지수 백오프(대기 시간을 1초, 2초, 4초처럼 두 배씩 늘리고 무작위 편차를 더함)로 재시도합니다. 시도 횟수와 총 시간에 상한을 둡니다. 실패한 요청도 분당 한도에 잡히므로 바로 재전송하면 더 막힙니다.
 - **batch 크기**: 요청 하나에 여러 청크를 담습니다. 상한은 서비스마다 다르니 쓰는 API 문서를 확인합니다.
 
 자체 서빙의 GPU 처리량과 batch 설정은 [임베딩·리랭커 서빙](./embedding-reranker-serving.md)에서 계산합니다. 임베딩 차원이 저장 용량에 주는 영향은 [용량 산정](./capacity-planning.md)에 있습니다.
@@ -80,8 +80,8 @@ import AliasSwap from '@site/src/components/viz/ops/AliasSwap';
 | 제품 | 대량 적재 설정 (공식 문서 기준) |
 | --- | --- |
 | pgvector | 초기 데이터를 넣은 뒤 인덱스를 만들라고 안내. `COPY`로 적재. 인덱스 빌드는 그래프가 `maintenance_work_mem`에 들어갈 때 훨씬 빠르고, `max_parallel_maintenance_workers`로 병렬화 |
-| Qdrant | 컬렉션을 `indexing_threshold=0`으로 만들고 적재한 뒤 값을 되돌림. 시작 batch 크기 64~256 points, `parallel` 2~4. 적재 중에는 검색이 전수 스캔이므로 질의가 없을 때만 씀 |
-| Elasticsearch | 대량 적재 동안 `index.refresh_interval`을 `-1`로, 첫 적재면 `index.number_of_replicas`를 `0`으로 두고 끝난 뒤 복구. 단 replica 0은 노드를 잃으면 데이터를 잃을 수 있으니 원본을 보관 |
+| Qdrant | 컬렉션을 `indexing_threshold=0`(적재 중 인덱싱을 미루는 값)으로 만들고 적재한 뒤 값을 되돌림. 시작 batch 크기 64~256 points, `parallel` 2~4. 적재 중에는 검색이 전수 스캔이므로 질의가 없을 때만 씀 |
+| Elasticsearch | 대량 적재 동안 `index.refresh_interval`을 `-1`(새 문서를 검색에 반영하는 refresh를 끔)로, 첫 적재면 `index.number_of_replicas`를 `0`으로 두고 끝난 뒤 복구. 단 replica 0은 노드를 잃으면 데이터를 잃을 수 있으니 원본을 보관 |
 
 Qdrant는 `upload_points`가 돌아와도 인덱싱이 끝난 것이 아닙니다. 컬렉션 상태가 `green`이 되고 `indexed_vectors_count`가 벡터 수를 따라잡은 것을 확인한 뒤 트래픽을 받습니다. `indexing_threshold` 기본값은 버전에 따라 다르므로 쓰는 버전의 문서를 봅니다. Elasticsearch의 bulk 요청 크기는 고정값이 아니라 문서 100, 200, 400개처럼 늘려 가며 속도가 더 안 오르는 지점을 찾아 정하라고 안내합니다. 요청이 수십 MB를 넘지 않게 하라는 경고도 있습니다. Milvus는 적재 쪽 세부 설정을 이 문서에서 확인하지 못해 제품 문서를 직접 봐야 합니다([밀버스](./milvus.md), [Elasticsearch](./elasticsearch.md), [벡터 DB 비교](./vector-db-comparison.md)).
 
@@ -109,7 +109,7 @@ point = {
 }
 ```
 
-같은 ID로 upsert하면 덮어쓰기가 되어 재실행해도 개수가 늘지 않습니다. Qdrant는 point ID로 정수나 UUID를 받아서 위처럼 UUID 형태가 맞습니다. 주의할 점이 둘 있습니다. 첫째, Elasticsearch에서 문서 ID를 직접 지정하면 색인 때마다 그 ID가 이미 있는지 확인하는 비용이 듭니다. 공식 문서는 자동 생성 ID를 쓰면 이 확인을 건너뛴다고 안내합니다. 멱등성과 적재 속도를 맞바꾸는 지점이라 첫 적재에는 자동 ID, 증분에는 지정 ID처럼 나누는 방법도 있습니다. 둘째, 청크 ID에 텍스트를 섞으면 문서가 바뀔 때 새 ID가 생겨 옛 청크가 남습니다. 그래서 `doc_id`를 payload에 꼭 두고, 아래 증분 갱신에서 `doc_id`로 지웁니다.
+같은 ID로 upsert(없으면 넣고 있으면 덮어쓰는 쓰기)하면 재실행해도 개수가 늘지 않습니다. Qdrant는 point ID로 정수나 UUID를 받아서 위처럼 UUID 형태가 맞습니다. 주의할 점이 둘 있습니다. 첫째, Elasticsearch에서 문서 ID를 직접 지정하면 색인 때마다 그 ID가 이미 있는지 확인하는 비용이 듭니다. 공식 문서는 자동 생성 ID를 쓰면 이 확인을 건너뛴다고 안내합니다. 멱등성과 적재 속도를 맞바꾸는 지점이라 첫 적재에는 자동 ID, 증분에는 지정 ID처럼 나누는 방법도 있습니다. 둘째, 청크 ID에 텍스트를 섞으면 문서가 바뀔 때 새 ID가 생겨 옛 청크가 남습니다. 그래서 `doc_id`를 payload에 꼭 두고, 아래 증분 갱신에서 `doc_id`로 지웁니다.
 
 ### 체크포인트와 dead-letter
 

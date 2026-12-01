@@ -30,7 +30,7 @@ token 하나의 캐시 크기는 이렇습니다.
 \text{token당 KV cache} = 2 \times \text{층 수} \times \text{KV 헤드 수} \times \text{헤드 크기} \times \text{바이트}
 \]
 
-2는 key와 value를 모두 저장한다는 뜻입니다. 이 문서에서 볼 값은 KV 헤드 수입니다. 어텐션은 헤드를 여러 개 두는데([트랜스포머](../nlp/transformer.md)), 헤드마다 key와 value를 따로 저장하면 그만큼 캐시가 큽니다. 모델 모양을 층 32, query 헤드 32, 헤드 크기 128, bfloat16(2바이트)으로 두고 KV 헤드 수만 바꿔 봅니다.
+2는 key와 value를 모두 저장한다는 뜻입니다. 이 문서에서 볼 값은 KV 헤드 수입니다. 어텐션은 헤드를 여러 개 두는데([트랜스포머](../nlp/transformer.md)), 헤드마다 key와 value를 따로 저장하면 그만큼 캐시가 큽니다. 모델 모양을 층 32, query 헤드 32, 헤드 크기 128(헤드 하나가 다루는 벡터의 칸 수), bfloat16(2바이트)으로 두고 KV 헤드 수만 바꿔 봅니다.
 
 ```text
 query   q1 q2 q3 q4 q5 q6 q7 q8     (그림은 8개로 줄임)
@@ -39,7 +39,7 @@ GQA     k1 k1 k1 k1 k2 k2 k2 k2     query 4개가 한 벌을 같이 씀
 MQA     k1 k1 k1 k1 k1 k1 k1 k1     모두 한 벌을 같이 씀
 ```
 
-query는 그대로 두고 key와 value를 나눠 쓰는 방식입니다. MHA(multi-head attention)가 원래 방식, MQA(multi-query)가 극단, GQA(grouped-query)가 그 중간입니다. 위 모양에 8,000 token 요청 하나와 동시 32개를 넣으면 이렇습니다.
+그림의 k1, k2는 저장해 둔 key와 value 한 벌입니다. query는 그대로 두고 key와 value를 나눠 쓰는 방식입니다. MHA(multi-head attention)가 원래 방식, MQA(multi-query)가 극단, GQA(grouped-query)가 그 중간입니다. 위 모양에 8,000 token 요청 하나와 동시 32개를 넣으면 이렇습니다.
 
 | 방식 | KV 헤드 | token당 | 요청 하나 (8,000 token) | 동시 32개 |
 | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ token당 크기는 \(2 \times 32 \times \text{KV 헤드} \times 128 \times 2\)�
    - 엔진이 새 요청을 대기열에 두거나 진행 중인 요청의 캐시를 지우고 prefill부터 다시 함. 증상은 첫 token 지연(TTFT 증가)이나 응답 중간의 멈칫
    - 원인이 메모리 부족이라 모델이나 prompt가 아니라 동시 요청 수와 최대 길이를 조정
 4. 캐시가 클수록 decode도 느려짐
-   - 가중치는 batch로 묶인 요청이 함께 읽고 캐시는 요청마다 따로 읽음. 대역폭 초당 2TB의 위 GQA 모델에서 요청 1개는 약 8.5ms, 32개는 약 24.8ms
+   - 가중치는 batch로 묶인 요청이 함께 읽고 캐시는 요청마다 따로 읽음. 대역폭 초당 2TB의 위 GQA 모델에서 요청 1개는 약 8.5ms, 32개는 약 24.8ms. 가중치 16GB를 읽는 데 8ms, 요청마다 캐시 약 1.05GB를 읽는 데 약 0.52ms이므로 1개는 8 + 0.52, 32개는 8 + 32 × 0.52
    - token 사이 간격(TPOT)은 3배쯤 늘지만 한 걸음에 token을 32개 얻어 서버 전체 처리량은 10배 넘게 늘어남. 요청 하나의 속도와 서버 처리량은 다른 값
 
 ## 퀴즈

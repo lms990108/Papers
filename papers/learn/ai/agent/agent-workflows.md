@@ -26,7 +26,7 @@ LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노
 | prompt chaining | 앞 LLM 호출의 출력을 다음 호출이 받아 순서대로 처리 | 노드를 순서대로 잇는 edge |
 | routing | 입력을 분류해 전문화된 다음 작업으로 보냄 | conditional edge |
 | parallelization | 여러 호출을 동시에 돌리고 코드로 결과를 합침(나누기 또는 투표) | 한 노드에서 나가는 edge가 여럿이면 다음 단계에서 병렬 실행 |
-| orchestrator-workers | 중앙 LLM이 일을 쪼개 worker LLM에 맡기고 결과를 종합 | `Send` |
+| orchestrator-workers | 중앙 LLM이 일을 쪼개 worker LLM에 맡기고 결과를 종합 | `Send`(항목마다 같은 노드를 한 번씩 돌림. 아래 "더 깊이" 참고) |
 | evaluator-optimizer | 한 LLM이 만들고 다른 LLM이 평가해 피드백을 주는 반복 | 평가 결과로 앞 노드로 되돌아가는 loop |
 
 같은 글은 "가능한 한 단순한 해법을 찾고, 복잡도는 결과가 눈에 띄게 좋아질 때만 늘리라"고 권합니다. 많은 응용에서는 검색과 예시를 붙여 LLM 호출 한 번을 다듬는 것으로 충분하다고도 씁니다. 그래서 LangGraph가 필요한 순간은 호출 한 번으로 안 되는 데다 단계가 늘어 코드로 관리하기 어려워진 뒤입니다.
@@ -90,7 +90,7 @@ print(app.invoke({"text": "배송 언제 와요?", "log": []})["log"])
 ['classify', 'faq']
 ```
 
-환불 문의는 `refund`가 두 번 돌았습니다. 첫 번째는 `ok`가 False라서 conditional edge가 같은 노드로 되돌려 보냈습니다. 두 번째에 성공해 끝났습니다. 모양은 아래와 같습니다. `log`에 reducer가 걸려 있어서 노드가 `["refund"]`만 돌려줘도 앞 기록이 지워지지 않고 이어 붙었습니다. 노드는 바뀐 부분만 돌려주면 됩니다.
+환불 문의는 `refund`가 두 번 돌았습니다. `refund` 노드는 `log`에 이미 "refund"가 있을 때만 성공하게 만들어서 첫 호출은 `ok`가 False입니다. 그래서 `refund`에 걸린 conditional edge가 같은 노드로 되돌려 보냈습니다. `add_conditional_edges`의 세 번째 인자(dict)는 함수가 돌려준 값을 노드 이름으로 바꾸는 표입니다. 두 번째에 성공해 끝났습니다. 모양은 아래와 같습니다. `log`에 reducer가 걸려 있어서 노드가 `["refund"]`만 돌려줘도 앞 기록이 지워지지 않고 이어 붙었습니다. 노드는 바뀐 부분만 돌려주면 됩니다.
 
 ```text
 START → classify ─┬─ kind=refund → refund ─┬─ ok → END
@@ -126,10 +126,10 @@ app.invoke(Command(resume=True), cfg)          # 같은 thread_id로 재개. int
 
 | 방식 | 호출 | 하는 일 |
 | --- | --- | --- |
-| replay | `app.invoke(None, 과거_체크포인트_config)` | 그 시점 뒤의 노드를 다시 실행. 앞 노드는 저장된 결과를 씀 |
+| replay | `app.invoke(None, 과거_체크포인트_config)` | 그 시점 뒤의 노드를 다시 실행. 앞 노드는 저장된 결과를 씀. LLM을 부르는 노드는 다시 부르므로 결과가 달라질 수 있음 |
 | fork | `app.update_state(과거_체크포인트_config, 새 값)` 후 `invoke(None, fork_config)` | 과거 시점에서 값을 바꿔 새 갈래를 만듦 |
 
-체크포인트 목록은 `app.get_state_history(cfg)`로 봅니다. 위 그래프에서 `approve` 직전 체크포인트로 replay하면 `approve`가 다시 돌고 `interrupt`도 다시 걸립니다. 같은 지점에서 `amount`를 5,000으로 바꿔 fork하면 질문이 "5000원 환불 승인?"으로 바뀌어 나옵니다. 문서의 주의대로 `update_state`는 원래 thread를 되감는 기능이 아니고 기록을 새로 갈라 냅니다. 원래 기록은 그대로 남습니다.
+체크포인트 목록은 `app.get_state_history(cfg)`로 봅니다. 위 그래프에서 `approve` 직전 체크포인트로 replay하면 `approve`가 다시 돌고 `interrupt`도 다시 걸립니다. 같은 지점에서 `amount`를 5,000으로 바꿔 fork하면 질문이 "5000원 환불 승인?"으로 바뀌어 나옵니다. 문서의 주의대로 `update_state`는 원래 thread를 되감는 기능이 아니고 기록을 새로 갈라 냅니다. 원래 기록은 그대로 남습니다. 이미 끝난 실행의 마지막 체크포인트에서 replay하면 다시 돌 노드가 없어 아무 일도 일어나지 않습니다.
 
 저장소는 공식 문서가 이렇게 안내합니다. `InMemorySaver`는 RAM에 두므로 재시작하면 사라지고 운영에는 맞지 않습니다. `SqliteSaver`는 파일 기반이라 개발용으로 권합니다. 운영에는 PostgreSQL 기반의 `PostgresSaver`를 권합니다. 대화가 길어지면 체크포인트가 쌓여 지연과 저장 비용이 늘 수 있어 정리 정책이 필요하다고도 적습니다.
 
@@ -143,7 +143,7 @@ app.invoke(Command(resume=True), cfg)          # 같은 thread_id로 재개. int
 
 ## 멀티 에이전트
 
-LangChain 공식 문서가 정리한 패턴은 다음과 같습니다. 문서는 supervisor라는 말 대신 subagents라고 부릅니다.
+LangChain 공식 문서가 정리한 패턴은 다음과 같습니다. 문서는 중앙 에이전트가 하위 에이전트를 조율하는 구조를 supervisor라는 말 대신 subagents라고 부릅니다.
 
 - **subagents**: 주 에이전트가 하위 에이전트를 도구처럼 불러 조율합니다. 모든 호출이 주 에이전트를 거칩니다.
 - **handoffs**: 에이전트가 도구 호출로 서로에게 제어권을 넘깁니다. 상태에 따라 동작이 바뀝니다.

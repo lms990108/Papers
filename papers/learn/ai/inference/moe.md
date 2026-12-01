@@ -16,7 +16,7 @@ MoE는 [Transformer block](../nlp/block.md)의 FFN(token마다 같은 가중치�
 
 - **모델 카드의 이름**: `235B-A22B`처럼 total과 active가 같이 적힙니다.
 - **직접 호스팅**: 계산량은 active를 따르는데 GPU 메모리는 total을 따릅니다.
-- **서빙 엔진 설정**: expert parallelism 옵션이 나오고 노드 사이 통신이 병목이 됩니다.
+- **서빙 엔진 설정**: expert parallelism 옵션이 나오고 노드(서버 한 대) 사이 통신이 병목이 됩니다.
 - **모델 비교**: active가 작아서 빠를 것 같은 모델이 total 때문에 장비를 더 먹기도 합니다.
 
 ## 왜 필요한가
@@ -71,14 +71,14 @@ API로 쓰면 token 단가와 지연만 보이니 MoE인지 신경 쓸 일이 �
    - Mixtral을 fp16으로 올리면 \(46.7\text{B} \times 2 = 93.4\text{GB}\)로 80GB GPU 한 장에 안 들어감. active 12.9B로 계산한 25.8GB가 아님. 8비트 양자화([효율적 추론](./efficient-inference.md))를 해도 약 47GB
    - DeepSeek-V3는 fp16이면 1,342GB. 쓰지 않는 expert도 언제 선택될지 모르니 전부 올려 둠
 2. batch가 커지면 decode의 읽기가 늚
-   - [decode](./prefill-decode.md)는 가중치 읽기가 시간을 정함. batch 1이면 token 하나가 층마다 expert 2개만 읽지만, router가 고르게 고른다고 하면 \(B = 16\)에서 expert 8개 중 평균 7.9개가 켜짐
-   - Mixtral의 한 step당 가중치 읽기는 batch 1에서 약 25.8GB, batch 16에서 약 92GB. dense는 batch를 늘려도 읽는 양이 그대로지만 MoE는 같이 늘어, [continuous batching](./serving.md)으로도 token당 읽기가 dense처럼 줄지 않음
+   - [decode](./prefill-decode.md)는 가중치 읽기가 시간을 정함. batch 1이면 token 하나가 층마다 expert 2개만 읽지만, router가 고르게 고른다고 하면 batch 16에서 expert 8개 중 평균 7.9개가 켜짐(한 expert를 token 하나가 안 고를 확률 \(1 - 2/8 = 0.75\), 16개가 모두 안 고를 확률 \(0.75^{16} \approx 0.01\)이라 \(8 \times 0.99 \approx 7.9\))
+   - Mixtral의 한 step당 가중치 읽기는 batch 1에서 약 25.8GB(active 12.9B × 2바이트), batch 16에서 약 92GB(FFN 45.1B의 7.9/8과 항상 켜진 1.6B를 더한 약 46B × 2바이트). dense는 batch를 늘려도 읽는 양이 그대로지만 MoE는 같이 늘어, [continuous batching](./serving.md)으로도 token당 읽기가 dense처럼 줄지 않음
    - 실제 router는 균등하지 않아 이 값은 상한에 가까움
 3. expert를 GPU에 나누면 all-to-all 통신이 생김
-   - expert parallelism: token이 자기 expert가 있는 장으로 갔다가 돌아오므로 층마다 all-to-all이 두 번 생김
+   - expert parallelism: token이 자기 expert가 있는 장으로 갔다가 돌아오므로 층마다 all-to-all(모든 장이 서로에게 각자 다른 token을 보내는 통신)이 두 번 생김
    - 노드 사이 네트워크를 타면 느려짐. 분산 방식 전반은 [병렬화](./parallel.md)
 4. 학습에서는 expert 쏠림을 막아야 함
-   - router가 몇 expert만 고르면 나머지는 학습을 못 받아 더 안 뽑힘. 예: expert 8개, token 1,000개, top-2이면 expert당 250건이 고른 몫인데 한 expert가 500건을 받으면 그 GPU가 step 시간을 정함
+   - router가 몇 expert만 고르면 나머지는 학습을 못 받아 더 안 뽑힘. 예: expert 8개, token 1,000개, top-2이면 expert당 250건이 고른 몫인데 한 expert가 500건을 받으면 나머지 GPU가 그 GPU를 기다리므로 step 시간을 그 GPU가 정함
    - 보조 손실(load-balancing loss)을 오차에 더하는 방식이 있고, DeepSeek-V3는 expert마다 bias를 두어 몰린 expert는 낮추고 한가한 expert는 높여 고르는 순위만 바꿈. 보조 손실이 품질을 깎을 수 있어 이를 피하려는 방식
 
 ## 퀴즈

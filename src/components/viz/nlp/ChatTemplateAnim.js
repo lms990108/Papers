@@ -35,7 +35,7 @@ const TEMPLATES = [
   },
 ];
 
-const ERR = 0.693; // 정답 비율 0.5인 token 하나의 오차 (본문과 같은 값)
+const ERR = 0.693; // 정답 token에 준 확률이 0.5인 token 하나의 오차 (본문과 같은 값)
 const PAD = 16;
 const GAP = 5;
 const TOP = 30;
@@ -94,7 +94,7 @@ function captions(tpl, b) {
     `이제 각 메시지의 내용을 token으로 쪼갭니다(쪼갠 모양은 설명용입니다). system은 ${toks[0]}개, user는 ${toks[1]}개, assistant는 ${toks[2]}개이고, 합치면 내용 token이 ${b.content}개입니다. 특수 token ${b.specials}개와 더해 ${b.total}개가 되었습니다.`,
     `세 메시지를 위에서 아래로 이어 붙이면 ${b.total} token짜리 열 하나가 됩니다. 모델은 messages 목록을 보지 않고 이 열만 봅니다. 줄이 나뉜 것은 화면 때문이고, 실제로는 한 줄입니다. 칸 아래 숫자는 열에서의 자리 번호입니다.`,
     `같은 열이 SFT 데이터 한 건으로도 쓰입니다. 모든 자리에서 다음 token을 맞히게 하되, 오차는 답 구간(${pLast + 1}~${b.total}번, 초록)에만 둡니다. 1~${pLast}번(회색)은 질문 구간이라 오차에서 뺍니다. ${b.total}번 ${la.end}는 모델이 답을 끝내는 법을 배우는 자리입니다.`,
-    `각 token의 정답 비율이 0.5이면 token 하나의 오차는 ${ERR}입니다. 오차를 둔 ${b.answer} token의 합은 ${ERR} × ${b.answer} = ${answerErr}이고, 질문 구간 ${pLast} token은 오차를 두지 않아 '-'입니다. 열 전체에 오차를 두었다면 ${ERR} × ${b.total} = ${allErr}였을 것입니다.`,
+    `정답 token에 준 확률이 0.5이면 token 하나의 오차는 ${ERR}입니다. 오차를 둔 ${b.answer} token의 합은 ${ERR} × ${b.answer} = ${answerErr}이고, 질문 구간 ${pLast} token은 오차를 두지 않아 '-'입니다. 열 전체에 오차를 두었다면 ${ERR} × ${b.total} = ${allErr}였을 것입니다.`,
     `서빙할 때도 template은 같은 틀로 질문 구간(1~${pLast}번, ${la.head}까지)만 만들어 모델에 넘깁니다. 모델은 ${pLast + 1}번 자리부터 token을 직접 냅니다. ${la.end}를 내면 답이 끝납니다. 점선 칸이 모델이 내는 자리이고, 학습 때 오차를 둔 자리와 같습니다. template이 학습 때와 다르면 모델은 처음 보는 형식을 받게 됩니다.`,
   ];
 }
@@ -208,7 +208,7 @@ export default function ChatTemplateAnim() {
   return (
     <Viz
       title="messages가 chat template을 거쳐 token 열이 되는 과정"
-      caption="같은 과정을 자동으로 되풀이해 보여 줍니다. 특수 token 이름과 token을 쪼갠 모양은 설명용이고, 오차 0.693은 본문 계산과 같은 가정(정답 비율 0.5)입니다."
+      caption="같은 과정을 자동으로 되풀이해 보여 줍니다. 특수 token 이름과 token을 쪼갠 모양은 설명용이고, 오차 0.693은 본문 계산과 같은 가정(정답 token에 준 확률 0.5)입니다."
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>

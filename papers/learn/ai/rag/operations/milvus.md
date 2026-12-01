@@ -31,7 +31,7 @@ Milvus는 역할을 나누는 쪽을 택했습니다. 쓰기를 받는 노드, �
 
 - **collection**: 테이블에 해당합니다. 필드(벡터, 스칼라, primary key)를 정의합니다.
 - **partition**: collection 안의 논리 분할입니다. 파티션 단위로 load/release할 수 있고, partition key로 멀티테넌시에 씁니다([필터·하이브리드 검색](./filtered-hybrid-search.md)).
-- **shard (channel)**: 쓰기를 나눠 받는 통로입니다. 쓰기는 shard별 vchannel로 가서 WAL에 기록됩니다.
+- **shard (channel)**: 쓰기를 나눠 받는 통로입니다. 쓰기는 shard별 vchannel로 가서 WAL(write-ahead log, 쓰기를 먼저 적어 두는 로그)에 기록됩니다.
 - **segment**: 실제 데이터 묶음입니다. 두 종류가 있습니다.
 
 | 종류 | 상태 | 누가 들고 있나 |
@@ -39,7 +39,7 @@ Milvus는 역할을 나누는 쪽을 택했습니다. 쓰기를 받는 노드, �
 | growing segment | 아직 오브젝트 스토리지에 저장되지 않은 새 데이터 | Streaming Node가 로드해 실시간 데이터를 유지 |
 | sealed segment | 저장이 끝나 수정 불가 | QueryNode가 로드. 인덱스는 sealed segment마다 따로 빌드 |
 
-segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본 0.12)에 따라 약 123MB가 차면 seal됩니다. growing segment에도 임시 인덱스(interim index)가 쓰이는 설정이 있습니다(`queryNode.segcore.interimIndex.enableIndex`, 2.3 문서 기준 기본 true. 현재 버전 확인 필요).
+segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본 0.12)에 따라 1024MB × 0.12 = 약 123MB가 차면 seal(수정 불가로 닫음)됩니다. growing segment에도 임시 인덱스(interim index)가 쓰이는 설정이 있습니다(`queryNode.segcore.interimIndex.enableIndex`, 2.3 문서 기준 기본 true. 현재 버전 확인 필요).
 
 노드와 저장소는 이렇게 나뉩니다(공식 아키텍처 문서 기준).
 
@@ -80,17 +80,17 @@ segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본
 
 ## 줄이는 방법
 
-메모리를 줄이는 선택지는 서로 다른 대가를 냅니다.
+메모리를 줄이는 선택지는 서로 다른 대가를 냅니다. SQ, PQ, RaBitQ 같은 양자화 이름의 뜻은 [양자화 실무](./quantization.md)에 있습니다.
 
 | 방법 | 효과 | 대가 |
 | --- | --- | --- |
 | 인덱스 종류 변경 | `HNSW` → `HNSW_SQ`, `IVF_SQ8`, `IVF_PQ`, `IVF_RABITQ` 등으로 벡터 부분이 줄어듦 | recall 하락. 그래프는 양자화로 줄지 않음 |
 | refine | 양자화 후 후보를 정밀 값으로 다시 계산해 recall 회복 | 정밀 데이터가 인덱스에 들어가 메모리 증가 |
-| mmap | 데이터를 파일로 매핑해 메모리보다 큰 데이터를 올림 | RAM이 모자라면 page fault로 느려짐 |
+| mmap | 데이터를 파일로 매핑해 메모리보다 큰 데이터를 올림 | RAM이 모자라면 page fault(필요한 조각이 RAM에 없어 디스크에서 읽는 일)로 느려짐 |
 | DiskANN, AISAQ | 그래프와 원본을 SSD에 둠 | SSD IOPS가 병목. mmap 불가(DiskANN) |
 | partial load(beta) | 검색·출력에 쓰는 필드만 load | 로드하지 않은 필드는 필터·출력에 못 씀 |
 | 파티션 단위 load/release | 쓰지 않는 파티션을 내림 | 내린 파티션은 검색 불가. 다시 load 시간이 듦 |
-| Tiered Storage | metadata만 load하고 필드와 인덱스를 필요할 때 가져옴(2.6.4+) | cold 데이터를 처음 읽을 때 지연 |
+| Tiered Storage | metadata만 load하고 필드와 인덱스를 필요할 때 가져옴(2.6.4+) | cold(자주 안 읽는) 데이터를 처음 읽을 때 지연 |
 
 **양자화와 refine**은 `HNSW_SQ`로 보면 한 줄입니다. 아래는 공식 문서의 파라미터입니다.
 
@@ -111,7 +111,7 @@ index_params.add_index(
 search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀 값으로 재정렬
 ```
 
-`refine_k`는 확대 배수입니다. topK가 100이고 `refine_k`가 2이면 200개를 다시 계산해 100개를 돌려줍니다. 양자화 비트를 낮추면(예: `SQ4U`는 FP32 대비 8배 압축) 순서 오류가 늘어 `refine`의 필요가 커집니다. 누락과 순서 오류의 구분은 [벡터 인덱스](../vector-index.md)와 [양자화 실무](./quantization.md)를 봅니다.
+`refine_k`는 확대 배수로, [양자화 실무](./quantization.md)의 oversampling과 같은 뜻입니다. topK가 100이고 `refine_k`가 2이면 200개를 다시 계산해 100개를 돌려줍니다. 양자화 비트를 낮추면(예: `SQ4U`는 FP32 대비 8배 압축) 순서 오류가 늘어 `refine`의 필요가 커집니다. 누락과 순서 오류의 구분은 [벡터 인덱스](../vector-index.md)와 [양자화 실무](./quantization.md)를 봅니다.
 
 **mmap**은 문서 기준으로 네 군데를 따로 켭니다. `queryNode.mmap`의 `vectorField`, `vectorIndex`, `scalarField`, `scalarIndex`이고 모두 기본값 `false`입니다. 컬렉션 단위는 `collection.set_properties({'mmap.enabled': True})`, 벡터 인덱스 단위는 `alter_index(..., extra_params={"mmap.enabled": True})`로 바꿉니다. 제약이 몇 가지 있습니다.
 
@@ -120,7 +120,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 - 문서 FAQ는 mmap에 HNSW를 권합니다. IVF 계열은 성능이 크게 떨어졌다고 적습니다.
 - 메모리가 충분하면 메모리 전용과 성능이 비슷하고, 부족하면 성능이 나빠집니다. 문서의 예로 2 CPU, 8GB 구성에서 최대 4배 데이터를 올릴 수 있다고 합니다. 로컬 저장소는 NVMe를 권합니다.
 
-**Tiered Storage**(2.6.4+)는 load 방식을 바꿉니다. 전체 load는 QueryNode가 segment의 모든 필드와 인덱스를 올리지만, Tiered Storage는 metadata만 올리고 필드는 chunk 단위, 인덱스는 segment 단위로 필요할 때 가져옵니다. 메모리나 디스크가 watermark(예시 설정: 메모리 0.80에서 시작, 0.75에서 중단)를 넘으면 LRU로 내보냅니다. 공식 FAQ가 밝히듯 항상 빠른 것은 아니고, cold 데이터를 건드리는 쿼리는 지연이 늘어 지연에 민감한 워크로드는 전체 load를 권합니다. QueryNode 자원을 다른 워크로드와 나눠 쓰면 용량 판단이 틀려 죽을 수 있습니다. 3.0 계열에는 컬럼 그룹을 첫 접근 때까지 미루는 lazy loading 옵션도 릴리스 노트에 나옵니다(3.0.4).
+**Tiered Storage**(2.6.4+)는 load 방식을 바꿉니다. 전체 load는 QueryNode가 segment의 모든 필드와 인덱스를 올리지만, Tiered Storage는 metadata만 올리고 필드는 chunk 단위, 인덱스는 segment 단위로 필요할 때 가져옵니다. 메모리나 디스크가 watermark(예시 설정: 메모리 0.80에서 시작, 0.75에서 중단)를 넘으면 LRU(가장 오래 안 쓴 것부터)로 내보냅니다. 공식 FAQ가 밝히듯 항상 빠른 것은 아니고, cold 데이터를 건드리는 쿼리는 지연이 늘어 지연에 민감한 워크로드는 전체 load를 권합니다. QueryNode 자원을 다른 워크로드와 나눠 쓰면 용량 판단이 틀려 죽을 수 있습니다. 3.0 계열에는 컬럼 그룹을 첫 접근 때까지 미루는 lazy loading 옵션도 릴리스 노트에 나옵니다(3.0.4).
 
 ## 인덱스 종류
 
@@ -128,7 +128,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 
 | 인덱스 | 메모리에 올라가는 것 | 디스크 | 용도 |
 | --- | --- | --- | --- |
-| `FLAT` | 원본 전부 | 원본 | 정확한 검색. 필터 비율이 98% 이상이거나 소규모 |
+| `FLAT` | 원본 전부 | 원본 | 정확한 검색. 필터로 98% 이상이 걸러져 남는 벡터가 적거나 소규모 |
 | `IVF_FLAT` | 원본 + 중심점 | 원본 | 큰 topK에 적합. 메모리는 원본 수준 |
 | `IVF_SQ8` | 차원당 1B(원본의 25%) | | 메모리 절감의 기본 선택지 |
 | `IVF_PQ` | 벡터당 `m`B 코드 + 코드북 | | 더 큰 압축(문서는 4~32배 예시). recall 하락이 큼 |
@@ -149,7 +149,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 
 - 벡터 원본은 4,096B이고 GB는 10^9입니다.
 - HNSW 그래프는 공식 예시대로 벡터당 이웃 32개 × 4B = 128B(12.8GB)입니다.
-- IVF는 `nlist = 65,536`(중심점 약 0.27GB)과 벡터당 할당 2B를 더했습니다.
+- IVF는 `nlist = 65,536`(중심점 65,536 × 1024 × 4B = 약 0.27GB)과 벡터당 할당 2B(그 벡터가 속한 군집 번호로, 군집이 65,536개 이하라 2B)를 더했습니다.
 - PQ는 `m = 128`, `nbits = 8`(벡터당 128B), RaBitQ는 1비트(벡터당 128B)입니다.
 - refine 데이터는 인덱스에 포함되어 메모리에 올라간다고 가정했습니다.
 - 스칼라 필드는 별도로 적었고, 본문은 청크당 2KB 가정입니다.
@@ -182,11 +182,11 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 
 ## 운영 함정
 
-- **delete는 soft입니다.** 삭제는 표시만 하고 compaction이 실제로 정리합니다. 설정 `dataCoord.compaction.single.ratio.threshold` 기본값이 0.2입니다(문서는 단일 compaction 시작 비율이라고만 설명). compaction으로 새 segment가 생기면 옛 segment는 `Dropped`가 되고, GC가 `dataCoord.gc.dropTolerance`(기본 10,800초) 뒤에 지웁니다. 삭제한 뒤에도 오브젝트 스토리지 용량은 바로 줄지 않습니다.
+- **delete는 soft입니다.** 삭제는 표시만 하고 compaction이 실제로 정리합니다. 설정 `dataCoord.compaction.single.ratio.threshold` 기본값이 0.2입니다(문서는 단일 compaction 시작 비율이라고만 설명). compaction으로 새 segment가 생기면 옛 segment는 `Dropped`가 되고, GC가 `dataCoord.gc.dropTolerance`(기본 10,800초, 3시간) 뒤에 지웁니다. 삭제한 뒤에도 오브젝트 스토리지 용량은 바로 줄지 않습니다.
 - **compaction이 끝나면** 새 segment가 인덱싱되고 Coordinator가 handoff로 옛 segment를 대체합니다. 대량 삭제 직후에는 이 전환 구간의 메모리와 빌드 부하를 모니터링합니다.
 - **인덱스 빌드 시간.** 인덱스는 sealed segment마다 Data Node가 만듭니다. `efConstruction`이 높거나 `HNSW_SQ`처럼 양자화가 붙으면 빌드가 길어집니다. 인덱스 종류를 바꾸면 전체를 다시 빌드합니다.
 - **load 시간.** QueryNode가 오브젝트 스토리지에서 인덱스와 원본을 받아 올려야 검색이 됩니다. 재시작 후 서비스 재개까지의 시간은 데이터 크기에 비례합니다. 공식 문서 수치는 없으므로 운영 규모로 재야 합니다. Tiered Storage와 warm up이 이 시간을 줄이는 수단입니다.
-- **consistency level.** 기본은 bounded staleness이고 strong, session, eventually도 있습니다. 문서는 테스트 때 strong을 권하고, 지연은 strong에서 늘어납니다. 방금 쓴 데이터가 검색에 안 보인다면 일관성 수준을 의심합니다.
+- **consistency level.** 방금 쓴 데이터가 검색에 얼마나 빨리 보이는지 정하는 설정입니다. 기본은 bounded staleness(정해진 범위의 지연을 허용)이고 strong, session, eventually도 있습니다. 문서는 테스트 때 strong을 권하고, 지연은 strong에서 늘어납니다. 방금 쓴 데이터가 검색에 안 보인다면 일관성 수준을 의심합니다.
 - **멀티테넌시.** 테넌트를 collection으로 나눌지 partition key로 나눌지는 [필터·하이브리드 검색](./filtered-hybrid-search.md)에서 비교합니다.
 - **버전 확인.** 최신 문서 계열(3.0)과 옛 글은 구성요소 설명(Streaming Node, WAL 기본값)이 다를 수 있습니다. 쓰는 버전의 문서와 대조합니다.
 

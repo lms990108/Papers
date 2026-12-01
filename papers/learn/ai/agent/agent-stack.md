@@ -54,7 +54,7 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 
 모델은 글자를 받지, PDF를 받지 않습니다. 파서가 문서를 글자(대개 markdown)로 바꿔 주는데, 여기서 틀리면 뒤의 모든 단계가 틀린 재료로 일합니다. 텍스트 PDF는 글자를 그대로 꺼내면 되지만 스캔본은 OCR(이미지에서 글자 읽기)이 필요하고, 표와 다단 편집은 읽는 순서까지 복원해야 합니다.
 
-고르는 기준은 문서 종류입니다. docx·html처럼 구조가 살아 있는 형식이 대부분이면 Apache Tika(1,000가지 넘는 형식에서 텍스트와 메타데이터를 꺼내는 ASF 프로젝트)로 충분한 경우가 많습니다. PDF 레이아웃이 문제면 Docling(MIT 라이선스 오픈소스, 레이아웃·읽기 순서·표 구조·OCR 포함, IBM Research Zurich에서 시작해 LF AI & Data가 호스팅)처럼 레이아웃을 분석하는 도구를 씁니다. Unstructured의 오픈소스 라이브러리는 문서가 말하기를 "빠른 프로토타입의 출발점"이고, 최신 VLM·튜닝된 OCR·더 나은 표 추출은 호스팅 API 쪽에 있습니다. LlamaParse는 정확도와 비용을 바꾸는 등급(tier)이 있고, 쉬운 페이지는 싼 등급으로 보내는 Cost Optimizer를 제공하는 호스팅 서비스입니다. AWS Textract, Azure Document Intelligence, Google Document AI 같은 클라우드 OCR은 표·양식 추출에 강하게 설계돼 있고 페이지 단위 과금입니다.
+고르는 기준은 문서 종류입니다. docx·html처럼 구조가 살아 있는 형식이 대부분이면 Apache Tika(1,000가지 넘는 형식에서 텍스트와 메타데이터를 꺼내는 ASF 프로젝트)로 충분한 경우가 많습니다. PDF 레이아웃이 문제면 Docling(MIT 라이선스 오픈소스, 레이아웃·읽기 순서·표 구조·OCR 포함, IBM Research Zurich에서 시작해 LF AI & Data가 호스팅)처럼 레이아웃을 분석하는 도구를 씁니다. Unstructured의 오픈소스 라이브러리는 문서가 말하기를 "빠른 프로토타입의 출발점"이고, 최신 VLM(이미지를 읽는 모델)·튜닝된 OCR·더 나은 표 추출은 호스팅 API 쪽에 있습니다. LlamaParse는 정확도와 비용을 바꾸는 등급(tier)이 있고, 쉬운 페이지는 싼 등급으로 보내는 Cost Optimizer를 제공하는 호스팅 서비스입니다. AWS Textract, Azure Document Intelligence, Google Document AI 같은 클라우드 OCR은 표·양식 추출에 강하게 설계돼 있고 페이지 단위 과금입니다.
 
 조심할 점은 오류가 조용하다는 것입니다. 표 열이 한 칸 밀려도 예외가 나지 않고, 틀린 숫자가 그대로 색인됩니다. 파서를 고를 때는 내 문서 20장에서 30장을 실제로 돌려 표와 읽기 순서를 눈으로 대조합니다. 대량 색인에서 파서가 병목이 되는 이야기는 [색인 파이프라인](../rag/operations/ingestion-pipeline.md), 청크 경계는 [청킹](../rag/chunking.md)을 봅니다.
 
@@ -66,12 +66,12 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 
 | 제품 | 추상화하는 것 (공식 설명 기준) |
 | --- | --- |
-| LangGraph | 상태·노드·간선으로 짜는 저수준 실행 런타임. durable execution, human-in-the-loop, memory 제공 |
+| LangGraph | 상태·노드·간선으로 짜는 저수준 실행 런타임. durable execution(중간에 죽어도 저장된 지점부터 이어 가는 실행), human-in-the-loop(사람 승인), memory 제공 |
 | LangChain | 모델·도구·에이전트 루프 추상화와 연동. LangGraph 위에 만들어짐 |
 | LlamaIndex | 데이터 커넥터, 인덱스, query engine, 이벤트 기반 workflow (MIT) |
 | Haystack | 직접 연결하는 pipeline(실행이 매번 같음)과 LLM에 맡기는 agent (deepset 오픈소스) |
-| DSPy | prompt 대신 입출력 signature를 쓰고, optimizer가 예시와 지표로 프로그램을 조정 |
-| OpenAI Agents SDK | agent, handoff, guardrail, session, tracing. 기본은 OpenAI Responses API이고 다른 제공사는 어댑터로 연결 |
+| DSPy | prompt 대신 입출력 signature(입력·출력 필드 선언)를 쓰고, optimizer가 예시와 지표로 프로그램을 조정 |
+| OpenAI Agents SDK | agent, handoff(다른 에이전트에 작업 넘기기), guardrail, session, tracing. 기본은 OpenAI Responses API이고 다른 제공사는 어댑터로 연결 |
 | Claude Agent SDK | Claude Code와 같은 agent loop·내장 도구·hooks·MCP·권한·session을 라이브러리로 제공 |
 
 프레임워크가 가리는 것은 실제로 모델에 들어가는 prompt입니다. 추상화 아래에서 시스템 prompt가 덧붙고 도구 설명이 삽입되는데, trace 없이는 보이지 않습니다. 버전마다 API 이름이 바뀌는 것도 대가입니다. 모델 호출 한두 번으로 끝나는 RAG라면 프레임워크 없이 SDK 직접 호출이 오히려 디버깅이 쉽습니다. 분기와 루프, 중간 저장이 필요해질 때 도입을 검토합니다. 흐름 설계는 [에이전트 워크플로](./agent-workflows.md)를 봅니다.
@@ -80,7 +80,7 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 
 에이전트가 20단계 작업 중 12단계에서 죽었다고 합시다. 상태를 저장하지 않았다면 1단계부터 다시 돌고, 그동안 쓴 모델 호출 비용도 날아갑니다. 사람의 승인을 기다리는 단계도 마찬가지입니다. 프로세스 메모리에만 상태가 있으면 승인이 3시간 뒤에 와도 받을 방법이 없습니다.
 
-LangGraph에서는 이를 checkpointer가 맡습니다. 그래프를 컴파일할 때 checkpointer를 넘기고 실행할 때 `thread_id`를 주면, 단계가 끝날 때마다 상태가 저장되고 같은 `thread_id`로 이어 실행됩니다. 공식 문서가 다루는 백엔드는 아래와 같습니다.
+LangGraph에서는 이를 checkpointer가 맡습니다. 그래프를 컴파일할 때 checkpointer를 넘기고 실행할 때 `thread_id`(작업 하나를 구분하는 id)를 주면, 단계가 끝날 때마다 상태가 저장되고 같은 `thread_id`로 이어 실행됩니다. 공식 문서가 다루는 백엔드는 아래와 같습니다.
 
 | 백엔드 | 용도 | 메모 |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ LangGraph는 스레드를 넘나드는 장기 기억용으로 Store(`InMemorySto
 
 ### 5. 그래프 DB
 
-벡터 DB는 "이 질문과 비슷한 글"을 찾고, 그래프 DB는 "이 회사의 자회사의 대표가 누구인가"처럼 관계를 따라가는 질문에 답합니다. 비슷한 글이 아무리 많아도 두세 걸음 건너야 나오는 사실은 청크 검색으로 모이지 않습니다. 그래서 개체와 관계를 저장한 [지식 그래프](../rag/graph/knowledge-graph.md)를 만들고 이를 검색에 쓰는 것이 [GraphRAG](../rag/graph/graph-rag.md)입니다. 자연어 질문을 Cypher 질의로 바꾸는 부분은 [Text-to-Cypher](../rag/graph/text-to-cypher.md)를 봅니다.
+벡터 DB는 "이 질문과 비슷한 글"을 찾고, 그래프 DB는 "이 회사의 자회사의 대표가 누구인가"처럼 관계를 따라가는 질문에 답합니다. 비슷한 글이 아무리 많아도 두세 걸음 건너야 나오는 사실은 청크 검색으로 모이지 않습니다. 그래서 개체와 관계를 저장한 [지식 그래프](../rag/graph/knowledge-graph.md)를 만들고 이를 검색에 쓰는 것이 [GraphRAG](../rag/graph/graph-rag.md)입니다. 자연어 질문을 Cypher(그래프 DB용 질의 언어) 질의로 바꾸는 부분은 [Text-to-Cypher](../rag/graph/text-to-cypher.md)를 봅니다.
 
 | 제품 | 공식 문서에서 확인한 특성 |
 | --- | --- |
@@ -126,11 +126,11 @@ LangGraph는 스레드를 넘나드는 장기 기억용으로 Store(`InMemorySto
 
 | 종류 | 적중 조건 | 절약하는 것 | 위험 |
 | --- | --- | --- | --- |
-| 정확 일치 | 요청 전체의 해시가 같음 (LiteLLM의 `redis`, `local`, `disk` 같은 유형) | 호출 전체 | 대화가 한 글자만 달라도 miss |
+| 정확 일치 | 요청 전체의 해시가 같음 (LiteLLM의 `redis`, `local`, `disk` 같은 유형) | 호출 전체 | 대화가 한 글자만 달라도 miss(적중 실패, 모델을 새로 호출) |
 | 시맨틱 | 질문 임베딩이 임계값 안에서 비슷함 (Redis LangCache, GPTCache, LiteLLM의 `redis-semantic`) | 호출 전체 | 오답 재사용, 권한 누수 |
 | prompt caching | 앞부분(prefix)이 토큰 단위로 완전히 같음. 모델 제공사 API가 처리 | prefix 입력 token 비용과 지연 | 앞부분이 조금만 달라도 miss |
 
-prompt caching은 가장 안전한 첫 단계입니다. Anthropic API는 `cache_control`로 켜며 `tools`, `system`, `messages` 순서의 prefix를 저장하고, 모델별 최소 길이(512 token에서 4,096 token까지)를 넘어야 하며 기본 수명은 5분입니다. 읽기는 기본 입력 가격의 0.1배인 모델이 많고(0.05배인 모델도 있어 가격표를 확인) 쓰기는 1.25배입니다. 공통 prefix가 10,000 token이고 5분 안에 10번 호출하면, 캐시가 없을 때 100,000 token분인 비용이 \(1.25 \times 10000 + 9 \times 0.1 \times 10000 = 21500\) token분으로 21.5%가 됩니다. OpenAI는 기본으로 자동 적용되고(GPT-5.6 이상은 최소 1,024 token, 기본 수명 30분), 두 제공사 모두 조직 사이에 캐시를 공유하지 않습니다. 그래서 system prompt, 도구 정의, 공통 문서를 앞에, 사용자마다 달라지는 부분을 뒤에 둡니다. 원리는 [KV cache](../inference/kv-cache.md)에 있습니다.
+prompt caching은 가장 안전한 첫 단계입니다. Anthropic API는 `cache_control`로 켜며 `tools`, `system`, `messages` 순서의 prefix를 저장하고, 모델별 최소 길이(512 token에서 4,096 token까지)를 넘어야 하며 기본 수명은 5분입니다. 읽기는 기본 입력 가격의 0.1배인 모델이 많고(0.05배인 모델도 있어 가격표를 확인) 쓰기는 1.25배입니다. 공통 prefix가 10,000 token이고 5분 안에 10번 호출하면, 첫 호출은 캐시에 쓰는 비용(1.25배)이고 나머지 9번은 읽는 비용(0.1배)이라서, 캐시가 없을 때 100,000 token분인 비용이 \(1.25 \times 10000 + 9 \times 0.1 \times 10000 = 21500\) token분으로 21.5%가 됩니다. OpenAI는 기본으로 자동 적용되고(GPT-5.6 이상은 최소 1,024 token, 기본 수명 30분), 두 제공사 모두 조직 사이에 캐시를 공유하지 않습니다. 그래서 system prompt, 도구 정의, 공통 문서를 앞에, 사용자마다 달라지는 부분을 뒤에 둡니다. 원리는 [KV cache](../inference/kv-cache.md)에 있습니다.
 
 시맨틱 캐시는 다르게 위험합니다. 캐시 키가 질문 임베딩뿐이면 A 부서 문서를 근거로 만든 답이 같은 질문을 한 B 부서 사용자에게 그대로 나갑니다. 제공사의 조직 간 격리는 내 서비스 안의 사용자 사이를 막아 주지 않습니다. 권한이 있는 검색을 쓰는 서비스라면 캐시 키나 필터에 권한 그룹을 포함하거나, 권한 필터가 적용된 답은 캐시하지 않습니다. LiteLLM 문서도 시맨틱 캐시가 에이전트 트래픽에서 심하게 틀릴 수 있다고 경고합니다. 도구 결과가 매번 달라지는 에이전트에서 질문만 같다고 답을 재사용하면 안 되기 때문입니다. 도입 순서는 prompt caching, 정확 일치, 시맨틱 순으로 잡습니다. 권한 필터는 [필터 검색](../rag/operations/filtered-hybrid-search.md)을 봅니다.
 
@@ -144,11 +144,11 @@ MCP(Model Context Protocol)는 이 연결을 표준으로 만든 오픈 프로�
 
 ### 8. LLM 게이트웨이와 라우터
 
-앱이 모델 API를 직접 부르면 제공사마다 요청 형식이 다르고, 한 곳이 rate limit에 걸리거나 장애가 나면 앱도 같이 멈춥니다. 비용은 제공사 청구서를 보고 나서야 압니다. 게이트웨이는 앱과 모델 사이에 끼어 이 셋(교체, 폴백, 집계)을 한곳에서 처리합니다.
+앱이 모델 API를 직접 부르면 제공사마다 요청 형식이 다르고, 한 곳이 rate limit에 걸리거나 장애가 나면 앱도 같이 멈춥니다. 비용은 제공사 청구서를 보고 나서야 압니다. 게이트웨이는 앱과 모델 사이에 끼어 이 셋(교체, 폴백, 집계)을 한곳에서 처리합니다. 교체는 제공사를 바꿔 끼우는 일, 폴백은 장애가 나면 다른 모델로 자동으로 넘기는 일, 집계는 비용을 한곳에서 합산하는 일입니다.
 
 LiteLLM은 100개가 넘는 모델을 OpenAI 형식으로 부르게 해 주는 MIT 라이선스 오픈소스입니다. 코드에서 쓰는 Python SDK(Router가 재시도·폴백·부하 분산)와 자체 호스팅하는 Proxy 서버(virtual key, 팀·사용자별 비용 추적, rate limit, 예산)로 나뉩니다. OpenRouter는 여러 모델을 한 엔드포인트로 제공하고 모델이 불가할 때 자동 폴백하는 호스팅 서비스입니다. Portkey는 게이트웨이와 관측을 함께 제공하고 게이트웨이는 오픈소스입니다.
 
-대가는 hop 하나와 장애 지점 하나입니다. 게이트웨이가 죽으면 모든 앱이 같이 죽으므로 이중화해야 합니다. 제공사 고유 기능(예를 들어 앞의 prompt caching 파라미터)이 게이트웨이를 통과해도 유지되는지 확인합니다. 모델을 하나만 쓰고 팀도 하나라면 도입 이유가 약합니다.
+대가는 hop(요청이 거치는 중간 지점) 하나와 장애 지점 하나입니다. 게이트웨이가 죽으면 모든 앱이 같이 죽으므로 이중화해야 합니다. 제공사 고유 기능(예를 들어 앞의 prompt caching 파라미터)이 게이트웨이를 통과해도 유지되는지 확인합니다. 모델을 하나만 쓰고 팀도 하나라면 도입 이유가 약합니다.
 
 ### 9. 모델 서빙 엔진
 
@@ -167,7 +167,7 @@ LiteLLM은 100개가 넘는 모델을 OpenAI 형식으로 부르게 해 주는 M
 
 ### 10. 관측과 평가
 
-RAG 답이 틀렸을 때 원인은 파서, 청킹, 검색, 리랭커, 프롬프트, 모델 중 어디에나 있습니다. 로그에 최종 답만 남아 있으면 구간을 나눠 볼 수 없습니다. 관측 도구는 요청 하나를 단계별 span의 묶음(trace)으로 기록하고 화면에서 펼쳐 보게 해 줍니다.
+RAG 답이 틀렸을 때 원인은 파서, 청킹, 검색, 리랭커, 프롬프트, 모델 중 어디에나 있습니다. 로그에 최종 답만 남아 있으면 구간을 나눠 볼 수 없습니다. 관측 도구는 요청 하나를 단계별 span(한 단계의 기록)의 묶음인 trace로 기록하고 화면에서 펼쳐 보게 해 줍니다.
 
 Langfuse는 자체 호스팅 가능한 오픈소스로 tracing, session, 평가, prompt 관리를 제공하고 OpenTelemetry 위에 만들어졌습니다. Arize Phoenix는 OpenTelemetry(OTLP)와 OpenInference 계측으로 모델 호출·검색·도구 사용을 기록하고 평가를 붙입니다. LangSmith는 호스팅 서비스이며 cloud, hybrid, self-hosted 구성을 고를 수 있고 LangChain 밖의 SDK 연동도 안내합니다. OpenTelemetry는 GenAI용 semantic convention(span, metric, event 규약. MCP 포함)을 별도 저장소에서 관리하고 있어, 도구를 바꿔도 기록 형식을 유지하려면 이 규약을 따르는 쪽을 봅니다. 규약의 안정성 단계는 직접 확인하지 못했으므로 쓰기 전에 확인합니다.
 
@@ -186,11 +186,11 @@ trace에 반드시 남길 것은 아래와 같습니다.
 
 가드레일은 입력과 출력, 도구 호출 앞뒤에 규칙을 끼워 넣는 검사 계층입니다. NVIDIA의 NeMo Guardrails(Apache 2.0)는 입출력, 도구 호출과 결과, RAG의 검색 결과(민감 정보 마스킹, 답이 근거와 맞는지 검증)를 검사합니다. OpenAI Agents SDK는 guardrail을 기본 구성 요소로 둡니다. 검사는 모델 호출 앞뒤에 붙으므로 지연이 늘고 오탐도 생깁니다.
 
-가드레일보다 먼저 구조로 막을 것이 둘 있습니다. 하나는 권한 있는 검색입니다. 사용자가 볼 수 없는 문서는 검색 단계에서 필터로 제외해야 하고, 모델에게 "보여 주지 마"라고 시키는 것으로는 부족합니다. 방법은 [필터 검색](../rag/operations/filtered-hybrid-search.md)에 있습니다. 다른 하나는 코드 실행이나 파일 접근 도구를 샌드박스 안에서 돌리는 것입니다. 공격 유형과 방어 설계는 [에이전트 보안](./agent-security.md)에서 다룹니다.
+가드레일보다 먼저 구조로 막을 것이 둘 있습니다. 하나는 권한 있는 검색입니다. 사용자가 볼 수 없는 문서(누가 어떤 문서를 볼 수 있는지 적은 목록이 ACL입니다)는 검색 단계에서 필터로 제외해야 하고, 모델에게 "보여 주지 마"라고 시키는 것으로는 부족합니다. 방법은 [필터 검색](../rag/operations/filtered-hybrid-search.md)에 있습니다. 다른 하나는 코드 실행이나 파일 접근 도구를 샌드박스 안에서 돌리는 것입니다. 공격 유형과 방어 설계는 [에이전트 보안](./agent-security.md)에서 다룹니다.
 
 ### 12. 큐와 워크플로 엔진
 
-색인이나 긴 에이전트 작업은 몇 분에서 몇 시간이 걸려서 요청 안에서 끝낼 수 없습니다. 작업을 큐에 넣고 worker가 처리하게 하면 요청은 바로 돌아옵니다. Celery는 Python 분산 작업 큐이고 broker로 RabbitMQ와 Redis를 지원합니다. Temporal은 worker가 죽어도 event history를 재생해 중단된 지점부터 이어 가는 durable execution 엔진이며, 며칠짜리 대기도 코드 안에서 표현합니다. 대량 색인에서 재시도와 배치는 [색인 파이프라인](../rag/operations/ingestion-pipeline.md)에서 이어집니다. 에이전트 상태 저장(3번)으로 충분한 작업에 Temporal까지 도입할 필요는 없습니다.
+색인이나 긴 에이전트 작업은 몇 분에서 몇 시간이 걸려서 요청 안에서 끝낼 수 없습니다. 작업을 큐에 넣고 worker가 처리하게 하면 요청은 바로 돌아옵니다. Celery는 Python 분산 작업 큐이고 broker(작업을 worker에 전달해 주는 중간 저장소)로 RabbitMQ와 Redis를 지원합니다. Temporal은 worker가 죽어도 event history를 재생해 중단된 지점부터 이어 가는 durable execution 엔진이며, 며칠짜리 대기도 코드 안에서 표현합니다. 대량 색인에서 재시도와 배치는 [색인 파이프라인](../rag/operations/ingestion-pipeline.md)에서 이어집니다. 에이전트 상태 저장(3번)으로 충분한 작업에 Temporal까지 도입할 필요는 없습니다.
 
 ## 처음 최소 구성과 늘어나는 순서
 
