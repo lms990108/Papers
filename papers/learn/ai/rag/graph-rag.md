@@ -8,7 +8,7 @@ mdx:
 import GraphPipeline from '@site/src/components/viz/rag/r3/GraphPipeline';
 import Quiz from '@site/src/components/viz/Quiz';
 
-GraphRAG는 색인 단계에서 LLM이 청크마다 개체와 관계를 뽑아 그래프를 만들고, 그래프를 커뮤니티(촘촘히 이어진 노드 묶음)로 묶어 요약을 미리 써 두는 RAG입니다. Microsoft 논문(Edge 외, 2024)이 제안했습니다.
+GraphRAG는 색인 단계에서 LLM이 청크마다 개체와 관계를 뽑아(추출 방법은 [그래프 자동 구축](./graph-construction.md)) 그래프를 만들고, 그래프를 커뮤니티(촘촘히 이어진 노드 묶음)로 묶어 요약을 미리 써 두는 RAG입니다. Microsoft 논문(Edge 외, 2024)이 제안했습니다.
 
 에이전트를 만들 때 "이 문서 모음의 주요 주제는 무엇인가요?"처럼 청크 몇 개로 답할 수 없는 질문이 들어오면 고려합니다. 도입 전에 정할 것은 세 가지입니다.
 

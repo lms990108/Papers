@@ -107,7 +107,7 @@ for step in range(MAX_STEPS):
         messages.append(tool_result(call.id, result))
 ```
 
-- Anthropic의 "Building effective agents"는 정해진 코드 경로로 LLM을 부르는 workflow와, LLM이 스스로 도구 사용을 이끄는 agent를 구분합니다. 경로가 미리 정해지는 일이라면 workflow가 싸고 예측하기 쉽습니다.
+- Anthropic의 "Building effective agents"(실행 흐름을 상태 그래프로 짜는 방법은 → [에이전트 워크플로](./agent-workflows.md))는 정해진 코드 경로로 LLM을 부르는 workflow와, LLM이 스스로 도구 사용을 이끄는 agent를 구분합니다. 경로가 미리 정해지는 일이라면 workflow가 싸고 예측하기 쉽습니다.
 - [고급 RAG](../rag/advanced-rag.md)의 agentic RAG는 이 루프에서 도구가 검색인 경우입니다. 검색 횟수에 따라 지연이 늘어나는 계산이 거기 있습니다.
 - 추론 token을 길게 쓰는 모델은 단계마다 비용이 더 듭니다. → [Reasoning 모델](./reasoning-models.md)
 
