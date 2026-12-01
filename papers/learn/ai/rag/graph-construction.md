@@ -44,33 +44,34 @@ Microsoft GraphRAG(Edge 외, 2024)의 추출 prompt는 두 단계로 나뉩니�
 
 한 번 뽑고 끝내면 놓치는 개체가 많아서 gleaning을 씁니다. 논문에 따르면 추출이 끝난 뒤 LLM에게 놓친 개체가 있는지 예/아니오로 묻고, 있다고 답하면 "지난 추출에서 많은 개체를 놓쳤다"고 알려 더 뽑게 합니다. 이 과정은 정해 둔 최대 횟수까지 반복합니다. 예/아니오 답은 logit bias를 100으로 주어 둘 중 하나로 강제한다고 합니다. 쓰는 이유는 청크 크기 때문입니다. 긴 청크는 호출 수가 줄지만, 논문 부록은 HotPotQA 표본에서 GPT-4가 600 token 청크에서 2,400 token 청크보다 거의 두 배의 개체 언급을 뽑았다고 보고합니다. 논문은 gleaning이 있으면 품질 하락 없이 큰 청크를 쓸 수 있다고 주장합니다. 저장소 설정에는 `max_gleanings`가 있고 2026년 11월 기준 코드의 기본값은 1입니다(청크 기본값은 크기 1,200, 오버랩 100 token이고 논문 실험은 600과 100이었습니다). 기본값은 버전마다 바뀔 수 있으니 저장소의 `defaults.py`를 확인하세요.
 
-도구로는 두 가지를 볼 만합니다. 아래는 직접 설치해서 이름과 인자를 확인했습니다(langchain-experimental 0.4.2, neo4j-graphrag 1.6.1). 모델 호출은 실행하지 않았습니다.
+도구는 뒤의 [도구 비교](#도구-비교)에서 한꺼번에 봅니다. 여기서는 스키마를 가장 세밀하게 받는 Neo4j의 `SimpleKGPipeline`(neo4j-graphrag 1.24.0)을 예로 봅니다. 직접 설치해 인자 목록과 스키마 검증까지 확인했고 모델 호출은 하지 않았습니다.
 
 ```python
-from langchain_experimental.graph_transformers import LLMGraphTransformer
+from neo4j_graphrag.experimental.pipeline.kg_builder import SimpleKGPipeline
 
-transformer = LLMGraphTransformer(
-    llm=llm,  # 구조화 출력을 지원하는 chat model
-    allowed_nodes=["Team", "Person", "Rule"],
-    allowed_relationships=[("Person", "LEADS", "Team"), ("Team", "MANAGES", "Rule")],
-    strict_mode=True,
+kg = SimpleKGPipeline(
+    llm=llm, driver=driver, embedder=embedder,
+    schema={
+        "node_types": ["Person", "Team", "Rule"],
+        "relationship_types": ["LEADS", "MANAGES"],
+        "patterns": [("Person", "LEADS", "Team"), ("Team", "MANAGES", "Rule")],
+        "additional_node_types": False,   # 스키마에 없는 노드 유형은 걸러냄
+    },
+    from_file=False,                      # 파일 대신 text를 넣을 때
 )
-graph_docs = transformer.convert_to_graph_documents(documents)  # Document 목록
 ```
-
-`allowed_nodes`와 `allowed_relationships`는 비워 두면 모든 유형을 허용하고, `strict_mode`가 기본 True라서 허용 목록에 없는 결과는 걸러집니다. `node_properties`, `relationship_properties`, `additional_instructions`, `prompt`도 받습니다. 설치하면 이 패키지가 더 이상 유지보수되지 않는다는 경고(sunset)가 나오므로 새 프로젝트에 쓸지는 따로 판단합니다.
-
-Neo4j의 `neo4j-graphrag` 패키지는 `SimpleKGPipeline`이 청크 나누기, 추출, 정규화, 저장을 한 번에 묶습니다. 1.6.1에서 확인한 인자는 다음과 같습니다.
 
 | 인자 | 하는 일 |
 | --- | --- |
 | `llm`, `driver`, `embedder` | 추출용 LLM, Neo4j 연결, 청크 임베딩 |
-| `entities`, `relations`, `potential_schema` | 개체 유형, 관계 유형, (출발, 관계, 도착) 허용 조합 |
-| `enforce_schema` | 기본 `"NONE"`이면 스키마를 줘도 강제하지 않고, `"STRICT"`이면 검증 |
+| `schema` | 기본값(`None`)은 `"EXTRACTED"`와 같고, LLM이 입력 글에서 스키마를 한 번 뽑아 모든 청크에 같은 안내로 씀. `"FREE"`는 스키마 없이 추출. 위처럼 dict나 `GraphSchema`로 직접 줄 수도 있음 |
+| `additional_node_types` 등 | `schema` dict 안에 둠. 문서에 따르면 스키마는 안내일 뿐이라 기본은 스키마 밖의 결과도 그래프에 남기고, `False`로 두면 걸러냄 |
 | `on_error` | 기본 `"IGNORE"`이면 추출이 실패한 청크를 건너뜀 |
-| `perform_entity_resolution` | 기본 True이면 같은 label과 이름의 개체를 합침 |
+| `perform_entity_resolution` | 기본 True이면 같은 label과 이름의 노드를 합침 |
 
-공식 문서(current)는 `schema` 인자와 스키마 자동 추출을 설명하는데 이 이름이 1.6.1 설치본의 인자와 다릅니다. 버전에 따라 인자가 다르니 쓰는 버전의 문서를 확인하세요. 기본값 `on_error="IGNORE"`는 형식이 틀린 출력 때문에 청크가 말없이 빠진다는 뜻이어서 빠진 청크 수를 세어 두는 편이 좋습니다.
+`entities`, `relations`, `potential_schema`는 1.7.1부터 deprecated이고 `schema`로 대체됐습니다. 1.6.1에는 `enforce_schema` 인자가 있었지만 1.24.0 시그니처에는 없습니다. 버전을 올릴 때는 쓰는 버전의 시그니처를 먼저 확인하세요. 기본값 `on_error="IGNORE"`는 형식이 틀린 출력 때문에 청크가 말없이 빠진다는 뜻이어서 빠진 청크 수를 세어 두는 편이 좋습니다.
+
+LangChain의 `LLMGraphTransformer`는 `langchain-experimental`에 들어 있습니다. 이 패키지는 2026년 5월에 저장소가 아카이브됐고 LangChain이 sunset을 공지했습니다([#87](https://github.com/langchain-ai/langchain-experimental/issues/87)). 새 프로젝트의 기준으로 삼기 어려워 이 글에서는 다루지 않습니다.
 
 ### 전용 추출 모델
 
@@ -106,7 +107,7 @@ NVIDIA Technical Blog의 "Insights, Techniques, and Evaluation for LLM-Driven Kn
 | 다른 청크의 같은 의미 | "담당한다", "운영한다", "관리함" 등 이름이 갈릴 수 있음 | 항상 MANAGES |
 | 대가 | 같은 관계를 부르는 이름이 여럿이라 질의가 어려움 | 허용 목록에 없는 협의 관계와 출장비 한도는 버려짐 |
 
-일관성을 얻는 대신 놓치는 것이 생깁니다. 스키마에 없던 사실이 질문에 나중에 필요해져도 이미 그래프에 없습니다. 그래서 처음에는 청크 몇십 개를 자유 추출로 돌려 어떤 유형이 나오는지 보고 허용 목록을 정하는 순서가 안전합니다. GraphRAG 자체도 개체 유형 목록(`entity_types`)은 설정으로 받고, 2026년 11월 기준 저장소 기본값은 organization, person, geo, event입니다. 반면 관계는 앞에서 본 대로 유형 이름 없이 설명 문장으로 둡니다. 스키마를 규모에 맞게 쓰려는 연구로 EDC(Zhang & Soh, EMNLP 2024)가 있습니다. 먼저 자유롭게 뽑고(Extract), 관계의 정의를 쓰게 하고(Define), 스키마에 맞춰 정리하는(Canonicalize) 세 단계이고, 스키마가 큰 경우에는 관련 있는 항목만 검색해서 prompt에 넣습니다.
+일관성을 얻는 대신 놓치는 것이 생깁니다. 스키마에 없던 사실이 질문에 나중에 필요해져도 이미 그래프에 없습니다. 그래서 처음에는 청크 몇십 개를 자유 추출로 돌려 어떤 유형이 나오는지 보고 허용 목록을 정하는 순서가 안전합니다. Neo4j의 `schema="EXTRACTED"`가 이 순서를 자동으로 해 주는 모드입니다. GraphRAG 자체도 개체 유형 목록(`entity_types`)은 설정으로 받고, 2026년 11월 기준 저장소 기본값은 organization, person, geo, event입니다. 반면 관계는 앞에서 본 대로 유형 이름 없이 설명 문장으로 둡니다. 스키마를 규모에 맞게 쓰려는 연구로 EDC(Zhang & Soh, EMNLP 2024)가 있습니다. 먼저 자유롭게 뽑고(Extract), 관계의 정의를 쓰게 하고(Define), 스키마에 맞춰 정리하는(Canonicalize) 세 단계이고, 스키마가 큰 경우에는 관련 있는 항목만 검색해서 prompt에 넣습니다.
 
 ## 엔티티 정규화
 
@@ -145,7 +146,41 @@ GraphRAG는 title과 type이 같은 개체를 합칩니다. 공식 문서의 색
 | 임베딩 후보 + LLM 확인 | 임베딩으로 후보를 좁히고 LLM이 맥락을 보고 고름 | 맥락을 볼 수 있어 오탐이 줄 수 있음 | 호출 비용 | EDC 논문(관계 표현에 대해) |
 | 추출 prompt에서 통일 | 뽑을 때 "같은 것은 한 이름으로"라고 지시 | 후처리가 필요 없음 | 청크 사이의 일관성은 보장 못함 | NVIDIA 블로그 |
 
-Neo4j 문서의 퍼지와 시맨틱 resolver는 문서(current)에서 확인했으며 1.6.1 설치본에는 없었습니다. 정확 일치 resolver만 설치본에서 확인했고, 문서는 이 resolver들이 KG writer가 만든 노드를 교체한다고 설명합니다. EDC가 임베딩 후보와 LLM 확인을 한 대상은 개체가 아니라 관계 표현이고, 개체 중복 제거는 그 논문이 향후 과제로 남겼습니다. NVIDIA 글은 prompt에 America, USA, US, United States를 같은 노드로 매핑하라고 지시하되 추가 검증이 필요할 수 있다고 적었습니다.
+세 resolver(`SinglePropertyExactMatchResolver`, `FuzzyMatchResolver`, `SpaCySemanticMatchResolver`)는 neo4j-graphrag 1.24.0 설치본에서 클래스와 인자를 확인했습니다. 퍼지와 시맨틱은 기본 `similarity_threshold`가 0.8이고, 문서는 이 resolver들이 KG writer가 만든 노드를 교체한다고 설명합니다. EDC가 임베딩 후보와 LLM 확인을 한 대상은 개체가 아니라 관계 표현이고, 개체 중복 제거는 그 논문이 향후 과제로 남겼습니다. NVIDIA 글은 prompt에 America, USA, US, United States를 같은 노드로 매핑하라고 지시하되 추가 검증이 필요할 수 있다고 적었습니다.
+
+## 도구 비교
+
+위 단계(추출, 정규화, 저장)를 묶어 주는 도구가 여러 개입니다. 아래 수치는 2026-12-01에 GitHub에서 읽은 값입니다.
+
+| 도구 | 최신 릴리스 | stars | 라이선스 | 한 줄 |
+| --- | --- | --- | --- | --- |
+| [LightRAG](https://github.com/HKUDS/LightRAG) | v1.5.8 (11/23) | 41k | MIT | 개체·관계 그래프를 만들고 두 단계로 검색하는 문서용 RAG |
+| [Microsoft GraphRAG](https://github.com/microsoft/graphrag) | v3.3.0 (10/08) | 37k | MIT | 커뮤니티 요약까지 만드는 원조. README에 "largely in maintenance mode" |
+| [Cognee](https://github.com/topoteretes/cognee) | v1.6.11 (11/26) | 34k | Apache-2.0 | agent의 장기 memory 플랫폼 |
+| [Graphiti](https://github.com/getzep/graphiti) | PyPI 0.32.1 | 33k | Apache-2.0 | agent용 temporal 그래프 |
+| [Neo4j LLM Graph Builder](https://github.com/neo4j-labs/llm-graph-builder) | v0.8.7 (07/23) | 5k | Apache-2.0 | 웹 UI로 문서를 올리면 그래프를 만들어 주는 no-code 도구 |
+| [neo4j-graphrag](https://github.com/neo4j/neo4j-graphrag-python) | 1.24.0 (11/10) | 1.3k | 확인 못 함 | `SimpleKGPipeline`으로 파이프라인을 코드로 구성 |
+
+stars는 쓰기 쉬운 정도나 추출 품질이 아니라 관심의 크기입니다. 도구마다 앞 단계를 어떻게 처리하는지는 이렇습니다. 설명서와 설치본의 시그니처로 확인했고 추출 모델은 호출하지 않았습니다.
+
+| 도구 | 스키마 | 이름 합치기 | 저장 |
+| --- | --- | --- | --- |
+| LightRAG | 개체 유형을 prompt 안내로 줌(`entity_type_prompt_file`). gleaning 기본 1회, 출력은 기본 구분자 형식이고 `entity_extraction_use_json`으로 JSON 전환 | 추출 뒤 merge 단계에서 LLM이 설명을 요약. 직접 합치는 `merge_entities(source_entities, target_entity)`가 있음 | 기본 4종이 모두 인메모리(JSON, NanoVectorDB, NetworkX)로 README가 테스트용이라고 안내. Postgres, Neo4j, MongoDB, OpenSearch 등으로 교체 |
+| GraphRAG | 개체 유형은 설정(`entity_types`), 관계는 설명 문장 | title과 type이 같은 개체. 논문은 정확한 문자열 일치 | 앞 절 참고 |
+| neo4j-graphrag | `schema`가 `EXTRACTED` / `FREE` / 직접 지정(안내이고 기본은 강제 아님) | 정확 일치, 퍼지, 시맨틱 resolver 3종 | Neo4j |
+| Graphiti | Pydantic으로 `entity_types`, `edge_types`, `edge_type_map`을 줌. `custom_extraction_instructions`도 받음 | 정확한 이름 일치 → MinHash/LSH 퍼지 → LLM 순(코드의 설명). 짧거나 단조로운 이름은 퍼지를 건너뛰고 LLM에 넘김 | Neo4j, FalkorDB, Amazon Neptune 등 |
+
+Graphiti는 성격이 다릅니다. 문서 한 벌을 한꺼번에 색인하는 도구가 아니라 대화나 이벤트를 조각(episode) 단위로 계속 넣으면서 그래프를 증분 갱신합니다. README에 따르면 새 사실이 기존 사실과 모순되면 옛 사실을 지우지 않고 무효 처리해서 "지금 무엇이 참인가"와 "그때 무엇이 참이었나"를 둘 다 물을 수 있습니다. 그래서 이 글의 단계에서 보면 정규화에 시간 축이 더해진 도구입니다. 추출과 중복 제거가 JSON 구조화 출력에 의존해서 이를 잘 지키는 모델이 필요하다고 README가 안내합니다.
+
+고르는 기준은 이렇습니다.
+
+- **문서 묶음을 한 번 그래프로 만들어 질의할 때**: LightRAG를 먼저 봅니다. 새로 시작하는데 GraphRAG는 유지보수 모드라 우선순위가 낮습니다. 기본 저장소는 인메모리라 데이터가 커지면 저장소부터 바꿔야 합니다.
+- **Neo4j를 이미 쓰거나 스키마와 resolver를 코드로 통제하고 싶을 때**: neo4j-graphrag입니다. 코드를 안 쓰고 감부터 잡으려면 LLM Graph Builder를 먼저 돌려 봅니다.
+- **agent가 대화하며 기억을 쌓고 사실이 바뀌는 것까지 다뤄야 할 때**: Graphiti나 Cognee입니다. Cognee는 설명 문구만 확인했습니다.
+
+이 비교는 기능과 설정을 읽은 것이고, 같은 문서를 넣어 추출 품질을 겨룬 결과가 아닙니다. 그런 벤치마크는 찾지 못했습니다. 후보를 둘로 좁힌 뒤에는 내 청크 몇십 개에 둘 다 돌려 아래 품질 점검 방식으로 트리플 F1을 비교하는 것이 가장 믿을 만합니다.
+
+NVIDIA의 [txt2kg playbook](https://build.nvidia.com/playbooks/txt2kg/instructions)은 별도 모델이 아니라 워크플로입니다. 로컬 LLM에 스키마를 강제해 트리플을 뽑고 ArangoDB나 Neo4j에 저장하며, vLLM 경로의 기본 모델은 `Llama-3_3-Nemotron-Super-49B-v1_5-FP8`, Ollama 경로는 llama3.1:8b입니다. 위 파인튜닝 사례의 모델을 쓴다는 설명은 playbook에서 찾지 못했습니다.
 
 ## 품질 점검
 
@@ -195,14 +230,18 @@ precision, recall = tp / len(pred), tp / len(gold)   # 0.667, 0.8
    - 정답 5개, 추출 6개, 일치 4개이면 precision 0.667, recall 0.8. 라벨에 없는 사실은 오탐으로 세어져 precision이 낮게 나올 수 있음
    - LLM 심판은 뽑힌 트리플의 근거를 보는 데 맞고 놓친 사실은 못 잡음
 3. 스키마는 일관성과 누락의 맞교환
-   - LangChain `LLMGraphTransformer`는 `strict_mode` 기본 True라 `allowed_nodes`, `allowed_relationships` 밖의 결과를 버림
-   - Neo4j `SimpleKGPipeline` 1.6.1은 `enforce_schema` 기본 `"NONE"`이라 스키마를 줘도 강제하지 않음
+   - Neo4j `SimpleKGPipeline` 1.24.0은 스키마를 안내로만 쓰고 기본은 밖의 결과도 남김. `additional_node_types=False`로 걸러냄
+   - `schema` 기본값 `EXTRACTED`는 LLM이 스키마를 먼저 뽑아 모든 청크에 같은 안내로 씀
+4. 도구는 성격으로 고름
+   - 문서 묶음은 LightRAG(GraphRAG는 유지보수 모드), Neo4j 통제는 neo4j-graphrag, agent memory는 Graphiti나 Cognee
+   - 품질은 후보 둘을 내 청크에 돌려 트리플 F1로 비교
 
 ## 퀴즈
 
 <Quiz items={[
   {ask: '"인사팀", "HR팀", "인사부"가 각각 다른 노드로 남은 그래프에서 "김민수가 이끄는 팀이 관리하는 규정은?"을 간선을 따라가 답하면 어떻게 됩니까? (김민수는 HR팀에, 규정들은 인사팀과 인사부에 붙어 있음)', opts: ['세 규정을 모두 찾는다', '경로가 끊겨 규정을 찾지 못한다', '인사팀에 붙은 규정만 찾는다'], ans: 1, why: '김민수가 붙은 HR팀 노드에서 규정으로 가는 간선이 없습니다. 노드가 갈라지면 사실은 모두 그래프에 있어도 길이 이어지지 않습니다.'},
   {ask: 'LLM 심판에게 추출된 트리플 100개를 하나씩 "원문이 뒷받침하는가"로 채점시켰더니 98개가 맞다고 나왔습니다. 이 숫자는 무엇을 말합니까?', opts: ['추출의 precision에 가까운 값이고 놓친 사실은 반영되지 않는다', '추출의 recall까지 포함한 전체 품질이다', '추출기가 원문의 사실을 98% 담았다는 뜻이다'], ans: 0, why: '심판은 뽑힌 트리플만 보므로 뽑히지 않은 사실은 점수에 들어가지 않습니다. 사실이 절반만 뽑혔어도 이 값은 높을 수 있어서, recall은 사람이 라벨한 정답으로 따로 잽니다.'},
+  {ask: 'agent가 대화마다 새 사실을 쌓고, 사실이 바뀌면 옛 사실도 이력으로 남겨 "그때는 무엇이 참이었나"까지 물어야 합니다. 이 글의 도구 중 어느 쪽이 맞습니까?', opts: ['문서 묶음을 한 번 색인하는 LightRAG의 기본 흐름', '증분 갱신과 사실 무효 처리를 갖춘 Graphiti', '유지보수 모드의 Microsoft GraphRAG'], ans: 1, why: 'Graphiti는 episode 단위로 계속 넣으면서 모순된 사실을 지우지 않고 무효 처리해 시간 축으로 질의합니다. 나머지는 문서 묶음을 색인하는 쪽입니다.'},
 ]} />
 
 <details>
@@ -210,8 +249,11 @@ precision, recall = tp / len(pred), tp / len(gold)   # 0.667, 0.8
 
 - GraphRAG 저장소의 prompt 파일과 `defaults.py`는 2026년 11월에 읽었고 코드 위치와 기본값은 바뀔 수 있습니다. 공식 설정 문서는 `max_gleanings`와 청크 크기의 기본값을 적지 않고 코드의 `defaults.py`에 있다고 안내합니다.
 - GraphRAG 문서의 색인 데이터 흐름에는 gleaning과 관계 강도가 나오지 않고, 이 둘은 논문과 저장소 prompt에서 확인했습니다.
-- LangChain 문서 사이트는 주소가 옮겨져서 `LLMGraphTransformer`는 설치한 패키지의 시그니처와 docstring으로 확인했습니다. 모델 호출은 하지 않고 가짜 chat model로 생성자만 만들어 보았습니다.
-- Neo4j 문서(current)는 `schema` 인자와 퍼지·시맨틱 resolver를 설명하지만, PyPI에서 설치된 1.6.1은 `entities`, `relations`, `potential_schema`와 정확 일치 resolver만 갖고 있었습니다. 문서가 더 새 버전을 가리키는 것으로 보이나 확인하지 못했습니다.
+- 도구의 버전, stars, 릴리스 날짜는 2026-12-01에 GitHub API로 읽었고 금방 바뀝니다. 기능 설명은 저장소 README와 설치본의 시그니처, docstring으로 확인했습니다(Python 3.12에 neo4j-graphrag 1.24.0, lightrag-hku 1.5.8, graphiti-core 0.32.1 설치). 추출 모델은 어느 도구도 호출하지 않았습니다.
+- `SimpleKGPipeline`은 가짜 driver로는 생성되지 않아서 파이프라인을 끝까지 돌리지는 못했습니다. `schema` dict는 `GraphSchema`로 검증해 노드 유형 3개, 관계 유형 2개, 패턴 2개로 읽히는 것을 확인했습니다.
+- Neo4j LLM Graph Builder와 Cognee는 저장소 설명과 검색 결과만 보았고 내부 동작은 확인하지 못했습니다.
+- GraphRAG의 "유지보수 모드"는 저장소 README의 문구입니다.
+- Neo4j 문서(current)의 `schema` 인자와 퍼지·시맨틱 resolver는 1.6.1 설치본에는 없었고 1.24.0에서 확인됩니다. 문서는 최신 버전을 기준으로 쓰여 있으니 버전을 맞춰 읽어야 합니다.
 - 개체 정규화에서 임베딩으로 후보를 좁히고 LLM이 확인하는 방식은 EDC의 관계 정리에서만 확인했습니다. 개체 쪽의 구체적 방법과 수치는 확인하지 못해 쓰지 않았습니다.
 - 개체 단위 F1과 트리플 단위 F1의 관계("보통 트리플이 낮다")는 정의에서 나온 설명이고 측정값은 아닙니다.
 
@@ -225,7 +267,9 @@ precision, recall = tp / len(pred), tp / len(gold)   # 0.667, 0.8
 - Urchade Zaratiana 외, GLiNER (2023). https://arxiv.org/abs/2311.08526
 - Pere-Lluís Huguet Cabot, Roberto Navigli, REBEL, Findings of EMNLP 2021. https://aclanthology.org/2021.findings-emnlp.204/
 - Neo4j, neo4j-graphrag Python 문서(KG Builder). https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html
-- LangChain, `langchain-experimental`의 `LLMGraphTransformer` (PyPI 0.4.2에서 확인)
+- LangChain, Sunsetting `langchain-experimental`. https://github.com/langchain-ai/langchain-experimental/issues/87
+- 도구 저장소: https://github.com/HKUDS/LightRAG , https://github.com/getzep/graphiti , https://github.com/topoteretes/cognee , https://github.com/neo4j-labs/llm-graph-builder , https://github.com/neo4j/neo4j-graphrag-python
+- NVIDIA, txt2kg playbook. https://build.nvidia.com/playbooks/txt2kg/instructions
 - NVIDIA Technical Blog, Insights, Techniques, and Evaluation for LLM-Driven Knowledge Graphs (2024-12-16). https://developer.nvidia.com/blog/insights-techniques-and-evaluation-for-llm-driven-knowledge-graphs/
 
 </details>
