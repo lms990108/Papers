@@ -61,7 +61,7 @@ context window의 한도는 모델이 token을 하나씩 만든다는 사실과 
    - 커질수록 보통 더 잘하지만 메모리, 지연 시간, 비용도 함께 늘어남 → [트랜스포머](./transformer.md)
 2. context window에는 입력과 출력이 함께 들어감
    - 두 token 수의 합이 한도 안에 들어야 하고, 입력이 한도에 가까울수록 답을 쓸 칸이 줄어듦
-   - 매 요청에 messages를 전부 다시 보내므로 도구 결과가 2,000 token씩 쌓이면 10번 요청의 입력 합이 110,000 token. 이전 내용 요약, 오래된 도구 결과 삭제, 앞부분 캐시로 대응 → [프리필과 디코드](../inference/prefill-decode.md)
+   - 매 요청에 messages를 전부 다시 보내므로 도구 결과가 2,000 token씩 쌓이면 10번 요청의 입력 합이 110,000 token. 이전 내용 요약, 오래된 도구 결과 삭제, 앞부분 캐시로 대응 → [프리필과 디코드](../inference/prefill-decode.md), [컨텍스트 엔지니어링](../agent/context-engineering.md)
    - 출력 도중 한도나 `max_tokens`에 닿으면 문장 중간에서 잘리므로 응답의 멈춘 이유를 확인
 3. 사실이 아니라 그럴듯한 다음 token을 고름
    - 고른 token이 사실인지 확인하는 단계가 없어 틀린 내용도 비율이 높으면 자신 있게 나옴
