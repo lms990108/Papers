@@ -90,6 +90,7 @@ speculative decoding은 작은 draft 모델이 token \(k\)개를 제안하고, �
    - 특정 작업에서 효과가 크지만 데이터 생성과 학습 비용이 들고 teacher가 못 하는 일은 배우지 못함
 3. speculative decoding은 답을 바꾸지 않고 속도만 바꿈
    - 큰 모델이 draft의 token을 받아들이거나 거절하고 거절한 자리에서 다시 뽑으므로 출력 분포는 큰 모델만 쓸 때와 같도록 설계됨
+   - drafter 구조와 수용 길이는 → [drafter](./speculative-drafters.md)
    - draft가 느리거나 acceptance가 낮으면 이득이 사라짐. \(\alpha\)가 0이면 한 step에 1 token뿐이라 draft 비용만 더 듦. batch가 커서 compute-bound에 가까울 때도 효과가 줄어듦
 4. 요청 단위의 절약이 먼저, 모델 단위의 개조는 나중
    - 작은 언어 모델(SLM)과 라우팅: 쉬운 요청은 작은 모델로, 어려운 요청만 큰 모델이나 추론 모델로

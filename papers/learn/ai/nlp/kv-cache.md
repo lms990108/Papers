@@ -78,7 +78,7 @@ token당 크기는 \(2 \times 32 \times \text{KV 헤드} \times 128 \times 2\)�
 - 정밀도를 낮춥니다. KV cache를 bfloat16(2바이트) 대신 fp8(1바이트)로 저장하면 위 GQA 예의 8,000 token 요청이 약 1.05GB에서 약 0.52GB가 됩니다. 가중치 quantization과는 별개의 설정이고 vLLM에는 `--kv-cache-dtype`이 있습니다. 긴 context에서 정확도가 떨어질 수 있어서 내 평가 세트로 확인합니다. → [효율적 추론](../trends/efficient-inference.md)
 - 낭비 없이 담습니다. 요청의 최종 길이를 모르니 최대 길이만큼 연속으로 잡아 두면 대부분 빕니다. 작은 page 단위로 필요할 때 붙이는 것이 PagedAttention입니다. → [컨티뉴어스 배칭](../deep-learning/serving.md)
 - 오래된 것을 버립니다. sliding window attention은 최근 \(W\) token의 key와 value만 둡니다. 모든 층이 \(W = 4{,}096\)이라면 위 GQA 예에서 캐시가 최대 \(4{,}096 \times 128\text{KiB} \approx 0.54\)GB로 묶입니다. 32,000 token 요청(약 4.2GB)의 8분의 1쯤입니다. 대신 window 밖의 정보는 그 층에서 읽지 못해서 일부 층만 전체를 보게 섞는 모델이 있습니다.
-- 압축해서 저장합니다. MLA(multi-head latent attention)는 key와 value 대신 훨씬 작은 latent 벡터 하나를 저장하고 어텐션을 계산할 때 복원합니다.
+- 압축해서 저장합니다. 읽는 위치를 줄이는 희소 어텐션은 → [희소 어텐션](../trends/sparse-attention.md). MLA(multi-head latent attention)는 key와 value 대신 훨씬 작은 latent 벡터 하나를 저장하고 어텐션을 계산할 때 복원합니다.
 - 상태를 고정 크기로 둡니다. 선형 어텐션이나 Mamba 계열 층은 token이 늘어도 크기가 변하지 않는 상태를 저장합니다. 정확한 recall은 일부 full attention 층이 맡는 하이브리드 구조의 모델이 나와 있습니다. Qwen3-Next와 Kimi Linear가 그 예이고 vLLM과 SGLang도 이런 모델의 지원을 넣고 있습니다.
 - 메모리 밖으로 내립니다. 엔진에 따라 쓰지 않는 요청의 캐시를 CPU 메모리나 디스크로 옮겨 두는 기능이 있습니다. 다시 올리는 시간과 처음부터 prefill을 다시 하는 시간 중 짧은 쪽을 고르는 문제입니다.
 - 모델은 key와 value만 저장하고 query는 저장하지 않습니다. 과거 token의 query는 다시 쓰이지 않기 때문입니다.
