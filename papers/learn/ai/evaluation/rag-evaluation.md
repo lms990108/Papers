@@ -152,7 +152,7 @@ def context_precision(relevant):        # 순위순 True/False
 
 - 논문(Es 외, 2023)의 지표는 faithfulness, answer relevance, context relevance 셋이고 모두 reference 없이 계산합니다. 현재 문서는 context relevance를 빼고 context precision과 context recall을 두며 context recall은 reference를 요구합니다. 문서에는 reference 없이 쓰는 context precision 변형, 문자열 유사도로 판정하는 non-LLM 변형, 청크 ID만 비교하는 변형도 있습니다.
 - 논문의 answer relevance는 현재 문서의 response relevancy와 같은 방식이고 임베딩은 text-embedding-ada-002였습니다. noncommittal 처리는 소스 코드에만 있고 문서 본문에는 설명이 없습니다.
-- 논문의 WikiEval은 2022년 이후 사건을 다룬 위키백과 문서 50개에서 ChatGPT가 질문과 답을 만든 작은 세트라서 내 서비스의 점수를 보증하지 않습니다. 문서에는 faithfulness의 판정 단계를 Vectara의 HHEM-2.1-Open(환각 탐지 분류 모델)으로 바꾸는 변형도 있습니다.
+- 논문의 WikiEval은 2022년 이후 사건을 다룬 위키백과 문서 50개에서 ChatGPT가 질문과 답을 만든 작은 세트라서 내 서비스의 점수를 보증하지 않습니다. 문서에는 faithfulness의 판정 단계를 Vectara의 HHEM-2.1-Open(hallucination 탐지 분류 모델)으로 바꾸는 변형도 있습니다.
 - 같은 일을 하는 다른 도구입니다. TruLens는 context relevance, groundedness(답을 주장으로 쪼개 근거를 찾음), answer relevance 셋을 "RAG triad"라고 부릅니다. DeepEval은 faithfulness, contextual precision, contextual recall, answer relevancy 지표를 제공합니다. ARES(Saad-Falcon 외, 2023)는 합성 데이터로 가벼운 심판 모델을 학습시키고 소량의 사람 라벨로 심판 오차를 보정하는 연구입니다. 각 도구의 지표 이름과 구현은 버전마다 바뀌므로 공식 문서로 확인합니다.
 
 참고 자료

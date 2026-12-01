@@ -140,7 +140,7 @@ GPU는 입력을 한 batch로 묶어 한 번에 계산할 때 효율이 높습�
 | --- | --- | --- |
 | 호스팅 API | Cohere Rerank, Voyage rerank | 모델 서빙 없이 호출. 한도와 token 계산은 서비스마다 다름 |
 | 오픈 모델 | `bge-reranker-v2-m3`, Qwen3-Reranker | 자체 서빙. TEI나 vLLM(`/rerank`)으로 노출 |
-| LLM 호출 | 프롬프트에 질문과 후보를 넣고 순서를 요청 | 비용이 가장 큼 |
+| LLM 호출 | prompt에 질문과 후보를 넣고 순서를 요청 | 비용이 가장 큼 |
 
 공식 문서에서 확인한 내용은 이렇습니다. Cohere Rerank는 `rerank-v5.0` 계열과 `rerank-v4.0` 계열의 문서당 context가 32k이고 `rerank-v3.5`는 4k이며, 질문과 문서 token을 합친 값이 그 한도에 잡힙니다. 한도를 넘는 문서는 자동으로 나눠 여러 번 추론합니다. Voyage rerank는 요청당 문서 최대 1,000개이고, 총 token을 \(\text{질문 token} \times \text{문서 수} + \text{문서 token 합}\)으로 셉니다(모델별 한도는 문서 확인). 질문이 문서 수만큼 반복 계산되므로 위의 \(N \times (\text{질문} + \text{청크})\)와 같은 구조입니다. `bge-reranker-v2-m3`는 0.6B 크기 다국어 cross-encoder로 Apache-2.0이고 점수에 sigmoid를 씌우면 0~1이 됩니다. Qwen3-Reranker는 0.6B, 4B, 8B가 있고 context 32K, Apache-2.0입니다. 질문과 문서를 지시문이 든 chat 형식으로 이어 붙이고 "yes"와 "no" 두 token의 logit(softmax를 거치기 전의 원점수)으로 점수를 냅니다. 둘 다 점수의 절댓값이 아니라 같은 질문 안에서의 순서로 씁니다.
 

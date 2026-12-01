@@ -3,7 +3,7 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {POINTS, QUERY, TRUTH, TRUTH_RADIUS, K, simulate} from './rescoreSim';
 
 // 질문 하나에 대해 oversampling + rescoring이 어떻게 동작하는지 단계별로 재생한다.
-// 0 정확한 top 10(정답) -> 1 양자화 거리로 후보 C개 -> 2 원본으로 재점수(또는 건너뜀)하고 상위 10개 반환 -> 3 놓친 정답이 누락인지 순서 밀림인지.
+// 0 정확한 top 10(정답) -> 1 양자화 거리로 후보 C개 -> 2 원본으로 rescoring(또는 건너뜀)하고 상위 10개 반환 -> 3 놓친 정답이 누락인지 순서 밀림인지.
 // 점과 점마다의 양자화 오차는 rescoreSim.js의 고정 시드라 버튼을 눌러도 같은 점이 같은 오차를 가진다.
 // 거칠기별 오차 크기(평면 한 변의 3%, 9%, 20%)는 설명용 값이다.
 //
@@ -107,7 +107,7 @@ export default function RescoreFlow() {
   const stepRows = [
     '① 정답 top 10',
     `② 후보 ${C}개 뽑기`,
-    rescore ? '③ 재점수해 10개' : '③ 앞 10개 반환',
+    rescore ? '③ rescoring해 10개' : '③ 앞 10개 반환',
     '④ 놓친 정답 보기',
   ];
   const legend = [

@@ -13,7 +13,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 - **logprobs**: API가 돌려주는 token별 로그 확률을 더하면 문장의 로그 확률이 됩니다.
 - **모델 평가**: 같은 시험 글에서 퍼플렉서티가 낮은 모델이 다음 token을 더 잘 맞힙니다. 모델 카드나 논문의 숫자를 읽을 때 필요합니다.
-- **불확실한 구간 찾기**: token 확률이 낮은 자리는 모델이 헷갈린 곳입니다. 환각을 의심할 단서로 쓰기도 합니다.
+- **불확실한 구간 찾기**: token 확률이 낮은 자리는 모델이 헷갈린 곳입니다. hallucination을 의심할 단서로 쓰기도 합니다.
 
 다음 token의 확률을 앞 token 몇 개 뒤에 나온 횟수로 만들면 엔그램(n-gram), 신경망의 점수로 만들면 [다음 token](./next-token.md)입니다.
 

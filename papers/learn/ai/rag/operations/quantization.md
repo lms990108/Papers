@@ -170,7 +170,7 @@ POST /collections/chunks/points/query
 }
 ```
 
-`quantile`은 눈금 범위를 정할 때 극단값 일부를 잘라내는 기준이고, `ignore: false`는 양자화본을 쓰겠다는 뜻입니다. `oversampling: 2.0`은 `limit`의 2배인 20개를 양자화본으로 뽑아 원본으로 재점수한다는 뜻입니다.
+`quantile`은 눈금 범위를 정할 때 극단값 일부를 잘라내는 기준이고, `ignore: false`는 양자화본을 쓰겠다는 뜻입니다. `oversampling: 2.0`은 `limit`의 2배인 20개를 양자화본으로 뽑아 원본으로 rescoring한다는 뜻입니다.
 
 Milvus의 `HNSW_SQ`는 6비트로 그래프를 짓고 8비트로 rescoring하는 예가 공식 문서에 있습니다.
 
@@ -249,7 +249,7 @@ def recall_at_k(truth, got, k=10):
    - 값당 비트: FP32 → FP16 2배, int8 4배, int4 8배, 이진 32배. PQ는 `m`으로 조절(`m = 128`이면 32배)
    - 줄어드는 곳은 RAM 상주 벡터뿐. HNSW 그래프와 원본 사본, 원문은 그대로
 2. 손실은 rescoring으로 되돌림
-   - 양자화본으로 후보를 oversampling해 뽑고 원본으로 재점수. 후보 안의 순서 오류만 바로잡음
+   - 양자화본으로 후보를 oversampling해 뽑고 원본으로 rescoring. 후보 안의 순서 오류만 바로잡음
    - 원본을 디스크에 두면 RAM은 줄고 디스크는 늘어남(1억 개 int8에서 RAM 115.2GB, 디스크 524.8GB)
 3. 비트를 줄이는 것과 차원을 줄이는 것은 다른 축
    - Matryoshka는 학습된 모델에서만 앞쪽 칸을 잘라 쓰고 양자화와 곱해짐(256차원 + int8이면 1/16)

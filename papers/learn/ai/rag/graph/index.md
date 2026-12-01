@@ -13,7 +13,7 @@ sidebar_position: 0
 | --- | --- | --- |
 | 1 | [지식 그래프와 온톨로지](./knowledge-graph.md) | 벡터 검색이 못 푸는 질문, 개체와 관계를 세 쌍으로 적는 법, 온톨로지(개체와 관계의 종류를 정한 약속) |
 | 2 | [온톨로지 설계](./ontology-design.md) | 답해야 할 질문에서 클래스와 관계 정하기, 제약, 기존 어휘 재사용, 스키마를 키우는 법 |
-| 3 | [엔티티·관계 추출](./entity-extraction.md) | 사전, 학습 모델, LLM 중 무엇으로 뽑을지, 공참조와 링킹, 한국어 사정, 도구 지도 |
+| 3 | [엔티티·관계 추출](./entity-extraction.md) | 사전, 학습 모델, LLM 중 무엇으로 뽑을지, coreference와 linking, 한국어 사정, 도구 지도 |
 | 4 | [그래프 자동 구축](./graph-construction.md) | LLM 추출 파이프라인, entity resolution(같은 개체의 다른 이름 합치기), 품질 점검, 도구 비교(LightRAG, Graphiti 등) |
 | 5 | [GraphRAG](./graph-rag.md) | 커뮤니티(촘촘히 이어진 노드 묶음) 요약과 검색, 색인 비용 |
 | 6 | [Text-to-Cypher](./text-to-cypher.md) | 자연어를 그래프 질의(Cypher, 그래프 DB의 질의 언어)로 바꾸기, 실패 사례, 읽기 전용 권한 |

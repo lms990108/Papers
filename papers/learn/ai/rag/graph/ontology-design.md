@@ -52,7 +52,7 @@ HR 규정 챗봇을 처음부터 끝까지 설계해 봅니다.
 
 ### 1. competency question에서 시작
 
-competency question은 이 그래프가 답해야 할 질문의 목록입니다. Noy & McGuinness의 Ontology Development 101은 온톨로지 위에 만든 지식 베이스가 답할 수 있어야 하는 질문을 먼저 적어 두라고 안내합니다. 그 질문으로 온톨로지에 정보가 충분한지 시험합니다. 이 개념은 Grüninger & Fox(1995)에서 나왔고 질문 목록이 곧 범위입니다.
+competency question은 이 그래프가 답해야 할 질문의 목록입니다. Noy & McGuinness의 Ontology Development 101은 온톨로지 위에 만든 knowledge base가 답할 수 있어야 하는 질문을 먼저 적어 두라고 안내합니다. 그 질문으로 온톨로지에 정보가 충분한지 시험합니다. 이 개념은 Grüninger & Fox(1995)에서 나왔고 질문 목록이 곧 범위입니다.
 
 | CQ | 질문 | 필요한 관계 |
 | --- | --- | --- |
