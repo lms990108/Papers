@@ -40,7 +40,7 @@ RAG는 질문에 답하기 전에 관련 문서 조각을 찾아 prompt에 붙�
 | 색인 | 인덱스 종류, 메모리와 recall(정답을 얼마나 찾아내는지)의 균형 | [벡터 인덱스](./vector-index.md) |
 | prompt | 근거 배치, 인용 형식, 모르면 모른다고 하는 지시 | [그라운딩](./grounding.md) |
 | 보강 | hybrid search, reranking, 검색 반복 | [고급 RAG](./advanced-rag.md) |
-| 관계형 질문 | 지식 그래프, 커뮤니티 요약 | [지식 그래프](./knowledge-graph.md), [GraphRAG](./graph-rag.md) |
+| 관계형 질문 | 지식 그래프, 커뮤니티 요약 | [지식 그래프](./knowledge-graph.md), [그래프 자동 구축](./graph-construction.md), [GraphRAG](./graph-rag.md), [Text-to-Cypher](./text-to-cypher.md) |
 
 ## 정리
 
