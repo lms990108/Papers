@@ -37,11 +37,13 @@ title: AI
 ### 4단계: 에이전트
 
 - [에이전트와 도구](./trends/agents-and-tools.md): 도구 호출 루프, MCP, context engineering
+- [에이전트 보안](./trends/agent-security.md): prompt injection, 도구 권한, 메모리 오염
 - [추론 모델](./trends/reasoning-models.md): 오래 생각하는 모델, 정확도와 token의 교환
 
 ### 5단계: 운영
 
 - [프리필과 디코드](./nlp/prefill-decode.md): 지연이 생기는 두 구간
+- [KV 캐시](./nlp/kv-cache.md): 긴 prompt의 반복 비용과 메모리
 - [컨티뉴어스 배칭](./deep-learning/serving.md): 처리량을 높이는 서빙
 - [효율적 추론](./trends/efficient-inference.md): quantization, distillation, speculative decoding
 - [평가](./evaluation/): 지표를 고르는 법, 점수 읽는 법, 시험 문제 오염
