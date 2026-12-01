@@ -45,7 +45,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 | --- | --- | --- |
 | FAISS | MIT 라이선스. 정확 검색, 양자화 코드, 이진 벡터, HNSW·NSG 같은 그래프 방식을 제공. CPU와 GPU(CUDA·ROCm, cuVS는 선택 백엔드) 지원 | 공식 소개가 "유사도 검색 라이브러리"로 한정됨. 서버·복제·메타데이터 저장은 직접 구성 |
 | hnswlib | 헤더 전용 C++에 Python 바인딩. `save_index`·`load_index`로 저장. `mark_deleted`로 삭제 표시. `knn_query`에 `filter` 지정 가능 | `max_elements`가 고정이라 넘기면 예외. `ef`는 저장되지 않아 불러온 뒤 다시 설정. Python 필터는 멀티스레드에서 느려 `num_threads=1` 권장 |
-| ScaNN | Google 연구 코드. 탐색 공간 가지치기와 양자화(anisotropic quantization) 구현. x86 AVX 최적화 | "연구 목적으로 공개"라고 명시. 저장·서버 기능 없음 |
+| ScaNN | Google 연구 코드. 탐색 공간 pruning과 양자화(anisotropic quantization) 구현. x86 AVX 최적화 | "연구 목적으로 공개"라고 명시. 저장·서버 기능 없음 |
 | Chroma | Apache 2.0. 로컬 실행, 자체 호스팅, Chroma Cloud(관리형). dense·sparse·hybrid 검색과 메타데이터 필터 | 문서에서 인덱스 종류와 스케일 방식을 확인하지 못함. 규모가 커질 때의 동작은 직접 재야 함 |
 | LanceDB | Apache-2.0. 같은 프로세스 안에서 동작. 로컬 디스크나 오브젝트 스토리지에 Lance 포맷으로 저장. `IVF_PQ`, `IVF_RQ`, `IVF_HNSW_SQ`, `IVF_FLAT` 인덱스. 벡터·전문·SQL 검색 | 분산 서빙은 LanceDB Enterprise 영역. 쿼리 metric이 인덱스 빌드 때 정한 값과 다르면 인덱스를 못 쓰고 전수 스캔 |
 | DuckDB VSS | 실험적 확장. `FLOAT[N]` 컬럼에 HNSW 인덱스. 기본은 in-memory DB에서만 동작 | 디스크 저장은 `hnsw_enable_experimental_persistence` 플래그가 필요하고, 비정상 종료 시 인덱스 손상 가능성을 문서가 경고. 인덱스가 RAM에 들어가야 하고 `memory_limit`에도 잡히지 않음 |

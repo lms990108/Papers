@@ -167,7 +167,7 @@ LiteLLM은 100개가 넘는 모델을 OpenAI 형식으로 부르게 해 주는 M
 
 ### 10. 관측과 평가
 
-RAG 답이 틀렸을 때 원인은 파서, 청킹, 검색, 리랭커, 프롬프트, 모델 중 어디에나 있습니다. 로그에 최종 답만 남아 있으면 구간을 나눠 볼 수 없습니다. 관측 도구는 요청 하나를 단계별 span(한 단계의 기록)의 묶음인 trace로 기록하고 화면에서 펼쳐 보게 해 줍니다.
+RAG 답이 틀렸을 때 원인은 파서, 청킹, 검색, 리랭커, prompt, 모델 중 어디에나 있습니다. 로그에 최종 답만 남아 있으면 구간을 나눠 볼 수 없습니다. 관측 도구는 요청 하나를 단계별 span(한 단계의 기록)의 묶음인 trace로 기록하고 화면에서 펼쳐 보게 해 줍니다.
 
 Langfuse는 자체 호스팅 가능한 오픈소스로 tracing, session, 평가, prompt 관리를 제공하고 OpenTelemetry 위에 만들어졌습니다. Arize Phoenix는 OpenTelemetry(OTLP)와 OpenInference 계측으로 모델 호출·검색·도구 사용을 기록하고 평가를 붙입니다. LangSmith는 호스팅 서비스이며 cloud, hybrid, self-hosted 구성을 고를 수 있고 LangChain 밖의 SDK 연동도 안내합니다. OpenTelemetry는 GenAI용 semantic convention(span, metric, event 규약. MCP 포함)을 별도 저장소에서 관리하고 있어, 도구를 바꿔도 기록 형식을 유지하려면 이 규약을 따르는 쪽을 봅니다. 규약의 안정성 단계는 직접 확인하지 못했으므로 쓰기 전에 확인합니다.
 
