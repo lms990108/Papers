@@ -66,27 +66,7 @@ speculative decoding은 작은 draft 모델이 token \(k\)개를 제안하고, �
 
 모델 라우팅은 요청 단가의 평균을 낮춥니다. 요청의 80%가 쉬워서 작은 모델로 가고, 작은 모델의 단가가 큰 모델의 1/10이라면 평균 비용은 \(0.8 \times 0.1 + 0.2 \times 1 = 0.28\)입니다. 큰 모델만 쓸 때의 28%입니다. 분류기 비용과 잘못 보낸 요청의 품질 손실은 이 계산에서 빠져 있습니다.
 
-## 기억할 것 네 가지
-
-### quantization은 공짜가 아니므로 내 작업으로 평가합니다
-
-가중치를 낮은 비트로 줄이면 반올림 오차가 생깁니다. int8은 보통 손실이 작고 int4는 모델과 작업에 따라 달라서, 공개된 평균 점수보다 내 작업의 평가 세트로 확인해야 합니다. 도구 호출 형식이나 긴 추론처럼 작은 오차가 쌓이는 작업은 특히 그렇습니다. 가중치뿐 아니라 KV cache도 int8이나 fp8로 줄일 수 있습니다. 긴 context와 동시 요청이 많을 때 메모리가 크게 줄지만 이때도 같은 평가가 필요합니다.
-
-파일명의 표기도 알아 둘 만합니다. llama.cpp가 쓰는 모델 파일 형식인 GGUF에서 `Q8_0`, `Q4_K_M`의 숫자는 대략의 비트 수이고, `K_M`은 층마다 비트를 섞는 방식의 변형입니다. 섞는 만큼 4비트 표기여도 파라미터당 평균은 4비트보다 조금 큽니다. 그래서 4비트 파일 크기가 계산한 0.5바이트보다 약간 큽니다.
-
-### distillation은 큰 모델의 출력으로 작은 모델을 가르칩니다
-
-큰 teacher 모델이 낸 출력으로 작은 student 모델을 학습합니다. 출력은 token의 확률 분포일 수도 있고, teacher가 생성한 답 자체일 수도 있습니다. 후자는 질문과 답의 짝으로 학습하는 [post-training](../nlp/post-training.md)의 SFT와 같은 형태입니다. DeepSeek-R1 distill 계열이 이 방식입니다. 논문에 따르면 R1이 만든 추론 샘플(약 60만 개)에 DeepSeek-V3 쪽 SFT 데이터에서 가져온 추론 외 샘플을 합친 약 80만 개로 Qwen과 Llama 계열 모델을 SFT했습니다. 작은 모델이 추론 모델의 말투와 풀이 순서를 따라 배운 것입니다. 효과는 특정 작업에서 크지만, 데이터 생성과 학습 비용이 들고 teacher가 못 하는 일은 배우지 못합니다.
-
-### speculative decoding은 답을 바꾸지 않고 속도만 바꿉니다
-
-drafter 구조와 수용 길이는 → [drafter](./speculative-drafters.md)
-
-큰 모델이 draft의 token을 확률적으로 받아들이거나 거절하고 거절한 자리에서는 큰 모델의 분포에서 다시 뽑습니다. 이 검증 단계 때문에 출력 분포는 큰 모델만 쓸 때와 같도록 설계되어 있습니다. 대신 draft가 느리거나 acceptance가 낮으면 이득이 사라집니다. \(\alpha\)가 0이면 한 step에 1 token뿐이라 draft 비용만 더 듭니다. 서빙 엔진의 batch가 이미 커서 compute-bound에 가까울 때도 효과가 줄어듭니다.
-
-### 요청 단위의 절약이 먼저이고 모델 단위의 개조는 나중입니다
-
-작은 언어 모델(SLM)과 라우팅은 코드 몇 줄로 시작할 수 있습니다. 쉬운 요청은 작은 모델로, 어려운 요청만 큰 모델이나 추론 모델로 보냅니다. prompt caching은 입력 앞부분을 재사용하는 기능으로([prefix cache](../deep-learning/serving.md)), 가격표에서는 cached input 단가로 보입니다. 이 둘은 모델을 건드리지 않으므로 먼저 시도합니다.
+## 병목별로 먼저 쓸 기법
 
 병목별로 먼저 쓸 기법을 정리하면 다음과 같습니다.
 
@@ -97,6 +77,25 @@ drafter 구조와 수용 길이는 → [drafter](./speculative-drafters.md)
 | GPU 메모리 부족 | quantization (가중치, KV cache) | 내 평가 세트로 품질을 확인합니다 |
 | 출력이 느림 (TPOT) | speculative decoding | draft가 잘 맞아야 합니다 |
 | 특정 작업에서 작은 모델이 필요 | distillation | 데이터와 학습 비용이 가장 큽니다 |
+
+## 정리
+
+1. quantization은 공짜가 아니므로 내 작업으로 평가
+   - int8은 보통 손실이 작고 int4는 모델과 작업에 따라 다름. 공개된 평균 점수보다 내 작업의 평가 세트로 확인. 도구 호출 형식이나 긴 추론처럼 작은 오차가 쌓이는 작업은 특히 그러함
+   - KV cache도 int8이나 fp8로 줄일 수 있음. 긴 context와 동시 요청이 많을 때 메모리가 크게 줄지만 같은 평가가 필요
+   - GGUF 파일명 `Q8_0`, `Q4_K_M`의 숫자는 대략의 비트 수. `K_M`은 층마다 비트를 섞는 변형이라 4비트 표기여도 파라미터당 평균이 4비트보다 조금 커서, 파일 크기가 계산한 0.5바이트보다 약간 큼
+2. distillation은 큰 모델의 출력으로 작은 모델을 가르침
+   - teacher의 출력(token 확률 분포, 또는 teacher가 생성한 답)으로 student를 학습. 후자는 [post-training](../nlp/post-training.md)의 SFT와 같은 형태이며 DeepSeek-R1 distill 계열이 이 방식
+   - 논문에 따르면 R1의 추론 샘플(약 60만 개)에 추론 외 샘플을 합친 약 80만 개로 Qwen과 Llama 계열을 SFT
+   - 특정 작업에서 효과가 크지만 데이터 생성과 학습 비용이 들고 teacher가 못 하는 일은 배우지 못함
+3. speculative decoding은 답을 바꾸지 않고 속도만 바꿈
+   - 큰 모델이 draft의 token을 받아들이거나 거절하고 거절한 자리에서 다시 뽑으므로 출력 분포는 큰 모델만 쓸 때와 같도록 설계됨
+   - drafter 구조와 수용 길이는 → [drafter](./speculative-drafters.md)
+   - draft가 느리거나 acceptance가 낮으면 이득이 사라짐. \(\alpha\)가 0이면 한 step에 1 token뿐이라 draft 비용만 더 듦. batch가 커서 compute-bound에 가까울 때도 효과가 줄어듦
+4. 요청 단위의 절약이 먼저, 모델 단위의 개조는 나중
+   - 작은 언어 모델(SLM)과 라우팅: 쉬운 요청은 작은 모델로, 어려운 요청만 큰 모델이나 추론 모델로
+   - prompt caching([prefix cache](../deep-learning/serving.md)): 입력 앞부분 재사용. 가격표에서는 cached input 단가
+   - 이 둘은 모델을 건드리지 않으므로 먼저 시도
 
 ## 퀴즈
 

@@ -105,19 +105,17 @@ FSDP2는 파라미터마다 첫 번째 차원을 따라 GPU들에 나눠 갖는 
 
 Monarch는 다른 문제를 풉니다. 기존 방식은 같은 스크립트를 기계마다 하나씩 띄우고 각자 자기 시야로 판단하게 합니다. RL 후처리 학습처럼 생성, 보상 계산, 학습이 얽힌 작업은 이 방식으로 짜기 어렵습니다. Monarch는 스크립트 하나가 전체 GPU를 mesh(GPU와 프로세스를 배열처럼 묶은 것)로 다루게 합니다. 2025년 10월에 공개되었고 같은 블로그가 이 위에 RL 후처리 라이브러리 torchforge를 얹었다고 소개합니다.
 
-## 기억할 것 세 가지
+## 정리
 
-### 줄어드는 것은 계산이 아니라 메모리 이동입니다
-
-묶기, block 건너뛰기, logits 조각내기 모두 계산 결과를 바꾸려는 것이 아닙니다. 다만 연산 순서가 달라지므로 bit 단위로 똑같지는 않을 수 있습니다. FlexAttention 블로그도 FlashAttention과 결과가 bitwise로 같지는 않다고 밝힙니다. 수치 차이가 문제가 되면 내 평가 세트로 확인합니다.
-
-### 새 기능 대부분은 아직 불안정한 API입니다
-
-위에서 다룬 2.11과 2.13의 항목은 릴리스 노트에서 "API Unstable"로 표시되어 있습니다. FlashAttention-4 backend를 소개한 블로그도 안정화되는 동안 호환성이 깨질 수 있다고 적었습니다. 운영 코드에 넣기 전에 버전을 고정합니다.
-
-### 하드웨어와 입력 모양에 조건이 붙습니다
-
-FlashAttention-4 backend는 Hopper와 Blackwell에서만 쓰입니다. 이 backend에서는 `score_mod` 안에서 쓰는 파이썬 숫자 값이 kernel에 박혀서 값이 바뀔 때마다 다시 컴파일됩니다. 컴파일은 초 단위로 걸립니다(FlexAttention 블로그). 원래의 Triton backend에서는 캡처한 텐서의 값이 바뀌어도 재컴파일이 필요 없습니다. torch.compile도 지원하지 않는 코드를 만나면 그 자리에서 묶기가 끊어지고(graph break) 최적화 기회를 잃습니다.
+1. 줄어드는 것은 계산이 아니라 메모리 이동
+   - 묶기, block 건너뛰기, logits 조각내기 모두 결과를 바꾸려는 것이 아님
+   - 연산 순서가 달라져 bit 단위로는 다를 수 있음(FlexAttention 블로그도 FlashAttention과 bitwise로 같지는 않다고 밝힘). 차이가 문제되면 내 평가 세트로 확인
+2. 새 기능 대부분은 아직 불안정한 API
+   - 2.11과 2.13의 항목은 릴리스 노트에서 "API Unstable"로 표시됨. FlashAttention-4 backend도 안정화 중 호환성이 깨질 수 있음
+   - 운영 코드에 넣기 전에 버전 고정
+3. 하드웨어와 입력 모양에 조건이 붙음
+   - FlashAttention-4 backend는 Hopper와 Blackwell에서만 쓰임. `score_mod` 안의 파이썬 숫자 값이 바뀌면 초 단위로 재컴파일됨(원래의 Triton backend는 캡처한 텐서 값이 바뀌어도 재컴파일 불필요)
+   - torch.compile이 지원하지 않는 코드를 만나면 graph break로 묶기가 끊어짐
 
 ## 퀴즈
 

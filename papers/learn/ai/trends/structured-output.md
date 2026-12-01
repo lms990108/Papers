@@ -90,7 +90,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
     raise RuntimeError("검증 실패")
 ```
 
-`call_llm`은 prompt를 받아 응답 문자열을 돌려주는 함수입니다. `{"priority": "high"}`가 오면 정수가 아니라는 오류를 붙여 다시 부르고 괄호가 닫히지 않은 JSON도 같은 길로 잡힙니다. 서버가 형식을 강제하더라도 이 겹은 지우지 않습니다. 아래 "기억할 것"에서 그 까닭을 봅니다.
+`call_llm`은 prompt를 받아 응답 문자열을 돌려주는 함수입니다. `{"priority": "high"}`가 오면 정수가 아니라는 오류를 붙여 다시 부르고 괄호가 닫히지 않은 JSON도 같은 길로 잡힙니다. 서버가 형식을 강제하더라도 이 겹은 지우지 않습니다. 아래 "정리"에서 그 까닭을 봅니다.
 
 ## schema 제약
 
@@ -104,23 +104,21 @@ def ask_with_retry(call_llm, prompt, tries=3):
 
 지연도 같은 곳에서 옵니다. Anthropic은 처음 쓰는 schema는 grammar를 컴파일하는 동안 지연이 더 생기고 컴파일된 grammar는 마지막 사용 후 24시간 캐시된다고 적습니다. schema 구조나(tool과 함께 쓸 때) tool 집합을 바꾸면 캐시가 무효화되고 `name`이나 `description`만 바꾸는 것은 무효화하지 않습니다. OpenAI도 어떤 schema든 첫 요청은 지연이 더 있다고 적습니다.
 
-## 기억할 것 네 가지
+## 정리
 
-### 형식은 보장해도 값은 보장하지 않습니다
-
-위 예에서 모델이 원래 고르고 싶던 token은 따옴표였고 강제된 뒤에 3과 2 중에서 고릅니다. 나이가 실제로 35인데 3을 고르면 정수이긴 하지만 틀린 값입니다. schema가 막는 것은 타입과 구조뿐이고 "맞는 값"은 모델 몫입니다. Google 문서도 문법이 맞는 JSON이어도 값은 직접 검증하라고 권합니다. Anthropic 문서에는 enum 값의 대소문자도 보장하지 않는다고 나옵니다. schema의 `"Conversation Topic 3"` 대신 첫 글자가 대문자인 값이 올 수 있으니 enum은 대소문자를 무시하고 비교합니다. 범위나 길이 같은 값의 제약은 위 표처럼 서버가 무시하는 곳이 있어 클라이언트 검증에 넣습니다.
-
-### 잘리거나 거절되면 schema를 따르지 않을 수 있습니다
-
-강제는 token을 고르는 동안만 작동합니다. 응답이 `max_tokens`에서 끊기면 JSON이 닫히기 전에 멈춥니다. Anthropic 문서는 `stop_reason: "max_tokens"`일 때 출력이 불완전해 schema와 맞지 않을 수 있다고 하고 OpenAI 문서의 예제는 `max_output_tokens` 사유의 `incomplete` 상태를 확인합니다. 안전상의 거절도 있습니다. Anthropic은 `stop_reason: "refusal"`이면 200 응답이어도 출력이 schema와 다를 수 있다고 하고 OpenAI는 `refusal` 필드를 따로 둡니다. 둘 다 파싱하기 전에 종료 사유부터 보고 잘렸다면 `max_tokens`를 올려 다시 부릅니다.
-
-### schema는 단순할수록 낫습니다
-
-optional 필드마다 문법의 경우의 수가 늘어납니다. Anthropic 문서는 optional 파라미터 하나가 문법 상태 공간의 일부를 대략 두 배로 만들고 `anyOf`나 `["string", "null"]` 같은 union이 특히 비싸다고 적습니다. 문서가 권하는 순서는 정말 깨지면 곤란한 tool에만 strict를 켜고 가능한 필드는 `required`로 두고 중첩을 펴고 그래도 안 되면 요청을 나누는 것입니다. 키를 모르는 map은 `{key, value}` 배열로 바꿉니다.
-
-### 추론은 구조 밖에서 시킵니다
-
-추론 모델을 함께 쓸 때 Anthropic 문서는 grammar가 모델의 직접 출력에만 적용되고 thinking 구간에는 적용되지 않는다고 합니다. 모델이 자유롭게 생각한 뒤 최종 응답만 schema를 따릅니다. 그런데 schema 안에 "step-by-step 추론"을 적는 필드를 만들면 `reasoning_extraction` 거절로 이어질 수 있다고 하니, 이유가 필요하면 짧은 설명 필드로 요청합니다. OpenAI와 Google의 추론 모델 지원은 이 문서를 쓰면서 확인하지 못했으니 모델별 문서를 보세요. 한편 citations를 켜면 `output_config.format`과 함께 쓸 수 없어 400 오류가 납니다.
+1. 형식은 보장해도 값은 보장하지 않음
+   - schema가 막는 것은 타입과 구조뿐. 나이가 35인데 3을 고르면 정수이지만 틀린 값(Google 문서도 값은 직접 검증하라고 권함)
+   - enum은 대소문자를 무시하고 비교(Anthropic 문서는 enum 대소문자를 보장하지 않는다고 함)
+   - 범위·길이 같은 값의 제약은 서버가 무시하는 곳이 있어 클라이언트 검증에 넣음
+2. 잘리거나 거절되면 schema를 따르지 않을 수 있음
+   - 강제는 token을 고르는 동안만 작동. `max_tokens`에서 끊기면 JSON이 닫히기 전에 멈춤. `stop_reason: "refusal"`이면 200 응답이어도 출력이 schema와 다를 수 있음(OpenAI는 `refusal` 필드를 따로 둠)
+   - 파싱 전에 종료 사유부터 확인하고, 잘렸다면 `max_tokens`를 올려 다시 호출
+3. schema는 단순할수록 좋음
+   - optional 파라미터 하나가 문법 상태 공간의 일부를 대략 두 배로 만들고, `anyOf`나 `["string", "null"]` 같은 union이 특히 비쌈(Anthropic 문서)
+   - 순서: 정말 깨지면 곤란한 tool에만 strict, 가능한 필드는 `required`, 중첩 펴기, 그래도 안 되면 요청 분리. 키를 모르는 map은 `{key, value}` 배열로
+4. 추론은 구조 밖에서 시킴
+   - grammar는 모델의 직접 출력에만 적용되고 thinking 구간에는 적용되지 않음(Anthropic 문서). schema 안에 "step-by-step 추론" 필드를 두면 `reasoning_extraction` 거절로 이어질 수 있으니 이유는 짧은 설명 필드로 요청
+   - OpenAI와 Google의 추론 모델 지원은 확인하지 못했으니 모델별 문서 확인. citations를 켜면 `output_config.format`과 함께 쓸 수 없어 400 오류
 
 ## 퀴즈
 

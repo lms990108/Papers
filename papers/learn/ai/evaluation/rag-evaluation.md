@@ -128,19 +128,17 @@ def context_precision(relevant):        # 순위순 True/False
 | faithfulness 높음, response relevancy 낮음 | 질문 해석 | 답이 근거에는 충실하지만 질문 밖을 말함. prompt와 질문 재작성 |
 | faithfulness 높은데 사람이 보기에 틀림 | context 자체 | 낡은 문서, 잘린 청크, 틀린 reference |
 
-## 기억할 것 세 가지
+## 정리
 
-### faithfulness는 사실이 아니라 context 지지 여부입니다
-
-답이 현실에서 맞는 말이어도 검색된 context에 없으면 그 주장은 뒷받침 안 된 것으로 셉니다. 반대로 context가 틀렸는데 답이 그대로 따르면 만점입니다. 위 사례 C가 그렇습니다. faithfulness가 높다는 말은 모델이 근거를 따랐다는 뜻이지 답이 맞다는 뜻이 아닙니다.
-
-### 같은 이름의 지표가 도구마다 다르게 계산됩니다
-
-논문의 context relevance는 context에서 질문에 꼭 필요한 문장만 뽑아 전체 문장 수로 나누는 값이고 reference가 필요 없습니다. 현재 문서에는 이 이름이 없고 context precision과 context recall이 있으며 계산이 다릅니다. DeepEval 문서는 faithfulness에서 주장이 context와 모순되지 않으면 truthful로 셉니다(Ragas는 뒷받침되는지를 봅니다). 점수를 다른 글의 숫자와 비교하기 전에 정의부터 맞춰야 합니다.
-
-### 올바른 "모르겠습니다"도 response relevancy가 낮을 수 있습니다
-
-근거가 없어서 모른다고 답하게 만든 prompt는 좋은 설계인데, response relevancy는 답에서 질문을 되만드는 방식이라 이런 답에 약합니다. Ragas 소스 코드(2026년 11월 확인한 main)는 생성된 질문이 모두 noncommittal(얼버무림)로 판정되면 점수를 0으로 둡니다. 모른다고 답한 케이스는 이 지표에서 분리해서 봅니다.
+1. faithfulness는 사실이 아니라 context 지지 여부
+   - 현실에서 맞는 말이어도 context에 없으면 뒷받침 안 된 주장으로 셈. context가 틀렸는데 답이 따르면 만점(위 사례 C)
+   - 높다는 말은 모델이 근거를 따랐다는 뜻이지 답이 맞다는 뜻이 아님
+2. 같은 이름의 지표가 도구마다 다르게 계산됨
+   - 논문의 context relevance는 질문에 꼭 필요한 문장만 뽑아 전체 문장 수로 나눈 값(reference 불필요). 현재 문서에는 이 이름 대신 context precision과 context recall이 있고 계산이 다름
+   - DeepEval은 faithfulness에서 context와 모순되지 않으면 truthful로 셈(Ragas는 뒷받침 여부). 다른 글의 숫자와 비교하기 전에 정의부터 맞춤
+3. 올바른 "모르겠습니다"도 response relevancy가 낮을 수 있음
+   - 근거가 없으면 모른다고 답하게 한 prompt는 좋은 설계인데, 이 지표는 답에서 질문을 되만드는 방식이라 이런 답에 약함
+   - Ragas 소스 코드(2026년 11월 확인한 main)는 생성된 질문이 모두 noncommittal(얼버무림)이면 0점. 모른다고 답한 케이스는 분리해서 봄
 
 ## 퀴즈
 

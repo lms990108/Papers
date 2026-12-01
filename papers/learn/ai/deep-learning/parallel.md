@@ -53,23 +53,19 @@ GPU 4장(장은 GPU 한 개)이 서로 다른 batch를 보고, 각자 기울기(
 
 vLLM의 `--tensor-parallel-size 4`는 모든 층의 행렬을 위 tensor parallelism으로 4장에 나눕니다. 140GB 가중치는 장당 35GB가 되어 80GB 장에 들어가고, 남은 메모리가 KV cache 몫이 됩니다. 블록마다 all-reduce가 들어가므로 장 사이 연결이 느린 서버(NVLink 없이 PCIe로만 이은 경우 등)에서는 장을 늘려도 기대만큼 빨라지지 않습니다.
 
-## 기억할 것 네 가지
+## 정리
 
-### 모델이 한 장에 들어가는지가 출발점입니다
-
-한 장에 들어가면 data parallelism만으로 충분합니다. 안 들어가면 한 서버 안의 빠른 연결을 믿고 tensor parallelism으로 나누고, 그래도 모자랄 때 서버 사이를 pipeline parallelism으로 잇는 순서가 흔합니다. 통신이 잦은 방식일수록 빠른 연결이 필요하기 때문입니다.
-
-### all-reduce의 합으로 바로 갱신하면 안 됩니다
-
-네 장의 합은 평균의 4배입니다. 4로 나누지 않고 쓰면 learning rate를 네 배로 키운 것과 같아집니다.
-
-### pipeline은 장을 늘린 만큼 빨라지지 않습니다
-
-위 표에서 10칸 중 2칸이 쉽니다. microbatch가 1개뿐이면 1장이 일하는 동안 2장이 쉬고 그다음엔 반대라 쉬는 비율이 0.5로 더 큽니다. microbatch를 늘리면 비율이 줄어듭니다.
-
-### MoE는 token이 몰리면 일부 expert가 쉽니다
-
-FFN(블록 안에서 token마다 따로 변환하는 층)을 여러 벌 두고 각 벌을 expert라 하며, router가 token마다 몇 벌만 고릅니다. token 4개, expert 2개, token마다 1개씩 고르면 고르게 갔을 때 expert마다 2 token입니다. 4 token이 모두 첫째 expert로 가면 둘째 expert는 놉니다. 한 expert가 받을 token 상한(capacity factor)을 넘은 token은 넘칩니다. 그래서 학습 때 배정이 한쪽으로 몰릴수록 커지는 항(load-balancing loss)을 오차에 더합니다.
+1. 모델이 한 장에 들어가는지가 출발점
+   - 들어가면 data parallelism만으로 충분
+   - 안 들어가면 한 서버 안의 빠른 연결로 tensor parallelism, 그래도 모자랄 때 서버 사이를 pipeline parallelism으로 잇는 순서가 흔함. 통신이 잦을수록 빠른 연결이 필요하기 때문
+2. all-reduce의 합으로 바로 갱신하면 안 됨
+   - 네 장의 합은 평균의 4배. 4로 나누지 않으면 learning rate를 네 배로 키운 것과 같음
+3. pipeline은 장을 늘린 만큼 빨라지지 않음
+   - 표에서 10칸 중 2칸이 쉼. microbatch가 1개뿐이면 쉬는 비율이 0.5로 더 큼
+   - microbatch를 늘리면 쉬는 비율이 줄어듦
+4. MoE는 token이 몰리면 일부 expert가 쉼
+   - token 4개, expert 2개, token마다 1개씩 고르면 고르게 갔을 때 expert마다 2 token. 4 token이 모두 첫째로 가면 둘째는 놂
+   - 한 expert가 받을 token 상한(capacity factor)을 넘은 token은 넘침. 그래서 학습 때 쏠릴수록 커지는 load-balancing loss를 오차에 더함
 
 ## 퀴즈
 

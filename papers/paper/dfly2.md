@@ -120,19 +120,17 @@ target의 top-k 제거(window만)    3.14 / 2.76 / 2.95
 
 가장 크게 떨어지는 것은 target의 top-k를 빼는 경우다. 최근 window만 읽는 drafter는 긴 context에서 3.62에서 2.76으로 떨어진다. 근접 window는 DS-V4.1-Flash에서 약 3% 가치가 있다. 공유 대신 자기 cache를 두면 DeepSeek에서 긴 context 수용 길이가 3.62에서 3.34로 떨어진다. 같은 근접 window를 읽는 자기 cache 변형은 GLM-5.3-Flash와 Hy4 flash에서 많아야 3% 더 받아들인다고 한다. 논문의 다른 절제(짝 층 위치, 초기화, 보정과 주입)는 모두 수용 길이가 0.2 안쪽으로 내려가는 정도다. 구성 요소 하나하나보다 "target의 선택을 읽는다"는 중심 아이디어가 이득의 대부분이다.
 
-## 기억할 것
+## 정리
 
-### 최근 token만 읽는 것으로는 부족합니다
-
-가까운 token이 가장 중요해 보이지만 같은 크기의 최근 window가 한 step 앞의 선택이 가진 점수 질량의 5분의 1도 못 챙긴다는 측정이 이 논문의 출발점입니다. 긴 context에서 필요한 token은 멀리 흩어져 있고 그 위치를 아는 것은 target의 indexer입니다.
-
-### decode 속도와 end-to-end 속도는 다릅니다
-
-DS-V4.1-Flash의 에이전트 묶음에서 DFly2는 decode 속도가 3.10배인데 요청 전체 시간은 1.50배입니다. 긴 prompt는 prefill에 시간이 많이 가기 때문입니다. "추측 디코딩으로 몇 배 빨라졌다"는 숫자는 decode 구간인지 전체 시간인지부터 확인합니다.
-
-### 적용 범위는 DSA 계열의 희소 어텐션 모델입니다
-
-indexer와 잠재 KV를 가진 target이어야 쓸 수 있는 방법입니다. 밀집(dense) 어텐션 모델에서는 빌려 쓸 선택이 없습니다. 논문의 실험도 세 target, 한 하드웨어(H20), 저자 자체 recipe의 baseline이라 다른 환경에서의 수치는 따로 확인해야 합니다.
+1. 최근 token만 읽는 것으로는 부족
+   - 같은 크기의 최근 window가 한 step 앞의 선택이 가진 점수 질량의 5분의 1도 못 챙긴다는 측정이 이 논문의 출발점
+   - 긴 context에서 필요한 token은 멀리 흩어져 있고 그 위치를 아는 것은 target의 indexer
+2. decode 속도와 end-to-end 속도는 다름
+   - DS-V4.1-Flash의 에이전트 묶음에서 DFly2는 decode 속도가 3.10배인데 요청 전체 시간은 1.50배. 긴 prompt는 prefill에 시간이 많이 가기 때문
+   - "추측 디코딩으로 몇 배 빨라졌다"는 숫자는 decode 구간인지 전체 시간인지부터 확인
+3. 적용 범위는 DSA 계열의 희소 어텐션 모델
+   - indexer와 잠재 KV를 가진 target이어야 쓸 수 있음. 밀집(dense) 어텐션 모델에는 빌려 쓸 선택이 없음
+   - 실험은 세 target, 한 하드웨어(H20), 저자 자체 recipe의 baseline이라 다른 환경의 수치는 따로 확인해야 함
 
 ## 퀴즈
 
