@@ -9,13 +9,13 @@ sidebar_position: 0
 
 | 재려는 것 | 쓰는 기법 | 페이지 |
 | --- | --- | --- |
-| 정답이 하나로 정해진 생성 결과(코드, 추출, 분류) | pass@k, 규칙 채점 | [생성 평가](./generation-evaluation.md) |
-| 검색이 정답 문서를 가져왔는가 | recall@k, precision@k, MRR, nDCG | [검색 지표](./retrieval-metrics.md) |
-| RAG에서 틀린 곳이 검색인지 생성인지 | RAGAS(faithfulness, context recall 등) | [RAG 평가](./rag-evaluation.md) |
-| 정답이 없거나 글로 된 답의 품질 | LLM 심판, rubric, 사람 라벨과의 일치도 | [LLM 심판](./llm-judge.md) |
-| 여러 단계를 거치는 에이전트의 실행 | trace, trajectory, pass^k | [에이전트 평가](./agent-evaluation.md) |
+| 테스트로 맞는지 가려지는 생성 결과(코드), 여러 번 뽑은 점수 읽기 | pass@k, benchmark contamination(시험 문제가 학습 데이터에 섞인 문제) | [생성 평가](./generation-evaluation.md) |
+| 검색이 정답 문서를 가져왔는가 | recall@k, precision@k, MRR, nDCG(정답이 앞에 놓일수록 높게 침) | [검색 지표](./retrieval-metrics.md) |
+| RAG에서 틀린 곳이 검색인지 생성인지 | RAGAS(faithfulness: 답이 근거에 기댔는가, context recall: 필요한 근거를 가져왔는가) | [RAG 평가](./rag-evaluation.md) |
+| 정답이 없거나 글로 된 답의 품질 | LLM 심판, rubric(채점 기준), 사람 라벨과의 일치도 | [LLM 심판](./llm-judge.md) |
+| 여러 단계를 거치는 에이전트의 실행 | trace(단계별 실행 기록), trajectory(거친 단계의 순서), pass^k(k번 모두 성공할 확률) | [에이전트 평가](./agent-evaluation.md) |
 | 모델 리더보드의 점수 | 벤치마크 읽는 법, 내 eval 세트, 표본 크기 | [벤치마크](./benchmarks.md) |
 
 ## 읽는 순서
 
-처음이라면 [벤치마크 읽기와 내 eval 세트](./benchmarks.md)에서 시작해 점수를 믿어도 되는 조건을 먼저 봅니다. RAG를 만든다면 [검색 지표](./retrieval-metrics.md), [RAG 평가](./rag-evaluation.md), [LLM 심판](./llm-judge.md) 순서가 이어집니다. 에이전트를 만든다면 [에이전트 평가](./agent-evaluation.md)와 [LLM 심판](./llm-judge.md)을 먼저 읽습니다. 코드를 생성하거나 정답이 하나로 정해지는 일이라면 [생성 평가](./generation-evaluation.md)만으로 시작할 수 있습니다.
+처음이라면 [벤치마크 읽기와 내 eval 세트](./benchmarks.md)에서 시작해 점수를 믿어도 되는 조건을 먼저 봅니다. RAG를 만든다면 [검색 지표](./retrieval-metrics.md), [RAG 평가](./rag-evaluation.md), [LLM 심판](./llm-judge.md) 순서가 이어집니다. 에이전트를 만든다면 [에이전트 평가](./agent-evaluation.md)와 [LLM 심판](./llm-judge.md)을 먼저 읽습니다. 코드를 생성하는 일처럼 테스트로 정답이 가려진다면 [생성 평가](./generation-evaluation.md)만으로 시작할 수 있습니다.
