@@ -4,6 +4,13 @@ import styles from './styles.module.css';
 
 const PAPERS = [
   {
+    to: '/paper/dfly2',
+    title: "DFly2: Turbocharging Long-Context Speculative Decoding by Sharing the Target's Sparsity",
+    meta: 'Hong Liu 외 (Tencent) · arXiv 2026',
+    note: 'target의 희소 어텐션 선택을 빌려 쓰는 drafter',
+    pdf: 'https://arxiv.org/pdf/2611.34776',
+  },
+  {
     to: '/paper/qwen3-vl',
     title: 'Qwen3-VL Technical Report',
     meta: 'Qwen Team · arXiv 2025',

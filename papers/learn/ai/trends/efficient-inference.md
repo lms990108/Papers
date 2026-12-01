@@ -80,6 +80,8 @@ speculative decoding은 작은 draft 모델이 token \(k\)개를 제안하고, �
 
 ### speculative decoding은 답을 바꾸지 않고 속도만 바꿉니다
 
+drafter 구조와 수용 길이는 → [drafter](./speculative-drafters.md)
+
 큰 모델이 draft의 token을 확률적으로 받아들이거나 거절하고 거절한 자리에서는 큰 모델의 분포에서 다시 뽑습니다. 이 검증 단계 때문에 출력 분포는 큰 모델만 쓸 때와 같도록 설계되어 있습니다. 대신 draft가 느리거나 acceptance가 낮으면 이득이 사라집니다. \(\alpha\)가 0이면 한 step에 1 token뿐이라 draft 비용만 더 듭니다. 서빙 엔진의 batch가 이미 커서 compute-bound에 가까울 때도 효과가 줄어듭니다.
 
 ### 요청 단위의 절약이 먼저이고 모델 단위의 개조는 나중입니다
