@@ -7,7 +7,7 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 
-drafter는 speculative decoding에서 token을 먼저 제안하는 쪽입니다. [효율적 추론](./efficient-inference.md)에서는 작은 draft 모델 하나로 설명했지만 최신 논문의 drafter는 구조가 여러 갈래입니다. 이 페이지는 그 갈래를 가르는 기준 세 가지를 다룹니다. 한 step에 몇 token을 얻는가(수용 길이), drafter를 어디서 만드는가, drafter가 target의 context를 어떻게 아는가입니다. 2026년 11월 기준 정리이고 논문과 엔진 이름은 예시입니다.
+drafter는 speculative decoding에서 token을 먼저 제안하는 쪽이고, 그 token을 검증하는 큰 모델은 target이라 부릅니다. [효율적 추론](./efficient-inference.md)에서는 작은 draft 모델 하나로 설명했지만 최신 논문의 drafter는 구조가 여러 갈래입니다. 이 페이지는 그 갈래를 가르는 기준 세 가지를 다룹니다. 한 step에 몇 token을 얻는가(수용 길이), drafter를 어디서 만드는가, drafter가 target의 context를 어떻게 아는가입니다. 2026년 11월 기준 정리이고 논문과 엔진 이름은 예시입니다.
 
 에이전트를 만들 때는 이런 곳에서 만납니다.
 
@@ -18,7 +18,7 @@ drafter는 speculative decoding에서 token을 먼저 제안하는 쪽입니다.
 
 ## 왜 필요한가
 
-기본 구조에서 draft 시간은 \(k \times c\)로 계산했습니다. drafter가 token을 하나씩 순서대로 제안하면 \(k\)를 늘릴수록 draft 시간이 그대로 늘어납니다. \(c = 0.1\)이고 \(k = 10\)이면 draft만 큰 모델 한 step만큼 걸립니다. 반대로 drafter를 아주 작게 만들면 \(c\)는 줄지만 큰 모델과 예측이 어긋나서 \(\alpha\)가 떨어집니다.
+기본 구조에서 draft 시간은 \(k \times c\)로 계산했습니다(\(c\)는 draft 한 번이 큰 모델 한 step의 몇 배 걸리는지입니다). drafter가 token을 하나씩 순서대로 제안하면 \(k\)를 늘릴수록 draft 시간이 그대로 늘어납니다. \(c = 0.1\)이고 \(k = 10\)이면 draft만 큰 모델 한 step만큼 걸립니다. 반대로 drafter를 아주 작게 만들면 \(c\)는 줄지만 큰 모델과 예측이 어긋나서 \(\alpha\)(token 하나가 받아들여질 확률)가 떨어집니다.
 
 그래서 두 가지가 필요해집니다. 하나는 draft 시간과 적중률의 균형을 한 숫자로 재는 방법으로, 그 숫자가 수용 길이입니다. 다른 하나는 작으면서도 큰 모델과 예측이 비슷한 drafter를 만드는 방법입니다. 큰 모델의 중간 계산(hidden state)을 drafter에 넘기면 작아도 잘 맞힙니다. 대신 넘기는 방식에 따라 메모리 사용과 긴 context에서의 동작이 달라지고 이 페이지의 뒷부분이 그것을 다룹니다.
 
@@ -47,12 +47,12 @@ T_{\text{tok}} = \frac{T_{\text{draft}} + T_{\text{verify}}}{\tau} = \frac{0.5 +
 drafter는 크게 세 갈래로 만듭니다.
 
 - **별도의 작은 언어 모델**: 같은 계열의 작은 모델(예: 큰 모델 70B에 작은 모델 1B)을 그대로 씁니다. 큰 모델을 건드리지 않아도 되지만 큰 모델의 내부 상태를 보지 못해서 \(\alpha\)가 낮아지기 쉽습니다.
-- **target의 hidden state를 받는 가벼운 head**: EAGLE(Li 외, 2024)가 대표입니다. target의 마지막에서 두 번째 층 출력(feature)과, 한 칸 앞선 token의 embedding을 이어 붙여 입력으로 씁니다. 안에는 FC 층 하나와 decoder 층 하나만 있고 embedding과 LM head는 target의 것을 그대로 가져와 씁니다. 논문 표로는 7B target에 학습할 파라미터가 0.24B입니다. 제안은 여전히 feature를 하나씩 이어서 만듭니다.
-- **target에 붙은 multi-token prediction(MTP) 모듈**: DeepSeek-V3 보고서는 학습 때 다음 token뿐 아니라 그 뒤 token도 예측하게 하는 모듈 \(D\)개를 순차로 붙인다고 설명합니다. 각 모듈은 embedding과 출력 head를 본체와 공유하고 앞 깊이의 표현과 뒤 token의 embedding을 이어 붙여 예측합니다. 원래 목적은 학습 신호를 늘리는 것이고 추론 때는 모듈을 버리거나 speculative decoding의 drafter로 재사용할 수 있다고 보고서가 밝힙니다. 두 번째 token의 acceptance는 주제에 따라 85%에서 90%였고 TPS가 1.8배였다고 보고했습니다.
+- **target의 hidden state를 받는 가벼운 head**: EAGLE(Li 외, 2024)가 대표입니다. target의 마지막에서 두 번째 층 출력(feature)과, 한 칸 앞선 token의 embedding을 이어 붙여 입력으로 씁니다. 안에는 FC 층 하나와 decoder 층 하나만 있고 embedding과 LM head(마지막 hidden state를 token 점수로 바꾸는 층)는 target의 것을 그대로 가져와 씁니다. 논문 표로는 7B target에 학습할 파라미터가 0.24B입니다. 제안은 여전히 feature를 하나씩 이어서 만듭니다.
+- **target에 붙은 multi-token prediction(MTP) 모듈**: DeepSeek-V3 보고서는 학습 때 다음 token뿐 아니라 그 뒤 token도 예측하게 하는 모듈 \(D\)개를 순차로 붙인다고 설명합니다. 각 모듈은 embedding과 출력 head를 본체와 공유하고 앞 깊이의 표현과 뒤 token의 embedding을 이어 붙여 예측합니다. 원래 목적은 학습 신호를 늘리는 것이고 추론 때는 모듈을 버리거나 speculative decoding의 drafter로 재사용할 수 있다고 보고서가 밝힙니다. 두 번째 token의 acceptance는 주제에 따라 85%에서 90%였고 TPS(초당 생성 token 수)가 1.8배였다고 보고했습니다.
 
 ### 순서대로 제안하기와 한 번에 채우기
 
-지금까지는 drafter가 token을 하나씩 이어서 제안했습니다(autoregressive drafter). 제안이 \(k\)개면 drafter를 \(k\)번 돌립니다. block-parallel drafter는 한 번의 forward로 \(k\)칸을 동시에 채웁니다. DFlash는 diffusion 방식의 block drafter이고 논문에 따르면 target이 방금 확정한 token을 anchor로 첫 칸에 두고 나머지 칸은 mask로 채워 한 번에 예측합니다. block 크기는 기본 16이었고 Llama 3.1용은 10이었습니다.
+지금까지는 drafter가 token을 하나씩 이어서 제안했습니다(autoregressive drafter). 제안이 \(k\)개면 drafter를 \(k\)번 돌립니다. block-parallel drafter는 한 번의 forward로 \(k\)칸을 동시에 채웁니다. DFlash는 diffusion 방식(가려 둔 칸을 한꺼번에 채워 넣는 생성 방식)의 block drafter이고 논문에 따르면 target이 방금 확정한 token을 anchor로 첫 칸에 두고 나머지 칸은 mask로 채워 한 번에 예측합니다. block 크기는 기본 16이었고 Llama 3.1용은 10이었습니다.
 
 ```text
 autoregressive    [t0] → d1 → d2 → d3 → d4 → d5      forward 5번, 앞 칸이 뒤 칸의 입력
@@ -62,6 +62,8 @@ block-parallel    [t0] [M] [M] [M] [M] [M]            forward 1번
 ```
 
 draft 시간이 \(k\)에 거의 비례하지 않습니다. 대신 뒤 칸은 앞 칸의 결과를 보지 못한 채 맞혀야 해서 어렵습니다. 한 번의 forward가 \(c = 0.1\)이고 칸마다 앞이 맞았을 때 받아들여질 확률이 0.85, 0.75, 0.65, 0.55, 0.45라고 가정해 보겠습니다(설명용 값).
+
+앞 칸 확률을 차례로 곱하면 앞에서부터 모두 맞을 확률이 됩니다(0.85 × 0.75 = 0.6375, 0.6375 × 0.65 ≈ 0.4144, …).
 
 ```text
 앞에서부터 모두 맞을 확률   0.85  0.6375  0.4144  0.2279  0.1026
@@ -83,7 +85,7 @@ drafter가 target의 hidden state를 쓴다 해도, 그것이 drafter 안에 어
 
 앞의 두 방식은 cache 크기가 같고 들어가는 정보가 다릅니다. SGLang 팀 글에 따르면 EAGLE-3는 target의 feature를 draft의 입력에만 쓰고 DFlash는 모든 draft 층의 KV cache에 주입합니다. 같은 글의 ablation(Qwen3-4B, GSM8K)에서 KV injection만 적용한 drafter의 수용 길이는 4.8이고 5층 EAGLE-3는 4.2였다고 합니다.
 
-세 번째 방식은 drafter 전용 cache가 없는 대신 draft할 때마다 target의 cache를 읽습니다. 모든 층의 모든 위치를 읽는다면 비용이 context에 비례합니다. 앞의 target 기준 2TB/s 대역폭으로 보면 이렇습니다.
+세 번째 방식은 drafter 전용 cache가 없는 대신 draft할 때마다 target의 cache를 읽습니다. 모든 층의 모든 위치를 읽는다면 비용이 context에 비례합니다. 앞의 target 기준 2TB/s 대역폭으로 보면 이렇습니다. 읽기 시간은 draft 한 번의 값이고, 오른쪽 열은 순차 drafter가 5번 제안할 때의 합입니다.
 
 ```text
 context     읽을 양(128KiB × token)   읽기 시간   순차 drafter 5번

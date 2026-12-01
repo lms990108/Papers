@@ -28,7 +28,7 @@ GPU에서 시간이 가는 곳은 계산보다 데이터를 옮기는 일일 때
 
 ### torch.compile: 연산을 묶어 메모리 왕복을 줄입니다
 
-PyTorch의 기본 실행은 연산마다 kernel을 따로 돌립니다. torch.compile은 파이썬 코드를 따라가며 PyTorch 연산을 잡아 내고 Inductor 컴파일러가 이어진 연산을 kernel 하나로 묶습니다. GPU용으로는 Triton 코드를 만듭니다.
+PyTorch의 기본 실행은 연산마다 kernel을 따로 돌립니다. torch.compile은 파이썬 코드를 따라가며 PyTorch 연산을 잡아 내고 Inductor 컴파일러가 이어진 연산을 kernel 하나로 묶습니다. GPU용으로는 Triton(GPU kernel을 파이썬으로 쓰는 언어) 코드를 만듭니다. 지원하지 않는 파이썬 코드를 만나면 묶기가 거기서 끊깁니다(graph break).
 
 ```python
 def f(x, w, b):
@@ -52,7 +52,7 @@ x, w, b가 각각 100만 개 원소의 float32(4바이트)라면 텐서 하나�
 
 [어텐션](../nlp/attention.md)에서 본 가림은 점수 표에서 뒤 token의 점수를 아주 작은 값으로 바꾸는 일이었습니다. FlashAttention 같은 빠른 구현은 이 표를 통째로 메모리에 만들지 않고 타일로 나눠 처리합니다. 대신 지원하는 가림과 편향이 정해져 있어서 sliding window와 문서 경계 가림을 섞은 새 변형은 kernel을 새로 써야 했습니다.
 
-FlexAttention은 규칙을 파이썬 함수로 쓰면 torch.compile이 그 규칙이 들어간 어텐션 kernel을 만들고 backward도 자동으로 만듭니다. 함수는 두 종류입니다. `score_mod`는 점수를 고치는 함수이고 `mask_mod`는 (query 위치, key 위치)마다 "이 칸을 계산할까"를 True나 False로 답하는 함수입니다.
+FlexAttention은 규칙을 파이썬 함수로 쓰면 torch.compile이 그 규칙이 들어간 어텐션 kernel을 만들고 backward(기울기 계산)도 자동으로 만듭니다. 함수는 두 종류입니다. `score_mod`는 점수를 고치는 함수이고 `mask_mod`는 (query 위치, key 위치)마다 "이 칸을 계산할까"를 True나 False로 답하는 함수입니다.
 
 ```python
 from torch.nn.attention.flex_attention import flex_attention, create_block_mask
@@ -64,6 +64,8 @@ def sliding_causal(b, h, q_idx, kv_idx):
 block_mask = create_block_mask(sliding_causal, B=None, H=None, Q_LEN=1024, KV_LEN=1024)
 out = flex_attention(query, key, value, block_mask=block_mask)
 ```
+
+`sliding_causal`은 두 조건이 모두 참인 칸만 계산하라는 뜻입니다. `q_idx >= kv_idx`는 뒤 token을 가리고, `q_idx - kv_idx <= WINDOW`는 가까운 2칸 밖을 가립니다. `b`와 `h`는 batch와 head 번호인데 이 규칙에서는 쓰지 않습니다. `create_block_mask`는 이 함수를 훑어 어느 block이 통째로 비는지 적어 둔 BlockMask를 만듭니다.
 
 token 6개로 줄여 보면 계산할 칸(O)은 36칸 중 15칸입니다.
 
@@ -79,7 +81,7 @@ q5       .   .   .   O   O   O
 
 2칸씩 묶어 3x3 block으로 보면 칸이 하나라도 O인 block은 (0,0), (1,0), (1,1), (2,1), (2,2)의 5개입니다. 나머지 4개는 통째로 건너뜁니다. 실제 기본 block은 128x128이라 건너뛰는 몫이 훨씬 큽니다. 같은 가림을 `score_mod`로 쓰면 결과는 같지만 건너뛸 block을 미리 알 수 없어서 가림만큼은 `mask_mod`로 쓰라고 공식 블로그가 권합니다.
 
-2026년 3월 말의 PyTorch 2.11은 Hopper와 Blackwell GPU에서 FlexAttention이 FlashAttention-4 kernel을 쓰는 backend를 넣었습니다. 릴리스 노트가 불안정한 API로 분류한 기능입니다.
+2026년 3월 말의 PyTorch 2.11은 NVIDIA의 최근 GPU 세대인 Hopper와 Blackwell에서 FlexAttention이 FlashAttention-4 kernel을 쓰는 backend를 넣었습니다. 릴리스 노트가 불안정한 API로 분류한 기능입니다.
 
 ### Helion: kernel을 PyTorch 문법으로 씁니다
 
@@ -87,7 +89,7 @@ Triton 같은 kernel 언어도 인덱스 계산, 가림 처리, 실행 격자 �
 
 ### float8: 가중치와 통신 바이트를 반으로 줄입니다
 
-float8은 수 하나를 1바이트로 저장하는 형식입니다. bf16(2바이트) 대비 절반이라, 8B 파라미터 모델의 가중치는 16GB에서 8GB가 됩니다. 값을 표현할 범위가 좁아서 텐서마다 눈금(scale)을 하나 두는 방식 등으로 보정합니다. [효율적 추론](./efficient-inference.md)의 int8 눈금과 같은 발상입니다.
+float8은 수 하나를 1바이트로 저장하는 형식입니다. bfloat16(bf16, 2바이트) 대비 절반이라, 8B 파라미터 모델의 가중치는 16GB에서 8GB가 됩니다. 값을 표현할 범위가 좁아서 텐서마다 눈금(scale)을 하나 두는 방식 등으로 보정합니다. [효율적 추론](./efficient-inference.md)의 int8 눈금과 같은 발상입니다.
 
 추론에서 저장 정밀도를 낮추는 이야기는 [효율적 추론](./efficient-inference.md)에 있고 여기서 볼 것은 학습에서 행렬 곱 자체를 float8로 하는 쪽입니다. 2025년 5월 PyTorch 블로그는 torchao의 float8 linear layer와 FSDP2의 float8 weight all-gather(GPU들이 가중치 조각을 모으는 통신)를 함께 써서 bf16과 손실 곡선이 맞는 학습을 했다고 보고했습니다. 그 글에서도 어텐션은 bf16으로 계산했습니다. 모든 연산이 float8이 되는 것은 아닙니다.
 
@@ -101,7 +103,7 @@ PyTorch 2.13(2026년 7월)의 `nn.LinearCrossEntropyLoss`는 이 두 단계를 �
 
 학습 인프라를 맡지 않는다면 이름만 알아 두면 됩니다. GPU 여러 장에 모델을 나누는 원리는 [병렬화](./parallel.md)에 있고 여기서는 새로 나온 쪽만 봅니다.
 
-FSDP2는 파라미터마다 첫 번째 차원을 따라 GPU들에 나눠 갖는 방식입니다. 나뉜 조각은 DTensor라는 "어떻게 나뉘었는지를 아는 텐서"입니다. 140GB 가중치를 4장에 나누면 평소에는 장당 35GB이고 층을 계산하기 직전에 all-gather로 그 층만 모았다가 쓰고 버립니다. 2.13에는 reduce-scatter(합한 기울기를 조각으로 나눠 돌려주는 통신)를 별도 통신 그룹으로 돌려 all-gather와 겹치게 하는 선택 기능이 들어왔습니다. 2.11에는 collective 통신을 지나서도 역전파가 되는 기능이 들어왔습니다.
+FSDP2는 파라미터마다 첫 번째 차원을 따라 GPU들에 나눠 갖는 방식입니다. 나뉜 조각은 DTensor라는 "어떻게 나뉘었는지를 아는 텐서"입니다. 140GB 가중치를 4장에 나누면 평소에는 장당 35GB이고 층을 계산하기 직전에 all-gather로 그 층만 모았다가 쓰고 버립니다. 2.13에는 reduce-scatter(합한 기울기를 조각으로 나눠 돌려주는 통신)를 별도 통신 그룹으로 돌려 all-gather와 겹치게 하는 선택 기능이 들어왔습니다. 2.11에는 collective 통신(all-reduce처럼 GPU 여러 장이 함께 하는 통신)을 지나서도 역전파가 되는 기능이 들어왔습니다.
 
 Monarch는 다른 문제를 풉니다. 기존 방식은 같은 스크립트를 기계마다 하나씩 띄우고 각자 자기 시야로 판단하게 합니다. RL 후처리 학습처럼 생성, 보상 계산, 학습이 얽힌 작업은 이 방식으로 짜기 어렵습니다. Monarch는 스크립트 하나가 전체 GPU를 mesh(GPU와 프로세스를 배열처럼 묶은 것)로 다루게 합니다. 2025년 10월에 공개되었고 같은 블로그가 이 위에 RL 후처리 라이브러리 torchforge를 얹었다고 소개합니다.
 

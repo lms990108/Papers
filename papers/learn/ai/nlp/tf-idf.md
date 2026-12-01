@@ -35,7 +35,7 @@ d1: 날씨 좋다      d2: 날씨 나쁘다      d3: 날씨 날씨 좋다
 \mathrm{tfidf} = \mathrm{tf} \times \ln \frac{N}{\mathrm{df}}
 \]
 
-뒤에 곱하는 \(\ln(N/\mathrm{df})\)가 idf입니다. 단어가 많은 문서에 나올수록 작아지고, 모든 문서에 나오면 0입니다. d1과 d2의 값을 구해 봅니다.
+뒤에 곱하는 \(\ln(N/\mathrm{df})\)가 idf입니다. 단어가 많은 문서에 나올수록 작아지고, 모든 문서에 나오면 0입니다. d1과 d2의 값을 구해 봅니다(표의 -는 그 문서에 없는 단어입니다).
 
 ```text
 단어      df   ln(N/df)   d1의 tf-idf       d2의 tf-idf

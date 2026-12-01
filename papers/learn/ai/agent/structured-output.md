@@ -17,9 +17,9 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 ## 왜 필요한가
 
-주문 접수 에이전트가 `book(passengers: int)`라는 함수를 갖고 있다고 합시다. 모델에게 "인원수를 JSON으로 알려 줘"라고 부탁하면 대부분은 `{"passengers": 2}`가 나옵니다. 가끔은 `{"passengers": "two"}`가 나오고 앞에 "다음은 요청하신 JSON입니다:"가 붙기도 하고 마크다운 코드 블록으로 감싸서 나오기도 합니다. 필드 하나가 빠지거나 응답이 `max_tokens`에서 잘려 괄호가 닫히지 않을 수도 있습니다. Anthropic 문서도 strict 모드 없이는 `"2"` 같은 맞지 않는 타입이 오거나 필수 필드가 빠질 수 있다고 적습니다.
+주문 접수 에이전트가 `book(passengers: int)`라는 함수를 갖고 있다고 합시다. 모델에게 "인원수를 JSON으로 알려 줘"라고 부탁하면 대부분은 `{"passengers": 2}`가 나옵니다. 가끔은 `{"passengers": "two"}`가 나오고 앞에 "다음은 요청하신 JSON입니다:"가 붙기도 하고 마크다운 코드 블록으로 감싸서 나오기도 합니다. 필드 하나가 빠지거나 응답이 `max_tokens`에서 잘려 괄호가 닫히지 않을 수도 있습니다. Anthropic 문서도 strict 모드(schema를 강제하는 옵션, 아래 "세 단계")를 쓰지 않으면 `"2"` 같은 맞지 않는 타입이 오거나 필수 필드가 빠질 수 있다고 적습니다.
 
-이 문제는 모델이 글을 쓰는 방식에서 나옵니다. [다음 token 예측](../nlp/next-token.md)은 token을 하나씩 고르고 한 번 고른 token은 되돌리지 못합니다. 형식을 지키라는 prompt는 비율을 형식 쪽으로 기울일 뿐입니다. 어긋난 token의 비율이 0이 되지는 않아서 충분히 많이 호출하면 언젠가는 뽑힙니다. 그때가 파싱 예외가 되고 에이전트의 한 단계가 실패합니다. 그래서 "부탁"에서 "강제"로 가는 방법이 나왔습니다.
+이 문제는 모델이 글을 쓰는 방식에서 나옵니다. [다음 token 예측](../nlp/next-token.md)은 token을 하나씩 고르고 한 번 고른 token은 되돌리지 못합니다. 형식을 지키라는 prompt는 token이 뽑힐 확률을 형식 쪽으로 기울일 뿐입니다. 어긋난 token의 확률이 0이 되지는 않아서 충분히 많이 호출하면 언젠가는 뽑힙니다. 그때가 파싱 예외가 되고 에이전트의 한 단계가 실패합니다. 그래서 "부탁"에서 "강제"로 가는 방법이 나왔습니다.
 
 ## 세 단계
 
@@ -43,7 +43,7 @@ token   logit   e^logit   비율 (합 31.19)
 N        0.0     1.000    0.032    ← 'N/A' 같은 글자. 불가
 ```
 
-[소프트맥스](../machine-learning/softmax.md)는 \(e^{\text{logit}}\)을 합으로 나눠 비율을 만듭니다. 합은 \(20.086 + 7.389 + 2.718 + 1 = 31.19\)이고 가장 높은 비율은 따옴표의 0.644입니다. 아무 제약이 없으면 이 token이 가장 많이 뽑혀서 `{"age": "서른"}`처럼 정수 자리에 문자열이 들어갑니다. 이 JSON은 파싱은 되지만 schema에는 어긋납니다. JSON mode가 막지 못하는 상황이 바로 이것입니다.
+[소프트맥스](../machine-learning/softmax.md)는 \(e^{\text{logit}}\)을 합으로 나눠 각 token이 뽑힐 확률(표의 "비율")을 만듭니다. 합은 \(20.086 + 7.389 + 2.718 + 1 = 31.19\)이고 가장 높은 비율은 따옴표의 0.644입니다. 아무 제약이 없으면 이 token이 가장 많이 뽑혀서 `{"age": "서른"}`처럼 정수 자리에 문자열이 들어갑니다. 이 JSON은 파싱은 되지만 schema에는 어긋납니다. JSON mode가 막지 못하는 상황이 바로 이것입니다.
 
 constrained decoding은 소프트맥스 전에 끼어듭니다. schema가 "지금 자리에는 숫자 token만"이라고 하므로, 허용되지 않는 token의 logit을 \(-\infty\)로 바꿉니다. \(e^{-\infty} = 0\)이어서 그 token의 비율은 정확히 0이 됩니다. 남은 둘로 다시 계산합니다.
 
@@ -51,17 +51,17 @@ constrained decoding은 소프트맥스 전에 끼어듭니다. schema가 "지�
 p(3) = \frac{7.389}{7.389 + 2.718} \approx 0.731, \qquad p(2) = \frac{2.718}{10.107} \approx 0.269
 \]
 
-이제 `"`와 `N`은 뽑힐 수 없습니다. 3과 2의 비율은 7.389 : 2.718로 그대로이고(약 2.72배), 전체가 1이 되도록 다시 맞췄을 뿐입니다. 이 과정이 매 step 되풀이됩니다. 숫자를 쓰는 동안에는 숫자 token만, 값이 끝나면 `,`나 `}`만, 객체를 닫은 뒤에는 끝 token만 남습니다. 그래서 끝까지 쓰인 결과는 schema의 문법 안에 있습니다.
+이제 `"`와 `N`은 뽑힐 수 없습니다. 3과 2의 비율은 7.389 : 2.718로 그대로이고(약 2.72배), 전체가 1이 되도록 다시 맞췄을 뿐입니다. 이 과정이 매 step(token 하나를 고를 때마다) 되풀이됩니다. 숫자를 쓰는 동안에는 숫자 token만, 값이 끝나면 `,`나 `}`만, 객체를 닫은 뒤에는 끝 token만 남습니다. 그래서 끝까지 쓰인 결과는 schema의 문법 안에 있습니다.
 
 ```text
 schema
   → 문법(허용되는 token의 순서를 정한 규칙)으로 변환 (요청 전에 한 번)
   → 매 step: 지금까지 쓴 글에서 허용되는 token 집합을 구함
   → 그 밖의 token은 logit을 -∞로 가림
-  → 남은 token에서 sampling
+  → 남은 token에서 sampling (확률대로 하나를 뽑음)
 ```
 
-이 문법 변환과 token 가리기를 서버 쪽에서 해 주는 것이 제공사의 structured outputs입니다. Anthropic 문서는 schema를 grammar로 컴파일해 출력을 제약한다고 설명합니다. 모델을 직접 호스팅한다면 오픈소스 도구를 씁니다. XGrammar는 vLLM, SGLang, TensorRT-LLM, MLC-LLM의 기본 structured generation backend라고 README가 밝히고 JSON, regex, context-free grammar를 지원합니다. Outlines는 README가 "생성하는 동안" 구조를 보장한다고 소개하며 JSON schema, Pydantic, regex, 문법을 받습니다.
+이 문법 변환과 token 가리기를 서버 쪽에서 해 주는 것이 제공사의 structured outputs입니다. Anthropic 문서는 schema를 grammar로 컴파일해 출력을 제약한다고 설명합니다. 모델을 직접 호스팅한다면 오픈소스 도구를 씁니다. XGrammar는 vLLM, SGLang, TensorRT-LLM, MLC-LLM(모델 서빙 엔진, [모델 서빙](../inference/serving.md))의 기본 structured generation backend라고 README가 밝히고 JSON, regex, context-free grammar를 지원합니다. Outlines는 README가 "생성하는 동안" 구조를 보장한다고 소개하며 JSON schema, Pydantic, regex, 문법을 받습니다.
 
 ## 세 겹 구성
 
@@ -92,6 +92,8 @@ def ask_with_retry(call_llm, prompt, tries=3):
 
 `call_llm`은 prompt를 받아 응답 문자열을 돌려주는 함수입니다. `{"priority": "high"}`가 오면 정수가 아니라는 오류를 붙여 다시 부르고 괄호가 닫히지 않은 JSON도 같은 길로 잡힙니다. 서버가 형식을 강제하더라도 이 겹은 지우지 않습니다. 아래 "정리"에서 그 까닭을 봅니다.
 
+잘림과 거절은 응답의 `stop_reason`(Anthropic 응답이 멈춘 이유)으로 알 수 있습니다. 정상 종료는 `end_turn`, 한도에 닿아 잘리면 `max_tokens`, 모델이 응답을 거절하면 `refusal`입니다.
+
 ## schema 제약
 
 강제하려면 schema가 서버가 문법으로 바꿀 수 있는 범위여야 합니다. 아래는 2026년 11월 기준으로 각 제공사 문서에서 확인한 내용이며 바뀔 수 있으니 쓰기 전에 문서를 보세요.
@@ -102,7 +104,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
 | OpenAI | 모든 필드를 `required`로 두고 `additionalProperties: false`를 써야 함. 속성 최대 5,000개, 중첩 최대 10단계. `allOf`, `not`, `if`/`then`/`else` 같은 합성 키워드 미지원. 최상위는 object여야 하고 `anyOf`를 쓰지 못함. |
 | Google | 지원 타입과 키워드를 문서가 열거함. `minLength`, `maxLength`, `uniqueItems` 등은 constrained decoding에서 적용되지 않고 오류 없이 제거됨(`minItems`, `maxItems`는 적용). 총 상태 수, 분기, 중첩 깊이 한도를 넘으면 `400 INVALID_ARGUMENT`. |
 
-지연도 같은 곳에서 옵니다. Anthropic은 처음 쓰는 schema는 grammar를 컴파일하는 동안 지연이 더 생기고 컴파일된 grammar는 마지막 사용 후 24시간 캐시된다고 적습니다. schema 구조나(tool과 함께 쓸 때) tool 집합을 바꾸면 캐시가 무효화되고 `name`이나 `description`만 바꾸는 것은 무효화하지 않습니다. OpenAI도 어떤 schema든 첫 요청은 지연이 더 있다고 적습니다.
+지연도 같은 곳에서 옵니다. 문법은 "지금까지 쓴 글이 어느 상태인지"를 따라가며 허용 token을 정하므로, schema가 복잡할수록 이 상태가 많아져 컴파일이 오래 걸리고 위 표의 한도에 닿기 쉽습니다. Anthropic은 처음 쓰는 schema는 grammar를 컴파일하는 동안 지연이 더 생기고 컴파일된 grammar는 마지막 사용 후 24시간 캐시된다고 적습니다. schema 구조나(tool과 함께 쓸 때) tool 집합을 바꾸면 캐시가 무효화되고 `name`이나 `description`만 바꾸는 것은 무효화하지 않습니다. OpenAI도 어떤 schema든 첫 요청은 지연이 더 있다고 적습니다.
 
 ## 정리
 
@@ -117,7 +119,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
    - optional 파라미터 하나가 문법 상태 공간의 일부를 대략 두 배로 만들고, `anyOf`나 `["string", "null"]` 같은 union이 특히 비쌈(Anthropic 문서)
    - 순서: 정말 깨지면 곤란한 tool에만 strict, 가능한 필드는 `required`, 중첩 펴기, 그래도 안 되면 요청 분리. 키를 모르는 map은 `{key, value}` 배열로
 4. 추론은 구조 밖에서 시킴
-   - grammar는 모델의 직접 출력에만 적용되고 thinking 구간에는 적용되지 않음(Anthropic 문서). schema 안에 "step-by-step 추론" 필드를 두면 `reasoning_extraction` 거절로 이어질 수 있으니 이유는 짧은 설명 필드로 요청
+   - grammar는 모델의 직접 출력에만 적용되고 thinking 구간(답하기 전의 추론)에는 적용되지 않음(Anthropic 문서). schema 안에 "step-by-step 추론" 필드를 두면 `reasoning_extraction` 거절로 이어질 수 있으니 이유는 짧은 설명 필드로 요청
    - OpenAI와 Google의 추론 모델 지원은 확인하지 못했으니 모델별 문서 확인. citations를 켜면 `output_config.format`과 함께 쓸 수 없어 400 오류
 
 ## 퀴즈
