@@ -75,7 +75,7 @@ GraphRAG는 이 준비를 색인 때 합니다. 관계는 앞 글의 지식 그�
 - 커뮤니티 탐지는 Leiden 알고리즘(Traag 외, 2019)을 계층적으로 씁니다. 요약은 아래 수준부터 위로 만듭니다.
 - 글로벌 검색은 요약을 묶음으로 나눠 부분 답과 0~100 도움 점수를 만들고, 점수 0을 버린 뒤 모아 최종 답을 만듭니다. 논문은 이 모든 단계에 8k token context window를 썼습니다.
 - 로컬 검색은 Microsoft 구현 문서에 있습니다. 로컬에 커뮤니티 정보를 더한 DRIFT 검색도 있습니다.
-- LightRAG(Guo 외, 2024)는 그래프와 벡터 표현을 결합하고 증분 갱신을 제안합니다. HippoRAG(Gutiérrez 외, NeurIPS 2024)는 LLM, 지식 그래프, Personalized PageRank를 엮어 다중 홉 질의응답에서 기존 최고 방법보다 최대 20% 앞섰다고 보고합니다.
+- LightRAG(Guo 외, 2024)는 그래프와 벡터 표현을 결합하고 증분 갱신을 제안합니다([논문 리뷰](../../../../paper/lightrag.md)). HippoRAG(Gutiérrez 외, NeurIPS 2024)는 LLM, 지식 그래프, Personalized PageRank를 엮어 다중 홉 질의응답에서 기존 최고 방법보다 최대 20% 앞섰다고 보고합니다.
 - Han 외(2025)는 단일 홉과 세부 사실은 RAG가, 다중 홉과 추론은 GraphRAG가 유리했고 둘을 고르거나 합치는 전략이 성능을 높였다고 보고합니다.
 
 개체와 관계를 세 쌍으로 적는 방법은 [지식 그래프](./knowledge-graph.md), 앞 단계는 [검색](../retrieval.md), [RAG](../index.md)입니다. 개체를 뽑는다는 점은 [개체명 인식](../../nlp/ner.md)과 닮았지만, NER은 token마다 표지를 맞히는 분류이고 GraphRAG는 prompt로 LLM이 글로 뽑습니다.
