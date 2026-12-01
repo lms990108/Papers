@@ -12,7 +12,7 @@ import TokenMask from '@site/src/components/viz/agent/TokenMask';
 
 에이전트를 만들 때는 이런 곳에서 만납니다.
 
-- **tool call 인자**: 모델이 만든 JSON 인자를 그대로 함수에 넘깁니다. 인자 하나가 깨지면 함수가 예외를 냅니다. → [에이전트와 도구](./agents-and-tools.md)
+- **tool call 인자**: 모델이 만든 JSON 인자를 그대로 함수에 넘깁니다. 인자 하나가 깨지면 함수가 예외를 냅니다. → [도구 호출](./tool-calling.md)
 - **추출과 분류**: 문서에서 필드를 뽑거나 티켓의 카테고리를 정할 때 결과를 코드가 바로 읽어야 합니다.
 - **다른 시스템에 넘기는 결과**: DB에 쓰거나 다른 API에 보내는 값은 형식이 틀리면 거절됩니다.
 
