@@ -4,6 +4,13 @@ import styles from './styles.module.css';
 
 const PAPERS = [
   {
+    to: '/paper/lightrag',
+    title: 'LightRAG: Simple and Fast Retrieval-Augmented Generation',
+    meta: 'Zirui Guo 외 · arXiv 2024',
+    note: '커뮤니티 요약 없이 개체·관계 키로 찾는 그래프 RAG',
+    pdf: 'https://arxiv.org/pdf/2410.05779',
+  },
+  {
     to: '/paper/dfly2',
     title: "DFly2: Turbocharging Long-Context Speculative Decoding by Sharing the Target's Sparsity",
     meta: 'Hong Liu 외 (Tencent) · arXiv 2026',
