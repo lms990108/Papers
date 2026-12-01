@@ -43,30 +43,12 @@ w = \mathrm{softmax}(2.0,\ 1.0) = \left(\frac{e^{2}}{e^{2} + e^{1}},\ \frac{e^{1
 
 <MoeRouteAnim />
 
-그림에서 볼 곳은 두 가지입니다. 하나는 token A와 token B가 서로 다른 expert를 고른다는 점입니다. token B는 3번(2.0)과 4번(1.5)이 뽑히고, \(\mathrm{softmax}(2.0,\ 1.5) \approx (0.622,\ 0.378)\)입니다. 3번의 출력이 \([1,\ 1]\), 4번이 \([2,\ 0]\)이라고 하면(이것도 설명용 값) 가중합은 \(0.622 \times [1,\ 1] + 0.378 \times [2,\ 0] = [1.378,\ 0.622]\)입니다. 고르는 일은 token마다, 층마다 따로 일어납니다. 다른 하나는 탈락한 expert가 사라지는 것이 아니라는 점입니다. 이 token의 계산에서 빠질 뿐이고, 다음 token이 고를 수 있으니 파라미터는 메모리에 그대로 올라가 있어야 합니다. 아래 "기억할 것 네 가지"의 첫 항목이 이 이야기입니다.
+그림에서 볼 곳은 두 가지입니다. 하나는 token A와 token B가 서로 다른 expert를 고른다는 점입니다. token B는 3번(2.0)과 4번(1.5)이 뽑히고, \(\mathrm{softmax}(2.0,\ 1.5) \approx (0.622,\ 0.378)\)입니다. 3번의 출력이 \([1,\ 1]\), 4번이 \([2,\ 0]\)이라고 하면(이것도 설명용 값) 가중합은 \(0.622 \times [1,\ 1] + 0.378 \times [2,\ 0] = [1.378,\ 0.622]\)입니다. 고르는 일은 token마다, 층마다 따로 일어납니다. 다른 하나는 탈락한 expert가 사라지는 것이 아니라는 점입니다. 이 token의 계산에서 빠질 뿐이고, 다음 token이 고를 수 있으니 파라미터는 메모리에 그대로 올라가 있어야 합니다. 아래 "정리"의 첫 항목이 이 이야기입니다.
 
 실제 모델의 수치입니다.
 
 - Mixtral 8x7B: 총 46.7B, active 12.9B입니다. \(12.9 / 46.7 \approx 28\%\)로 25%보다 큰 것은 attention과 embedding이 항상 켜져 있기 때문입니다. 이름의 8x7B는 56B가 아닙니다. expert끼리 attention과 embedding을 공유하기 때문입니다.
 - DeepSeek-V3: 총 671B, active 37B로 약 5.5%입니다.
-
-## 기억할 것 네 가지
-
-### 메모리는 total, 연산은 active입니다
-
-Mixtral을 fp16(2바이트)으로 올리면 \(46.7\text{B} \times 2 = 93.4\text{GB}\)이고, 80GB GPU 한 장에는 들어가지 않습니다. active 12.9B로 계산한 25.8GB가 아닙니다. 가중치를 8비트 정수로 줄이는 양자화([효율적 추론](./efficient-inference.md))를 해도 약 47GB입니다. DeepSeek-V3는 fp16이면 1,342GB입니다. 쓰지 않는 expert도 언제 선택될지 모르니 전부 올려 둡니다.
-
-### batch가 커지면 decode의 읽기가 늘어납니다
-
-[decode](../nlp/prefill-decode.md)는 가중치 읽기가 시간을 정하는데, batch 1이면 token 하나가 층마다 expert 2개만 읽습니다. batch는 한 step에 함께 처리하는 요청 수이고 요청마다 token 하나씩 만들므로 token이 \(B\)개입니다. router가 고르게 고른다고 하면 token 하나가 특정 expert를 안 고를 확률은 \(6/8 = 0.75\)이고, \(B\)개가 모두 안 고를 확률, 곧 그 expert가 한 번도 안 뽑힐 확률은 \(0.75^B\)입니다. \(B = 8\)이면 0.10, \(B = 16\)이면 0.01이라 expert 8개 중 평균 7.9개가 켜집니다. Mixtral의 한 step당 가중치 읽기는 batch 1에서 약 25.8GB, batch 16에서 약 92GB입니다. dense는 batch를 늘려도 읽는 양이 그대로라 token당 읽기가 줄지만, MoE는 읽는 양이 같이 늘어납니다. 그래서 [continuous batching](../deep-learning/serving.md)으로 동시 요청을 늘려도 token당 읽기가 dense처럼 줄지 않습니다. 실제 router는 균등하지 않아서 이 값은 상한에 가깝습니다.
-
-### expert를 GPU에 나누면 all-to-all 통신이 생깁니다
-
-expert를 GPU 여러 장에 나눠 놓는 것이 expert parallelism입니다. token은 자기 expert가 있는 장으로 가서 계산한 뒤 돌아옵니다. 그래서 층마다 모든 장이 서로 token을 보내는 all-to-all이 두 번(갈 때와 돌아올 때) 생깁니다. 이 통신이 노드 사이 네트워크를 타면 느려집니다. 분산 방식 전반은 [병렬화](../deep-learning/parallel.md)에 있습니다.
-
-### 학습에서는 expert 쏠림을 막아야 합니다
-
-router가 몇 expert만 계속 고르면 나머지는 학습을 못 받아 더 안 뽑힙니다. expert가 8개일 때 token 1,000개에 top-2이면 배정이 2,000건이라 expert당 250건이 고른 몫인데, 한 expert가 500건을 받으면 나머지 장이 그 expert의 GPU를 기다리므로 그 장이 step 시간을 정합니다. 막는 방법은 두 가지입니다. 쏠릴수록 커지는 보조 손실(load-balancing loss)을 오차에 더하는 방식이 있고, DeepSeek-V3는 expert마다 bias를 두는 방식을 씁니다. 몰린 expert의 bias는 낮추고 한가한 expert는 높여서 고르는 순위만 바꿉니다. 보조 손실이 품질을 깎을 수 있어서 이를 피하려는 방식입니다.
 
 ## 이름 읽기와 판단
 
@@ -82,6 +64,22 @@ router가 몇 expert만 계속 고르면 나머지는 학습을 못 받아 더 �
 흐름은 이렇습니다. Mixtral, DeepSeek-V3, Qwen3-235B-A22B처럼 큰 오픈 가중치 모델에 MoE가 많이 쓰입니다. 작은 active로 큰 모델의 품질을 얻으려는 방향입니다. 작은 모델에는 dense도 여전히 나옵니다.
 
 API로 쓰면 token 단가와 지연만 보이니 MoE인지 신경 쓸 일이 거의 없습니다. 직접 호스팅하면 메모리와 통신이 병목입니다. active 12.9B인 MoE와 13B dense를 연산량만 보고 같다고 하면 안 됩니다. 메모리는 약 3.6배이고 통신이 더 들며, 같은 장비에서 batch를 늘려도 읽기가 따라 늘어납니다.
+
+## 정리
+
+1. 메모리는 total, 연산은 active
+   - Mixtral을 fp16으로 올리면 \(46.7\text{B} \times 2 = 93.4\text{GB}\)로 80GB GPU 한 장에 안 들어감. active 12.9B로 계산한 25.8GB가 아님. 8비트 양자화([효율적 추론](./efficient-inference.md))를 해도 약 47GB
+   - DeepSeek-V3는 fp16이면 1,342GB. 쓰지 않는 expert도 언제 선택될지 모르니 전부 올려 둠
+2. batch가 커지면 decode의 읽기가 늚
+   - [decode](../nlp/prefill-decode.md)는 가중치 읽기가 시간을 정함. batch 1이면 token 하나가 층마다 expert 2개만 읽지만, router가 고르게 고른다고 하면 \(B = 16\)에서 expert 8개 중 평균 7.9개가 켜짐
+   - Mixtral의 한 step당 가중치 읽기는 batch 1에서 약 25.8GB, batch 16에서 약 92GB. dense는 batch를 늘려도 읽는 양이 그대로지만 MoE는 같이 늘어, [continuous batching](../deep-learning/serving.md)으로도 token당 읽기가 dense처럼 줄지 않음
+   - 실제 router는 균등하지 않아 이 값은 상한에 가까움
+3. expert를 GPU에 나누면 all-to-all 통신이 생김
+   - expert parallelism: token이 자기 expert가 있는 장으로 갔다가 돌아오므로 층마다 all-to-all이 두 번 생김
+   - 노드 사이 네트워크를 타면 느려짐. 분산 방식 전반은 [병렬화](../deep-learning/parallel.md)
+4. 학습에서는 expert 쏠림을 막아야 함
+   - router가 몇 expert만 고르면 나머지는 학습을 못 받아 더 안 뽑힘. 예: expert 8개, token 1,000개, top-2이면 expert당 250건이 고른 몫인데 한 expert가 500건을 받으면 그 GPU가 step 시간을 정함
+   - 보조 손실(load-balancing loss)을 오차에 더하는 방식이 있고, DeepSeek-V3는 expert마다 bias를 두어 몰린 expert는 낮추고 한가한 expert는 높여 고르는 순위만 바꿈. 보조 손실이 품질을 깎을 수 있어 이를 피하려는 방식
 
 ## 퀴즈
 
