@@ -27,23 +27,17 @@ function useSections() {
   return {areas, papers: [...papers].reverse()};
 }
 
-function Mark({children}) {
-  return <span className={styles.mark}>{children}</span>;
-}
-
 export default function Home() {
   const {areas, papers} = useSections();
 
   return (
     <div className={styles.home}>
       <header className={styles.hero}>
-        <h1 className={styles.heroTitle}>
-          <span className={styles.heroMark}>Dustin's Papers</span>
-        </h1>
+        <h1 className={styles.heroTitle}>Dustin's Papers</h1>
         <nav className={styles.entries} aria-label="섹션">
-          <Link to="/learn" className={styles.entry}><Mark>Study</Mark></Link>
-          <Link to="/paper" className={styles.entry}><Mark>Papers</Mark></Link>
-          <Link to="/work" className={styles.entry}><Mark>Career</Mark></Link>
+          <Link to="/learn" className={styles.entry}>Study</Link>
+          <Link to="/paper" className={styles.entry}>Papers</Link>
+          <Link to="/work" className={styles.entry}>Career</Link>
         </nav>
       </header>
 
@@ -55,9 +49,7 @@ export default function Home() {
         <div className={styles.areas}>
           {areas.map((area) => (
             <div key={area.href} className={styles.area}>
-              <Link to={area.href} className={styles.areaTitle}>
-                <Mark>{area.label}</Mark>
-              </Link>
+              <Link to={area.href} className={styles.areaTitle}>{area.label}</Link>
               <ul className={styles.topics}>
                 {area.items.map((item) => (
                   <li key={item.href}>
@@ -78,7 +70,7 @@ export default function Home() {
         <ul className={styles.papers}>
           {papers.slice(0, RECENT_PAPERS).map((p) => (
             <li key={p.href}>
-              <Link to={p.href} className={styles.paper}><Mark>{p.label}</Mark></Link>
+              <Link to={p.href} className={styles.paper}>{p.label}</Link>
             </li>
           ))}
         </ul>
