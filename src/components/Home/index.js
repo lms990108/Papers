@@ -77,7 +77,6 @@ const AREAS = [
   {to: '/learn/ai/rag/', title: 'RAG', note: '검색, 그래프 RAG, 벡터 DB 운영'},
   {to: '/learn/ai/agent/', title: '에이전트', note: '도구 호출, 워크플로, 보안'},
   {to: '/learn/ai/evaluation/', title: '평가', note: '검색 지표, RAGAS, LLM 심판'},
-  {to: '/learn/ai/trends/', title: '최신 동향', note: '시기별 타임라인'},
 ];
 
 function Entry({to, title, children}) {

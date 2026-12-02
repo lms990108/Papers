@@ -3,7 +3,7 @@ title: 에이전트 (agent)
 sidebar_position: 0
 ---
 
-에이전트는 [LLM](../nlp/llm.md)이 도구를 호출하고 그 결과를 읽으며 다음 행동을 정하는 반복입니다. 이 섹션은 그 반복을 만들고 운영할 때 마주치는 문제를 모았습니다. 모델 자체(추론 모델, 비용)는 [추론·서빙](../inference/index.md)과 [추론 모델](../trends/reasoning-models.md)에, 만든 에이전트를 재는 방법은 [평가](../evaluation/index.md)에 있습니다.
+에이전트는 [LLM](../nlp/llm.md)이 도구를 호출하고 그 결과를 읽으며 다음 행동을 정하는 반복입니다. 이 섹션은 그 반복을 만들고 운영할 때 마주치는 문제를 모았습니다. 모델 자체(추론 모델, 비용)는 [추론·서빙](../inference/index.md)과 [추론 모델](../inference/reasoning-models.md)에, 만든 에이전트를 재는 방법은 [평가](../evaluation/index.md)에 있습니다.
 
 ## 어떤 문제를 만났나
 
