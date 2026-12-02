@@ -6,56 +6,64 @@ const PAPERS = [
   {
     to: '/paper/lightrag',
     title: 'LightRAG: Simple and Fast Retrieval-Augmented Generation',
-    meta: 'Zirui Guo 외 · arXiv 2024',
+    authors: 'Zirui Guo 외',
+    venue: 'arXiv 2024',
     note: '커뮤니티 요약 없이 개체·관계 키로 찾는 그래프 RAG',
     pdf: 'https://arxiv.org/pdf/2410.05779',
   },
   {
     to: '/paper/dfly2',
     title: "DFly2: Turbocharging Long-Context Speculative Decoding by Sharing the Target's Sparsity",
-    meta: 'Hong Liu 외 (Tencent) · arXiv 2026',
+    authors: 'Hong Liu 외 (Tencent)',
+    venue: 'arXiv 2026',
     note: 'target의 희소 어텐션 선택을 빌려 쓰는 drafter',
     pdf: 'https://arxiv.org/pdf/2611.34776',
   },
   {
     to: '/paper/qwen3-vl',
     title: 'Qwen3-VL Technical Report',
-    meta: 'Qwen Team · arXiv 2025',
+    authors: 'Qwen Team',
+    venue: 'arXiv 2025',
     note: '비전-언어 모델 기술 보고서',
     pdf: 'https://arxiv.org/pdf/2511.21631',
   },
   {
     to: '/paper/llava',
     title: 'Visual Instruction Tuning (LLaVA)',
-    meta: 'Haotian Liu 외 · NeurIPS 2023',
+    authors: 'Haotian Liu 외',
+    venue: 'NeurIPS 2023',
     note: '이미지 지시 데이터로 VLM을 튜닝',
     pdf: 'https://arxiv.org/pdf/2304.08485',
   },
   {
     to: '/paper/matryoshka-representation-learning',
     title: 'Matryoshka Representation Learning',
-    meta: 'Aditya Kusupati 외 · NeurIPS 2022',
+    authors: 'Aditya Kusupati 외',
+    venue: 'NeurIPS 2022',
     note: '앞쪽 차원만 잘라 써도 되는 임베딩',
     pdf: 'https://arxiv.org/pdf/2205.13147',
   },
   {
     to: '/paper/clip',
     title: 'Learning Transferable Visual Models From Natural Language Supervision (CLIP)',
-    meta: 'Alec Radford 외 · arXiv 2021',
+    authors: 'Alec Radford 외',
+    venue: 'arXiv 2021',
     note: '이미지와 문장을 같은 공간에 맞추는 대조 학습',
     pdf: 'https://arxiv.org/pdf/2103.00020',
   },
   {
     to: '/paper/attention-is-all-you-need',
     title: 'Attention Is All You Need',
-    meta: 'Ashish Vaswani 외 · NeurIPS 2017',
+    authors: 'Ashish Vaswani 외',
+    venue: 'NeurIPS 2017',
     note: '어텐션만으로 만든 트랜스포머',
     pdf: 'https://arxiv.org/pdf/1706.03762',
   },
   {
     to: '/paper/lecun-1998',
     title: 'Gradient-Based Learning Applied to Document Recognition',
-    meta: 'Yann LeCun 외 · Proc. IEEE 1998',
+    authors: 'Yann LeCun 외',
+    venue: 'Proc. IEEE 1998',
     note: 'LeNet-5와 합성곱 신경망',
     pdf: 'http://yann.lecun.com/exdb/publis/pdf/lecun-98.pdf',
   },
@@ -72,13 +80,13 @@ const AREAS = [
   {to: '/learn/ai/trends/', title: '최신 동향', note: '시기별 타임라인'},
 ];
 
-function Card({to, label, title, children}) {
+function Entry({to, title, children}) {
   return (
-    <Link to={to} className={styles.card}>
-      <span className={styles.cardLabel}>{label}</span>
-      <span className={styles.cardTitle}>{title}</span>
-      <span className={styles.cardBody}>{children}</span>
-      <span className={styles.cardArrow} aria-hidden="true">→</span>
+    <Link to={to} className={styles.entry}>
+      <span className={styles.entryTitle}>
+        <span className={styles.mark}>{title}</span>
+      </span>
+      <span className={styles.entryBody}>{children}</span>
     </Link>
   );
 }
@@ -87,23 +95,25 @@ export default function Home() {
   return (
     <div className={styles.home}>
       <header className={styles.hero}>
-        <h1 className={styles.heroTitle}>Dustin's Papers</h1>
+        <h1 className={styles.heroTitle}>
+          <span className={styles.heroMark}>Dustin's Papers</span>
+        </h1>
         <p className={styles.heroLead}>
           백엔드 개발 경력, 논문 리뷰, 그리고 LLM과 에이전트를 만들 때 필요한 개념을 모았습니다.
         </p>
       </header>
 
-      <div className={styles.cards}>
-        <Card to="/work" label="01" title="경력기술서">
+      <nav className={styles.entries} aria-label="섹션">
+        <Entry to="/work" title="경력기술서">
           포티투마루, 위지온, 잇잇. 회사별 역할과 성과를 한 페이지로 정리했습니다.
-        </Card>
-        <Card to="/paper" label="02" title="논문 리뷰">
+        </Entry>
+        <Entry to="/paper" title="논문 리뷰">
           {PAPERS.length}편. 요약과 손으로 따라가는 계산, 퀴즈로 읽습니다.
-        </Card>
-        <Card to="/learn" label="03" title="학습공간">
+        </Entry>
+        <Entry to="/learn" title="학습공간">
           에이전트 개발자를 위한 개념 노트를 {AREAS.length}개 영역으로 나눴습니다.
-        </Card>
-      </div>
+        </Entry>
+      </nav>
 
       <section className={styles.section}>
         <div className={styles.sectionHead}>
@@ -114,12 +124,15 @@ export default function Home() {
           {PAPERS.map((p) => (
             <li key={p.to} className={styles.paper}>
               <div className={styles.paperMain}>
-                <Link to={p.to} className={styles.paperTitle}>{p.title}</Link>
+                <Link to={p.to} className={styles.paperTitle}>
+                  <span className={styles.mark}>{p.title}</span>
+                </Link>
                 <span className={styles.paperNote}>{p.note}</span>
               </div>
               <div className={styles.paperSide}>
-                <span className={styles.paperMeta}>{p.meta}</span>
-                <a href={p.pdf} className={styles.pdf} target="_blank" rel="noreferrer noopener">원문 PDF ↗</a>
+                <span className={styles.paperVenue}>{p.venue}</span>
+                <span className={styles.paperAuthors}>{p.authors}</span>
+                <a href={p.pdf} className={styles.pdf} target="_blank" rel="noreferrer noopener">원문 PDF</a>
               </div>
             </li>
           ))}
@@ -134,7 +147,9 @@ export default function Home() {
         <div className={styles.areas}>
           {AREAS.map((a) => (
             <Link key={a.to} to={a.to} className={styles.area}>
-              <span className={styles.areaTitle}>{a.title}</span>
+              <span className={styles.areaTitle}>
+                <span className={styles.mark}>{a.title}</span>
+              </span>
               <span className={styles.areaNote}>{a.note}</span>
             </Link>
           ))}

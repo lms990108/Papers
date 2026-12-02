@@ -5,6 +5,8 @@ sidebar_label: 홈
 title: Dustin's Papers
 hide_title: true
 hide_table_of_contents: true
+displayed_sidebar: null
+pagination_next: null
 mdx:
   format: mdx
 ---
