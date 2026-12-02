@@ -134,6 +134,14 @@ body {
   line-height: 1.25;
 }
 
+.markdown .read-time {
+  margin: -12px 0 24px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
 .markdown h2 {
   margin-top: 48px;
   padding-top: 24px;

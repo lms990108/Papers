@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import {usePluginData} from '@docusaurus/useGlobalData';
 import ReadingMark from '../components/ReadingMark';
 
 function pageText() {
@@ -58,6 +59,17 @@ function selectionInArticle() {
 }
 
 export default function Root({children}) {
+  const {enabled} = usePluginData('papers-ask');
+  return (
+    <>
+      {children}
+      <ReadingMark />
+      {enabled ? <Ask /> : null}
+    </>
+  );
+}
+
+function Ask() {
   const {siteConfig} = useDocusaurusContext();
   const logRef = useRef(null);
   const panelRef = useRef(null);
@@ -190,8 +202,6 @@ export default function Root({children}) {
 
   return (
     <>
-      {children}
-      <ReadingMark />
       {pick ? (
         <button
           type="button"

@@ -112,6 +112,10 @@ async function ask(req, res) {
 module.exports = function askPlugin() {
   return {
     name: 'papers-ask',
+    // 모델 주소가 없는 공개 빌드에서는 질문 창을 아예 그리지 않도록 알린다.
+    async contentLoaded({actions}) {
+      actions.setGlobalData({enabled: Boolean(ASK_URL && ASK_MODEL)});
+    },
     configureWebpack(_config, isServer) {
       if (isServer) return {};
       return {

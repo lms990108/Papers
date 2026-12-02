@@ -22,6 +22,7 @@ export default function SearchBar() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const rootRef = useRef(null);
+  const inputRef = useRef(null);
   const needle = query.trim().toLowerCase();
 
   const hits = useMemo(() => {
@@ -53,6 +54,28 @@ export default function SearchBar() {
     }
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, []);
+
+  useEffect(() => {
+    function onSlash(event) {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      ) {
+        return;
+      }
+      if (!inputRef.current || inputRef.current.offsetParent === null) {
+        return;
+      }
+      event.preventDefault();
+      inputRef.current.focus();
+    }
+    document.addEventListener('keydown', onSlash);
+    return () => document.removeEventListener('keydown', onSlash);
   }, []);
 
   function onKeyDown(event) {
@@ -89,7 +112,13 @@ export default function SearchBar() {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
+        ref={inputRef}
       />
+      {!query && (
+        <kbd className={styles.hint} aria-hidden="true">
+          /
+        </kbd>
+      )}
       {open && needle && (
         <ul className={styles.results}>
           {hits.length === 0 ? (

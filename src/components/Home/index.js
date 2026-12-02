@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import Link from '@docusaurus/Link';
 import {useDocsVersion} from '@docusaurus/plugin-content-docs/client';
 import styles from './styles.module.css';
@@ -27,6 +27,40 @@ function useSections() {
   return {areas, papers: [...papers].reverse()};
 }
 
+// 좁은 화면에서는 영역을 한 줄로 접고, 개수 버튼을 눌러 글 목록을 편다.
+// 넓은 화면에서는 CSS가 상태와 상관없이 목록을 항상 보이고 버튼을 숨긴다.
+function Area({area}) {
+  const [open, setOpen] = useState(false);
+  const listId = `topics-${area.href.replace(/[^a-z0-9]+/gi, '-')}`;
+  return (
+    <div className={styles.area} data-open={open}>
+      <div className={styles.areaHead}>
+        <Link to={area.href} className={styles.areaTitle}>{area.label}</Link>
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-label={`${area.label} 글 목록`}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>{area.items.length}개</span>
+          <svg className={styles.chevron} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <ul className={styles.topics} id={listId}>
+        {area.items.map((item) => (
+          <li key={item.href}>
+            <Link to={item.href} className={styles.topic}>{item.customProps?.short ?? short(item.label)}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Home() {
   const {areas, papers} = useSections();
 
@@ -50,16 +84,7 @@ export default function Home() {
         </div>
         <div className={styles.areas}>
           {areas.map((area) => (
-            <div key={area.href} className={styles.area}>
-              <Link to={area.href} className={styles.areaTitle}>{area.label}</Link>
-              <ul className={styles.topics}>
-                {area.items.map((item) => (
-                  <li key={item.href}>
-                    <Link to={item.href} className={styles.topic}>{item.customProps?.short ?? short(item.label)}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Area key={area.href} area={area} />
           ))}
         </div>
       </section>
@@ -78,10 +103,6 @@ export default function Home() {
           ))}
         </ul>
       </section>
-
-      <p className={styles.foot}>
-        오른쪽 아래 질문 창은 회사 안의 모델로 질문을 보내서, 공개 주소에서는 동작하지 않습니다.
-      </p>
     </div>
   );
 }
