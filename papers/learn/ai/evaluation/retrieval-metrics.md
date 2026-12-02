@@ -148,6 +148,10 @@ MTEB 논문(Muennighoff 외, 2022)은 임베딩 모델 벤치마크로 8개 task
   {ask: '검색 결과 상위 5개를 LLM에 붙이는 RAG에서 정답 청크가 1위에서 5위로 밀렸습니다. 어느 지표가 바뀌고 어느 지표는 그대로인가요?', opts: ['recall@5와 nDCG@5가 둘 다 내려간다', 'recall@5는 그대로이고 MRR과 nDCG@5는 내려간다', 'MRR은 그대로이고 recall@5만 내려간다'], ans: 1, why: 'recall@5는 상위 5개 안에 있는지만 보므로 1위든 5위든 같습니다. MRR은 1에서 0.2로, nDCG는 앞순위 가중이 줄어 같이 내려갑니다. RAG의 검색 단계에서 먼저 확인할 것은 정답이 k개 안에 있는지이고, 순서는 그다음입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [EP05. Retrieval 평가지표에 대한 이해(recall, precision, f1 score, NDCG, mAP, mRR) (#AutoRAG 라이브 편집본)](https://www.youtube.com/watch?v=uOWYV1T_g-w): 테디노트, 약 6분
+
 <details>
 <summary>더 깊이: nDCG 변형, MAP, 정의 출처</summary>
 

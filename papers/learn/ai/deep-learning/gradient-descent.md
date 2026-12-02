@@ -126,6 +126,10 @@ optimizer.step()                                         # w ← w − lr × 기
   },
 ]} />
 
+## 영상으로 보기
+
+- [AI가 궁금하다면 봐야할 기초영상 경사하강법 - DL2](https://www.youtube.com/watch?v=8861RzFOFs8): 3Blue1Brown 한국어, 약 20분
+
 <details>
 <summary>더 깊이: learning rate의 한계와 국소 최솟값</summary>
 

@@ -79,6 +79,11 @@ x1 x2   h1 h2   h1-h2-0.5   y
   {ask: 'XOR을 퍼셉트론 하나로 학습시키는 중입니다. 데이터 건수를 10배로 늘리면?', opts: ['결국 풀린다', '여전히 풀리지 않는다', '학습이 10배 빨라진다'], ans: 1, why: '경계가 직선 하나인 모델의 한계라서 데이터를 늘려도 달라지지 않습니다. 단계를 쌓아야 합니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [(Neural Network 1) 인공신경망과 퍼셉트론1](https://www.youtube.com/watch?v=h7HUn-Sc740): 신박Ai, 약 8분
+- [(Neural Network 5) 퍼셉트론의 한계와 다층신경망의 등장](https://www.youtube.com/watch?v=vLKkTlPW1S4): 신박Ai, 약 10분
+
 <details>
 <summary>더 깊이: 퍼셉트론 학습 규칙</summary>
 

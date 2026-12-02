@@ -102,6 +102,11 @@ for epoch in range(3):
   },
 ]} />
 
+## 영상으로 보기
+
+- [(Deep Learning 101) 확률적 경사하강법을 소개합니다](https://www.youtube.com/watch?v=mccscAH2kkk): 신박Ai, 약 11분
+- [(딥러닝) 6-2강. 확률적 경사 하강법 (SGD: Stochastic Gradient Descent)](https://www.youtube.com/watch?v=gHcu0NKyli4): 혁펜하임, 약 10분
+
 <details>
 <summary>더 깊이: 중복 표본, 넓은 최솟값, 축별 보폭</summary>
 

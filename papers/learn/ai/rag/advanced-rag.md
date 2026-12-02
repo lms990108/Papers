@@ -99,6 +99,10 @@ for _ in range(MAX_STEPS):
   {ask: '검색 시간 100ms, 모델 호출 2,000ms인 에이전트가 검색을 3번 부르면 지연은 기본 RAG(한 번 검색, 한 번 호출)의 몇 배에 가깝습니까?', opts: ['약 1.5배', '약 4배', '약 10배'], ans: 1, why: '모델 호출이 4번이라 4 × 2000 + 3 × 100 = 8,300ms이고 기본 RAG는 2,100ms입니다. 검색 시간보다 모델 호출 횟수가 지연을 좌우합니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [실전! RAG 고급 기법 - Retriever (2)](https://www.youtube.com/watch?v=ehP4vphl_Us): 모두의AI, 약 22분
+
 <details>
 <summary>더 깊이: BM25, query rewriting, HyDE, agentic RAG 정의</summary>
 

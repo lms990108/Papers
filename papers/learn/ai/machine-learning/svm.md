@@ -72,6 +72,10 @@ print(clf.score(X_valid, y_valid))
   {ask: '가우스 커널 SVM으로 새 점을 분류할 때 계산하는 것은 무엇인가요?', opts: ['학습 점 전체와의 커널 값', '서포트 벡터와의 커널 값', '직선 식 하나'], ans: 1, why: '점수는 서포트 벡터와의 커널 값에 계수를 곱해 더한 것입니다. 서포트 벡터가 아닌 점은 계수가 0이라 빠집니다. 가우스 커널은 올린 공간의 좌표를 만들지 않으므로 직선 식 하나로 줄일 수도 없습니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [(최적화) 7-1강. 서포트 벡터 머신 (Support Vector Machine: SVM) 5분 만에 이해 시켜드림](https://www.youtube.com/watch?v=qe3A9B76cRI): 혁펜하임, 약 13분
+
 <details>
 <summary>더 깊이: 쌍대 형태, MNIST 결과, 신경망과의 비교</summary>
 

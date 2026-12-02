@@ -244,6 +244,10 @@ precision, recall = tp / len(pred), tp / len(gold)   # 0.667, 0.8
   {ask: 'agent가 대화마다 새 사실을 쌓고, 사실이 바뀌면 옛 사실도 이력으로 남겨 "그때는 무엇이 참이었나"까지 물어야 합니다. 이 글의 도구 중 어느 쪽이 맞습니까?', opts: ['문서 묶음을 한 번 색인하는 LightRAG의 기본 흐름', '증분 갱신과 사실 무효 처리를 갖춘 Graphiti', '유지보수 모드의 Microsoft GraphRAG'], ans: 1, why: 'Graphiti는 episode 단위로 계속 넣으면서 모순된 사실을 지우지 않고 무효 처리해 시간 축으로 질의합니다. 나머지는 문서 묶음을 색인하는 쪽입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [파이썬과 AI로 지식그래프 만들기](https://www.youtube.com/watch?v=_sc5kXcI0l4): 다비드스튜디오 dabidstudio, 약 24분
+
 <details>
 <summary>더 깊이: 확인한 출처와 확인하지 못한 것</summary>
 

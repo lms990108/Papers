@@ -164,6 +164,10 @@ N = \frac{H W}{P^2}
   {ask: 'ViT에는 합성곱이 전혀 없다는 말은 맞나요?', opts: ['맞습니다', '패치를 token으로 바꾸는 입구는 합성곱 한 층과 같은 계산입니다', '위치 임베딩이 합성곱입니다'], ans: 1, why: 'patch embedding은 kernel과 stride가 패치 크기인 합성곱 한 층과 같습니다. 그 뒤로는 어텐션과 MLP만 씁니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [비전 트랜스포머의 이해](https://www.youtube.com/watch?v=4HmwzVM5ouo): 코드없는 프로그래밍, 약 10분
+
 <details>
 <summary>더 깊이: 구조, 모델 크기, 후속 연구</summary>
 

@@ -59,6 +59,10 @@ import SkipgramWindow from '@site/src/components/viz/nlp/g3/SkipgramWindow';
    - FastText는 단어를 글자 조각으로 나눠 조각 벡터를 합치므로 처음 보는 단어도 처리
    - 요즘 LLM은 [토큰화](./tokenization.md)로 단어를 더 작은 조각 token으로 나눠 이 문제를 피함
 
+## 영상으로 보기
+
+- [딥러닝 자연어처리 word2vec 개념을 8분안에 정리해드립니다ㅣ서울대 AI박사과정](https://www.youtube.com/watch?v=TZaeSgAWXL8): 메타코드M, 약 8분
+
 <details>
 <summary>더 깊이: CBOW, 네거티브 샘플링, 학습 한 스텝</summary>
 

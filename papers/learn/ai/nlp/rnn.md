@@ -51,6 +51,10 @@ token이 늘어도 상태 크기와 가중치 수는 그대로입니다. 늘어�
    - 열 번째 상태를 만들려면 아홉 번째가 먼저 끝나야 해서 GPU를 충분히 쓰기 어려움
    - 어텐션은 모든 자리를 동시에 계산해서 큰 모델로 긴 글을 학습하는 데 트랜스포머가 유리했음
 
+## 영상으로 보기
+
+- [(Deep Learning 101) 순환신경망 RNN, Recurrent Neural Networks (수정본)](https://www.youtube.com/watch?v=OkTyY28XMuQ): 신박Ai, 약 19분
+
 <details>
 <summary>더 깊이: 시간 펼침 역전파와 기울기 폭주</summary>
 

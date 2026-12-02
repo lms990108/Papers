@@ -122,6 +122,10 @@ FFN(feed-forward network)은 섞어서 받은 token 벡터 하나를 그 자리�
   {ask: '파라미터가 70억 개인 모델을 bfloat16으로 GPU에 올리려고 합니다. 가중치만 담는 데 필요한 메모리는 얼마인가요?', opts: ['약 7GB', '약 14GB', '약 28GB'], ans: 1, why: 'bfloat16은 수 하나에 2바이트입니다. 70억 × 2바이트가 약 14GB이고, 여기에 KV cache와 계산용 메모리가 더 듭니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [트랜스포머, ChatGPT가 트랜스포머로 만들어졌죠. - DL5](https://www.youtube.com/watch?v=g38aoGttLhI): 3Blue1Brown 한국어, 약 27분
+
 <details>
 <summary>더 깊이: 위치 인코딩, 파라미터 세기, 정규화 위치</summary>
 

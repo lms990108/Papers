@@ -81,6 +81,10 @@ API가 token마다 돌려주는 logprob는 비율에 자연로그(\(\ln\), \(e\)
 
 <SoftmaxPredict ids={[0, 4, 3]} />
 
+## 영상으로 보기
+
+- [(딥러닝) 3-3강. 소프트맥스 회귀 (Softmax regression)로 보는 머신이 동물을 분류하는 과정](https://www.youtube.com/watch?v=NKFT3MnghJc): 혁펜하임, 약 9분
+
 <details>
 <summary>더 깊이: 학습과 구현에서 만나는 내용</summary>
 

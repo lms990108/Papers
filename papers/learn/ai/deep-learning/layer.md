@@ -76,6 +76,10 @@ a = Wz + b, \quad h = f(a)
   },
 ]} />
 
+## 영상으로 보기
+
+- [뉴럴네트워크라는걸 들어 보셨다면 보셔야 할 영상. - DL1](https://www.youtube.com/watch?v=wrguEHxk_EI): 3Blue1Brown 한국어, 약 19분
+
 <details>
 <summary>더 깊이: XOR와 층 수 세기</summary>
 

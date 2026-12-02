@@ -150,6 +150,11 @@ for x, t in loader:
   },
 ]} />
 
+## 영상으로 보기
+
+- [백프로파게이션 (BackPropagation) 개념적으로 이해하기 (쉬움) - DL3](https://www.youtube.com/watch?v=tkH7KgLZc0E): 3Blue1Brown 한국어, 약 13분
+- [백프로파게이션 두번째 영상! 실제 계산은 어떻게 하는지 살펴보기 - DL4](https://www.youtube.com/watch?v=HKqdFQfXVhw): 3Blue1Brown 한국어, 약 10분
+
 <details>
 <summary>더 깊이: 연쇄법칙과 검산, 층 단위 계산</summary>
 
