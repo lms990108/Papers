@@ -11,7 +11,6 @@ title: AI
 - [RAG](./rag/): LLM이 모르는 문서를 찾아 붙여 답하게 하는 방법입니다. 기본 흐름, 그래프 RAG, 벡터 DB 운영의 세 묶음입니다.
 - [에이전트](./agent/): 도구 호출 루프, 구조화 출력, 워크플로(LangGraph), 보안, 메모리·캐시 같은 주변 부품입니다.
 - [평가](./evaluation/): 생성 평가(pass@k), 검색 지표, RAG 평가(RAGAS), LLM 심판, 에이전트 평가, 벤치마크 읽는 법입니다. 만든 시스템이 잘 되는지 재는 방법을 모았습니다.
-- [최신 동향](./trends/): 시기별 타임라인과 추론 모델처럼 시간에 민감한 글입니다. 주제별 글은 위 섹션에 있고 타임라인에서 링크합니다.
 
 ## 학습 pipeline
 
@@ -46,7 +45,7 @@ title: AI
 - [에이전트 워크플로](./agent/agent-workflows.md): 분기, 재시도, 중단 후 재개를 상태 그래프로
 - [멀티 에이전트](./agent/multi-agent.md): 역할 분담 패턴과 token 비용
 - [에이전트 보안](./agent/agent-security.md): prompt injection, 도구 권한, 메모리 오염
-- [추론 모델](./trends/reasoning-models.md): 오래 생각하는 모델, 정확도와 token의 교환
+- [추론 모델](./inference/reasoning-models.md): 오래 생각하는 모델, 정확도와 token의 교환
 
 ### 5단계: 운영
 

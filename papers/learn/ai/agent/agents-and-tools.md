@@ -42,7 +42,7 @@ harness   함수를 실행하고 {"remaining": 7}을 context에 붙여 모델을
 
 볼 것은 두 가지입니다. 하나는 모델이 도구 호출을 글로 출력만 하고 실행은 harness가 한다는 점입니다. 다른 하나는 모델을 부를 때마다 입력이 앞 호출의 입력에 새로 붙은 메시지만큼 커진다는 점입니다. 연차 질문은 모델을 두 번 불러서 입력이 3,020 token, 3,055 token이고 합쳐 6,075 token입니다. 테스트 고치기는 다섯 번 불러서 3,020, 3,435, 4,055, 4,145, 4,180 token이고 합쳐 18,835 token입니다. 늘어난 양의 대부분은 오류 로그(400 token)와 파일 내용(600 token) 같은 큰 도구 결과입니다. 아래 "context에는 필요한 것만 넣습니다"가 도구 결과를 필요한 줄만 자르라고 하는 이유가 이것입니다.
 
-대가가 따릅니다. 도구를 부를 때마다 모델을 다시 부르므로 단계가 늘수록 비용과 지연이 쌓이고, 한 단계가 틀리면 뒤가 흔들립니다. 단계마다 입력을 다시 읽는 비용은 [프리필과 디코드](../inference/prefill-decode.md)에서 본 구조에서 나오고, 도구 결과 사이에 생각을 넣는 방식은 [추론 모델](../trends/reasoning-models.md)과 이어집니다. 아래 계산이 이 부담을 숫자로 보여 줍니다.
+대가가 따릅니다. 도구를 부를 때마다 모델을 다시 부르므로 단계가 늘수록 비용과 지연이 쌓이고, 한 단계가 틀리면 뒤가 흔들립니다. 단계마다 입력을 다시 읽는 비용은 [프리필과 디코드](../inference/prefill-decode.md)에서 본 구조에서 나오고, 도구 결과 사이에 생각을 넣는 방식은 [추론 모델](../inference/reasoning-models.md)과 이어집니다. 아래 계산이 이 부담을 숫자로 보여 줍니다.
 
 ## 계산
 
@@ -110,7 +110,7 @@ for step in range(MAX_STEPS):
 
 - Anthropic의 "Building effective agents"(실행 흐름을 상태 그래프로 짜는 방법은 → [에이전트 워크플로](./agent-workflows.md))는 정해진 코드 경로로 LLM을 부르는 workflow와, LLM이 스스로 도구 사용을 이끄는 agent를 구분합니다. 경로가 미리 정해지는 일이라면 workflow가 싸고 예측하기 쉽습니다.
 - [고급 RAG](../rag/advanced-rag.md)의 agentic RAG는 이 루프에서 도구가 검색인 경우입니다. 검색 횟수에 따라 지연이 늘어나는 계산이 거기 있습니다.
-- 추론 token을 길게 쓰는 모델은 단계마다 비용이 더 듭니다. → [Reasoning 모델](../trends/reasoning-models.md)
+- 추론 token을 길게 쓰는 모델은 단계마다 비용이 더 듭니다. → [Reasoning 모델](../inference/reasoning-models.md)
 
 참고 자료
 

@@ -1,6 +1,6 @@
 ---
 title: 추론 모델 (reasoning model)
-sidebar_position: 1
+sidebar_position: 5.5
 mdx:
   format: mdx
 ---
@@ -17,7 +17,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 1. 2022년에 "단계별로 풀어 주세요"라고 시키는 chain-of-thought prompting이 먼저 나왔습니다.
 2. 2024년 9월에 OpenAI o1이 이 방식을 강화학습(답을 낸 뒤 받은 점수로 스스로 고쳐 가는 학습)으로 모델 안에 넣었습니다.
 3. 2025년 1월 DeepSeek-R1 논문은 정답을 검산할 수 있는 보상을 주는 강화학습만으로도 긴 추론이 생긴다는 것을 보였습니다. 이 강화학습의 알고리즘 이름은 GRPO이고 [포스트 트레이닝](../nlp/post-training.md)의 "더 깊이"에 설명이 있습니다. 이 실험 모델은 R1-Zero입니다. 공개된 R1은 여기에 SFT(예시 풀이를 보여 주고 따라 쓰게 하는 학습) 단계를 더했습니다.
-4. 이후에는 Claude 3.7 Sonnet(2025년 2월)처럼 한 모델이 일반 응답과 긴 생각을 모두 하는 모델이 흔해졌습니다. 이것을 hybrid reasoning이라 부릅니다. 생각의 길이는 effort(생각을 얼마나 하게 할지의 수준)나 budget(생각 token의 상한)으로 조절합니다.
+4. 이후에는 한 모델이 일반 응답과 긴 생각을 모두 하는 모델이 흔해졌습니다. 이것을 hybrid reasoning이라 부릅니다. 생각의 길이는 effort(생각을 얼마나 하게 할지의 수준)나 budget(생각 token의 상한)으로 조절합니다.
 
 에이전트를 만들 때는 이런 곳에서 만납니다.
 

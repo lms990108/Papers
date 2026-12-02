@@ -14,6 +14,7 @@ sidebar_position: 0
 | 요청이 몰릴 때 처리량을 올리고 싶다 | [컨티뉴어스 배칭](./serving.md) |
 | 모델이 GPU 한 장에 안 들어간다 | [병렬화](./parallel.md) |
 | 같은 품질에서 비용과 지연을 줄이고 싶다(가중치를 낮은 비트로 저장하는 quantization, 큰 모델로 작은 모델을 가르치는 distillation, 작은 모델이 먼저 써 보는 speculative decoding) | [효율적 추론](./efficient-inference.md) |
+| 생각하는 모델(추론 모델)을 쓰면 token과 비용이 왜 늘고, 언제 켜야 하는지 모르겠다 | [추론 모델](./reasoning-models.md) |
 | 파라미터는 큰데 호스팅 비용이 왜 이런지 모르겠다(token마다 일부 expert만 쓰는 MoE 모델) | [MoE](./moe.md) |
 | 긴 context의 attention 비용을 어떻게 줄이는지 궁금하다 | [희소 어텐션](./sparse-attention.md) |
 | speculative decoding의 drafter(token을 먼저 제안하는 쪽)가 어떻게 만들어지는지 궁금하다 | [drafter](./speculative-drafters.md) |
@@ -24,7 +25,7 @@ sidebar_position: 0
 1. [프리필과 디코드](./prefill-decode.md): 지연이 두 구간으로 나뉜다는 전제입니다. 이후 모든 글이 이 전제를 씁니다.
 2. [KV 캐시](./kv-cache.md): decode가 읽는 메모리의 정체입니다. GPU 메모리 계산이 여기서 나옵니다.
 3. [컨티뉴어스 배칭](./serving.md), [병렬화](./parallel.md): 여러 요청과 여러 GPU를 다루는 쪽입니다.
-4. [효율적 추론](./efficient-inference.md): 비용을 줄이는 기법 묶음입니다.
+4. [효율적 추론](./efficient-inference.md), [추론 모델](./reasoning-models.md): 비용을 줄이는 기법 묶음과, 생각 token이 비용을 늘리는 쪽입니다.
 5. [MoE](./moe.md), [희소 어텐션](./sparse-attention.md), [drafter](./speculative-drafters.md), [PyTorch의 새 개념](./pytorch-new-concepts.md): 모델과 엔진 내부로 한 단계 더 들어가는 글입니다. 직접 호스팅하거나 서빙 엔진 설정을 만질 때 읽으면 됩니다.
 
 [어텐션](../nlp/attention.md)과 [트랜스포머](../nlp/transformer.md)를 먼저 읽어 두면 3번 이후가 편합니다. 벡터 DB의 메모리와 양자화는 이 섹션이 아니라 [RAG 운영](../rag/operations/index.md)에서 다룹니다.
