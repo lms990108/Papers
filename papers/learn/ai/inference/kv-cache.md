@@ -72,6 +72,11 @@ token당 크기는 \(2 \times 32 \times \text{KV 헤드} \times 128 \times 2\)�
   {ask: 'GQA는 MHA에 비해 무엇을 줄여서 KV cache를 작게 만드나요?', opts: ['query 헤드 수', 'key와 value의 헤드 수', '가중치의 비트 수'], ans: 1, why: 'query 헤드는 그대로 두고 여러 query가 key와 value 한 벌을 나눠 씁니다. 줄어드는 것은 저장하는 key와 value의 수라서 캐시 크기가 헤드 수 비율로 줄어듭니다. 가중치의 비트를 줄이는 것은 양자화입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [【KV cache 시각화로 설명】](https://www.youtube.com/watch?v=sq3XGM1qdQY): 임커밋, 약 8분
+- [KV 캐시, 15분 만에 이해하기 — 클로드 코드·코덱스 프롬프트 캐시와 같은 걸까?](https://www.youtube.com/watch?v=0AHNPdxJtTQ): 단테, 약 15분
+
 <details>
 <summary>더 깊이: 캐시를 줄이는 다른 방법들</summary>
 

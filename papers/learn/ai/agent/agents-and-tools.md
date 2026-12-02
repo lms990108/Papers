@@ -93,6 +93,10 @@ harness   함수를 실행하고 {"remaining": 7}을 context에 붙여 모델을
   {ask: '도구 정의 3,000 token을 10번 호출 앞에 붙입니다. prefix cache가 적용되면 새로 계산하는 token은 대략 얼마입니까?', opts: ['3,000', '27,000', '30,000'], ans: 0, why: '첫 호출에서 3,000 token을 계산하고 나머지 9번은 같은 앞부분을 재사용합니다. 캐시가 없으면 30,000 token입니다. 도구 정의를 중간에 바꾸면 재사용이 깨집니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [LLM부터 AI Agent 개념 한 방에 정리해 드립니다.](https://www.youtube.com/watch?v=CUB1JuH1UX8): 에피 - 바이브 코딩, 약 13분
+
 <details>
 <summary>더 깊이: 루프 코드, workflow와 agent, 참고 자료</summary>
 

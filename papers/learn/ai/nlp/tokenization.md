@@ -101,6 +101,10 @@ print(tok.convert_ids_to_tokens(ids))   # 번호가 가리키는 조각
   },
 ]} />
 
+## 영상으로 보기
+
+- [ChatGPT 에서 토큰이란 무엇인가? (LLM의 기초 개념인 토큰 알아보기)](https://www.youtube.com/watch?v=BnCItlvENbM): tilnote - AI, 테크, 약 7분
+
 <details>
 <summary>더 깊이: 서브워드 방식과 한국어 형태소 분석</summary>
 

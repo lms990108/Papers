@@ -78,6 +78,11 @@ context window의 한도는 모델이 token을 하나씩 만든다는 사실과 
   {ask: 'temperature를 0으로 설정하면 어떻게 되나요?', opts: ['사실인 내용만 말한다', '가장 확률이 높은 token을 고를 뿐 사실 여부와는 무관하다', '모델이 학습한 내용을 바꾼다'], ans: 1, why: 'temperature는 token을 고르는 방식만 바꿉니다. 가장 그럴듯한 token을 고르는 것이라 틀린 내용을 확신 있게 말할 수도 있습니다. 가중치는 변하지 않습니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [LLM 설명 (요약버전)](https://www.youtube.com/watch?v=HnvitMTkXro): 3Blue1Brown 한국어, 약 8분
+- [ChatGPT의 원리 - 대규모 언어 모델 (LLM) 개념 정리](https://www.youtube.com/watch?v=-vnxFKHmKjc): AISchool, 약 13분
+
 <details>
 <summary>더 깊이: 퍼플렉서티와 인과 마스크</summary>
 

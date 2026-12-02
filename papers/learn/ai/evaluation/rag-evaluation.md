@@ -147,6 +147,10 @@ def context_precision(relevant):        # 순위순 True/False
   {ask: '합성한 질문 세트에서 recall이 0.95였는데 운영에서는 "원하는 문서를 못 찾는다"는 불만이 많습니다. 가장 먼저 의심할 것은?', opts: ['합성 질문이 문서 단어를 따라 써서 실제 질문보다 쉽다', 'recall이 높으면 운영에서도 반드시 높다', 'faithfulness가 낮을 것이다'], ans: 0, why: '질문을 문서를 보고 만들면 문서와 겹치는 단어가 많아 검색이 쉬워집니다. 운영 로그의 실제 질문을 섞어 같은 지표를 다시 재야 합니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [RAG 성능 평가하기 - RAG Evaluation을 위한 RAGAS 라이브러리 소개](https://www.youtube.com/watch?v=5Huc8eoxaZQ): AISchool, 약 19분
+
 <details>
 <summary>더 깊이: 논문과 현재 문서의 차이, 다른 도구</summary>
 

@@ -197,6 +197,10 @@ model = nn.Sequential(
   {ask: '입력 이미지의 글자를 오른쪽으로 두 칸 옮기면 첫 합성곱층의 feature map은 어떻게 되나요?', opts: ['변하지 않습니다', '같은 모양이 오른쪽으로 두 칸 이동합니다', '전부 0이 됩니다'], ans: 1, why: '같은 kernel을 모든 위치에 쓰므로 반응도 입력과 함께 움직입니다. 변하지 않는 것(불변)이 아니라 같이 움직이는 것(동변)입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [(Deep Learning 101) 합성곱신경망 CNN, Convolutional Neural Network](https://www.youtube.com/watch?v=lDqn1UNwgrY): 신박Ai, 약 19분
+
 <details>
 <summary>더 깊이: 출력 크기 식, 채널 계산, 구현 세부</summary>
 

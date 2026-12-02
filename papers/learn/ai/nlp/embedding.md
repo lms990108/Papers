@@ -88,6 +88,10 @@ top = sorted(range(len(chunks)), key=lambda i: -scores[i])[:3]
   },
 ]} />
 
+## 영상으로 보기
+
+- [임베딩과 RAG, 13분 만에 이해하기 — AI가 내 문서로 답하는 원리](https://www.youtube.com/watch?v=iI1k9-VzQMY): 단테, 약 13분
+
 <details>
 <summary>더 깊이: 표와 원-핫, 자리 정보, 학습</summary>
 

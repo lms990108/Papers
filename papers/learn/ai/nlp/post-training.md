@@ -143,6 +143,10 @@ SFT 데이터 한 건도 같은 14 token 열로 만듭니다. 오차를 두는 �
   {ask: 'LoRA로 학습한 어댑터를 붙여 모델을 쓸 때 원래 가중치는 어떻게 되나요?', opts: ['어댑터가 대체하므로 쓰지 않는다', '그대로 계산에 쓰고 어댑터의 출력을 더한다', '절반만 쓴다'], ans: 1, why: '원래 행렬은 얼려 두었을 뿐 계산에서 빠지지 않습니다. 입력이 원래 행렬과 좁은 두 행렬을 모두 지나고, 두 출력을 더합니다. 어댑터는 원래 모델을 작은 모델로 바꾸는 것이 아니라 변화량을 더하는 것입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [ChatGPT 원리를 5분만에 이해시켜드립니다ㅣPre-Training , Fine-Tuning, Reward Shaping](https://www.youtube.com/watch?v=7ouYgzgrd_k): 메타코드M, 약 7분
+
 <details>
 <summary>더 깊이: DPO 식, GRPO, distillation</summary>
 

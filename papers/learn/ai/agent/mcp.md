@@ -252,6 +252,11 @@ MCP의 거버넌스는 2025년 12월 9일에 Anthropic이 MCP를 Linux Foundatio
   {ask: '서버 4개에 서버당 도구 10개, 도구 정의가 150 token입니다. 루프를 10번 돌고 캐시가 없다면 도구 정의만으로 보내는 입력 token은 얼마입니까?', opts: ['6,000', '15,000', '60,000'], ans: 2, why: '서버 하나가 10 × 150 = 1,500 token이고 네 개면 6,000 token입니다. 호출마다 실리므로 10번이면 60,000 token입니다. 캐시가 적용되면 첫 호출 6,000 token만 새로 계산하고 54,000 token을 재사용합니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [AI 시대의 필수 지식 MCP 이 영상 하나로 끝내세요!](https://www.youtube.com/watch?v=46HxP7kO9oY): 조코딩 JoCoding, 약 25분
+- [7분만에 MCP 이해하기 | Model Context Protocol](https://www.youtube.com/watch?v=ha9kn0qe4Mc): 공원나연, 약 8분
+
 <details>
 <summary>더 깊이: 2026-07-28의 변경점, 호환, 참고한 공식 문서</summary>
 

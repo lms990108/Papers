@@ -99,6 +99,10 @@ Hugging Face `Trainer`의 `max_grad_norm`(기본값 1.0)이 이 clipping을 대�
   },
 ]} />
 
+## 영상으로 보기
+
+- [(Easy! 딥러닝) 8-1강. Vanishing Gradient (기울기 소실) 와 ReLU](https://www.youtube.com/watch?v=aWInMRtySpQ): 혁펜하임, 약 22분
+
 <details>
 <summary>더 깊이: 0.25의 출처와 포화</summary>
 

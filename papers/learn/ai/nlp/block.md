@@ -134,6 +134,10 @@ token 번호 → 임베딩 → 블록 1 → 블록 2 → ... → 블록 L → �
   },
 ]} />
 
+## 영상으로 보기
+
+- [트랜스포머, ChatGPT가 트랜스포머로 만들어졌죠. - DL5](https://www.youtube.com/watch?v=g38aoGttLhI): 3Blue1Brown 한국어, 약 27분
+
 <details>
 <summary>더 깊이: RMSNorm과 LayerNorm, SwiGLU, head, weight tying</summary>
 

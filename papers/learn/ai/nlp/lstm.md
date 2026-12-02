@@ -70,6 +70,10 @@ f     i     g     c (이전 c = 2)
    - 0과 1 사이의 연속된 수라서 0.8처럼 일부만 통과시킴
    - \(c\)는 안에 쌓는 값이고, 다음 층이 읽는 것은 문을 거쳐 나온 \(h\)
 
+## 영상으로 보기
+
+- [딥러닝 자연어처리 LSTM, GRU 개념을 13분안에 정리해드립니다](https://www.youtube.com/watch?v=rbk9XFaoCEE): 메타코드M, 약 13분
+
 <details>
 <summary>더 깊이: 한 스텝의 전체 식과 GRU</summary>
 

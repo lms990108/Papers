@@ -51,6 +51,10 @@ E = -\log p(\text{정답})
    - 원래 버트의 최대 입력은 512 token이고, 특수 token([CLS]는 문장 맨 앞, [SEP]는 문장 끝에 붙는 표시)을 빼면 글에 쓸 수 있는 칸은 510개. 700 token 청크를 512 token 모델에 넣으면 앞 510 token만 들어가고 뒤 190 token은 검색에 반영되지 않음
    - 임베딩 모델마다 한도가 있고 넘는 부분은 보통 잘리거나 오류. 청크를 만들기 전에 모델의 한도를 확인하고, 청크 token 수는 tokenizer로 직접 셈(Hugging Face라면 `len(tokenizer(chunk)["input_ids"])`) → [청킹](../rag/chunking.md)
 
+## 영상으로 보기
+
+- [(딥러닝 자연어처리) BERT 이해하기](https://www.youtube.com/watch?v=30SvdoA6ApE): 허민석, 약 14분
+
 <details>
 <summary>더 깊이: 마스크 규칙, 다음 문장 예측, 크기</summary>
 

@@ -81,6 +81,10 @@ d1의 `좋다`는 두 단어 중 하나라 tf가 0.5이고, 3개 문서 중 2개
   },
 ]} />
 
+## 영상으로 보기
+
+- [(딥러닝 자연어처리) TF-IDF](https://www.youtube.com/watch?v=meEchvkdB1U): Minsuk Heo 허민석, 약 5분
+
 <details>
 <summary>더 깊이: BM25와 변형, 직접 구현</summary>
 

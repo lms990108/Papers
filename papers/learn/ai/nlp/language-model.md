@@ -92,6 +92,10 @@ logprobs를 제공하는 API는 응답에서 고른 token마다 로그 확률을
   },
 ]} />
 
+## 영상으로 보기
+
+- [언어 모델 개념 이해하기](https://www.youtube.com/watch?v=fn2xwgvQD7c): 임커밋, 약 10분
+
 <details>
 <summary>더 깊이: 엔그램의 한계, 학습 오차, 모델 종류</summary>
 

@@ -84,6 +84,10 @@ B [3, 3]      3      0.707
   },
 ]} />
 
+## 영상으로 보기
+
+- [(인공지능 수학 11강) 코사인 유사도](https://www.youtube.com/watch?v=lAyDSloYH6U): 아반투, 약 6분
+
 <details>
 <summary>더 깊이: 정규화, 거리, 확인 코드</summary>
 

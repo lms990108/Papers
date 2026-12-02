@@ -80,6 +80,11 @@ query와 key를 같은 위치끼리 곱해 더하면 2, 0, 2 같은 정수가 �
   {ask: 'system prompt 뒤에 사용자 질문만 바뀌는 요청을 반복합니다. system prompt 부분의 key와 value를 재사용할 수 있는 이유는 무엇인가요?', opts: ['모델이 이전 요청을 기억해서', '앞 token은 뒤를 읽지 못해 뒤가 바뀌어도 값이 변하지 않아서', '서버가 이전 답을 저장해 두어서'], ans: 1, why: '뒤를 가린 구조에서 앞 token의 출력은 뒤 token에 영향을 받지 않습니다. 앞부분이 한 글자라도 바뀌면 그 뒤는 전부 다시 계산해야 합니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [(트랜스포머 강의 TTT) 어텐션 & 셀프-어텐션 가장 직관적인 설명!](https://www.youtube.com/watch?v=8E6-emm_QVg): 혁펜하임 | AI & 딥러닝 강의, 약 23분
+- [그 이름도 유명한 어텐션, 이 영상만 보면 이해 완료! - DL6](https://www.youtube.com/watch?v=_Z3rXeJahMs): 3Blue1Brown 한국어, 약 26분
+
 <details>
 <summary>더 깊이: 크로스 어텐션, 순서 불변성, 경로 길이</summary>
 

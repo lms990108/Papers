@@ -118,6 +118,10 @@ CFG는 조건 없는 속도와 prompt 조건 속도를 섞어 prompt를 더 세�
   {ask: '위 예에서 guidance 세기를 0으로 두면 어떻게 되나요?', opts: ['속도가 0이 되어 멈춥니다', '무조건 속도 -0.5만 남아 prompt를 무시합니다', '조건 속도 -1이 그대로 나옵니다'], ans: 1, why: '섞는 식에서 세기 0이면 차이 항이 사라져 무조건 속도만 남습니다. prompt를 따르는 정도가 가장 약한 쪽입니다. 세기 1이 조건 속도 그대로입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [Diffusion(DDPM) 시각화로 설명](https://www.youtube.com/watch?v=ybvJbvllgJk): 임커밋, 약 17분
+
 <details>
 <summary>더 깊이: 구조와 구현 세부</summary>
 
