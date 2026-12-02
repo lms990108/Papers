@@ -174,6 +174,11 @@ LangGraph 말고 직접 짠 루프도 선택지입니다. Anthropic은 먼저 LL
   {ask: '`get_state_history`로 approve 직전 체크포인트를 찾아 `invoke(None, 그_체크포인트_config)`를 호출했습니다. 이전 실행에서 이미 승인까지 끝난 thread입니다. 무슨 일이 일어납니까?', opts: ['아무 일도 일어나지 않는다. 이미 끝난 실행이다', 'approve가 다시 실행되고 interrupt가 다시 걸려 새 승인을 기다린다', '원래 thread가 그 시점으로 되감겨 이후 기록이 지워진다'], ans: 1, why: 'replay는 그 시점 뒤의 노드를 다시 실행하고 interrupt도 다시 걸립니다. 최종 체크포인트에서 replay할 때만 아무 일도 없습니다. 원래 기록은 지워지지 않고 새 체크포인트가 이어집니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [LangGraph Explained for Beginners](https://www.youtube.com/watch?v=cUfLrn3TM3M): KodeKloud, 약 13분, 영어
+- [Agentic Framework LangGraph explained in 8 minutes | Beginners Guide](https://www.youtube.com/watch?v=1Q_MDOWaljk): W.W. AI Adventures, 약 8분, 영어
+
 <details>
 <summary>더 깊이: 확인한 범위, 바뀔 수 있는 API, 참고 자료</summary>
 

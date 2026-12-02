@@ -134,6 +134,10 @@ def ask_with_retry(call_llm, prompt, tries=3):
   {ask: 'strict 모드를 켠 tool call에서 stop_reason이 max_tokens로 왔습니다. input을 그대로 함수에 넘겨도 되나요?', opts: ['된다. strict는 항상 schema를 보장한다', '안 된다. 잘리면 JSON이 닫히지 않아 schema와 맞지 않을 수 있다', '된다. 잘린 부분은 서버가 알아서 채운다'], ans: 1, why: '강제는 token을 고르는 동안만 작동하고, 한도에 닿아 멈추면 출력이 불완전할 수 있습니다. 종료 사유를 먼저 확인하고 max_tokens를 올려 다시 부르거나 검증에서 걸러야 합니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [OpenAI Structured Output - All You Need to Know](https://www.youtube.com/watch?v=fuMKrKlaku4): Dave Ebbelaar, 약 25분, 영어
+
 <details>
 <summary>더 깊이: 가리는 일이 빠른 이유와 최근 동향</summary>
 

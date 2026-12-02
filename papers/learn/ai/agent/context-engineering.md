@@ -196,6 +196,11 @@ prompt caching을 같이 보면 이야기가 달라집니다. 각 호출은 앞 
   {ask: '에이전트가 compaction 뒤에 "마이그레이션 파일은 수정하지 말 것"이라는 초반 지시를 어겼습니다. 가장 먼저 할 조치는 무엇입니까?', opts: ['window가 더 큰 모델로 바꾼다', '그 규칙을 매 세션 다시 주입되는 CLAUDE.md나 system prompt에 옮기고 요약 instructions에도 적는다', '도구 결과 clearing을 끈다'], ans: 1, why: '요약은 앞부분 지시를 빠뜨릴 수 있습니다. Claude Code 문서는 프로젝트 루트 CLAUDE.md가 compaction 뒤 디스크에서 다시 주입된다고 적습니다. 큰 window는 요약 손실을 막지 못하고 clearing은 이 문제와 별개입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [[프롬프트 강의] 프롬프트 엔지니어링과 컨텍스트 엔지니어링](https://www.youtube.com/watch?v=CeZPsKo1nXw): 프롬수진, 약 20분
+- [Context Engineering for Agents](https://www.youtube.com/watch?v=4GiqzUHD5AA): LangChain, 약 22분, 영어
+
 <details>
 <summary>더 깊이: 확인한 범위, 한계, 참고 자료</summary>
 

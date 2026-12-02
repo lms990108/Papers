@@ -264,6 +264,12 @@ def recall_at_k(exact_ids, approx_ids, k):
   {ask: 'DB를 바꾸려는데 원본 벡터를 오브젝트 스토리지에 Parquet으로 보관해 두었습니다. 같은 임베딩 모델을 유지한다면 이전에 필요한 작업은 무엇입니까?', opts: ['모든 청크를 새 모델로 다시 임베딩', '보관한 벡터로 새 저장소에 인덱스를 다시 만들고 질의 결과를 비교', '기존 DB의 인덱스 파일을 새 DB에 복사'], ans: 1, why: '벡터 값은 그대로이므로 재임베딩은 필요 없습니다. 인덱스 포맷은 제품마다 달라 복사할 수 없으니 새 저장소에서 인덱스를 다시 만드는 재색인으로 이전합니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [벡터 DB, 꼭 필요할까? 클로드 코드는 왜 grep을 쓸까](https://www.youtube.com/watch?v=Hor72QTVlzA): 단테, 약 21분
+- [Are Vector Databases Still Needed? RAG, AI Agents & Search](https://www.youtube.com/watch?v=rXFV1ivDe6c): IBM Technology, 약 10분, 영어
+- [Vector Databases Explained for System Design Interviews](https://www.youtube.com/watch?v=Fq73E8DQprc): Hello Interview, 약 25분, 영어
+
 <details>
 <summary>더 깊이: 제품별 설정 이름과 참고한 공식 문서</summary>
 

@@ -231,6 +231,11 @@ OpenSearch 문서의 최신판(3.x) 기준입니다. 같은 이름의 개념이 
   {ask: '데이터가 늘자 knn 검색 지연이 몇 배로 늘었습니다. CPU 사용률은 낮고 디스크 읽기량이 급증했습니다. 가장 먼저 볼 곳은 무엇입니까?', opts: ['JVM heap 크기를 키운다', '노드의 heap 밖 RAM(page cache)이 벡터 working set을 담는지 확인한다', '`k`를 10에서 1로 줄인다'], ans: 1, why: '벡터는 heap이 아니라 OS page cache에 올라갑니다. working set이 캐시에 안 들어가면 검색이 디스크를 읽어 지연이 급격히 늘어납니다. RAM을 늘리거나 더 낮은 비트로 양자화해 필요한 RAM을 줄입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [Inverted Index - The Data Structure Behind Search Engines](https://www.youtube.com/watch?v=iHHqnyThrqE): Arpit Bhayani, 약 15분, 영어
+- [What are Elasticsearch shards? Why do they matter?](https://www.youtube.com/watch?v=NxpZyQVO0K4): George Bridgeman, 약 17분, 영어
+
 <details>
 <summary>더 깊이: BM25 식과 참고한 공식 문서</summary>
 
