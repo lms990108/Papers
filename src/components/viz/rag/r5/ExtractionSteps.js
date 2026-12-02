@@ -167,11 +167,23 @@ export default function ExtractionSteps() {
 
   useEffect(() => {
     if (!playing) return undefined;
-    const id = setInterval(() => setStep((v) => (v >= LAST ? 0 : v + 1)), STEP_MS);
+    const id = setInterval(() => setStep((v) => Math.min(LAST, v + 1)), STEP_MS);
     return () => clearInterval(id);
   }, [playing]);
 
+  useEffect(() => {
+    if (playing && step >= LAST) setPlaying(false);
+  }, [playing, step]);
+
   const M = METHODS[mi];
+  const togglePlay = () => {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (step >= LAST) setStep(0);
+    setPlaying(true);
+  };
   const goStep = (v) => {
     setPlaying(false);
     setStep(Math.max(0, Math.min(LAST, v)));
@@ -350,26 +362,32 @@ export default function ExtractionSteps() {
         ))}
       </Controls>
       <Controls>
-        <span style={{fontSize: '0.85rem'}}>걸음</span>
-        {STEPS.map((t, i) => (
-          <Btn key={t} on={step === i} onClick={() => goStep(i)}>
-            {t}
-          </Btn>
-        ))}
-      </Controls>
-      <Controls>
-        <Btn on={playing} onClick={() => setPlaying(!playing)}>
-          {playing ? '일시정지' : '재생'}
+        <Btn on={playing} onClick={togglePlay}>
+          {playing ? '일시정지' : step >= LAST ? '처음부터 재생' : '재생'}
         </Btn>
         <Btn onClick={() => goStep(step - 1)}>이전 걸음</Btn>
         <Btn onClick={() => goStep(step + 1)}>다음 걸음</Btn>
-        <Btn onClick={() => setStep(0)}>처음으로</Btn>
         {step === LAST && M.id === 'llm' ? (
           <Btn on={check} onClick={() => setCheck(!check)}>
             근거 검사 {check ? '켬' : '끔'}
           </Btn>
         ) : null}
       </Controls>
+      <div role="group" aria-label={`진행: ${STEPS[step]}`} style={{display: 'flex', flexWrap: 'wrap', gap: '2px 12px', margin: '2px 0 8px', fontSize: '0.8rem'}}>
+        {STEPS.map((t, i) => (
+          <span
+            key={t}
+            style={{
+              padding: '1px 0',
+              fontWeight: i === step ? 700 : 400,
+              color: i === step ? 'var(--ifm-font-color-base)' : 'var(--ifm-color-emphasis-600)',
+              borderBottom: `2px solid ${i === step ? 'var(--vb)' : 'transparent'}`,
+            }}
+          >
+            {t}
+          </span>
+        ))}
+      </div>
 
       <div
         role="group"
@@ -408,13 +426,14 @@ export default function ExtractionSteps() {
       </div>
 
       <Note>{M.notes[step]}</Note>
-      <Stats>
-        <Stat label="걸음" value={`${step + 1} / ${STEPS.length}`} />
-        <Stat label="맞은 트리플" value={done ? ok : '–'} tone={done && ok ? 'good' : undefined} />
-        <Stat label="놓친 것" value={done ? miss : '–'} tone={done && miss ? 'bad' : undefined} />
-        <Stat label="지어낸 것" value={done ? fake : '–'} tone={done && fake ? 'bad' : undefined} />
-        {done && dropCount ? <Stat label="검사로 걸러냄" value={dropCount} tone="good" /> : null}
-      </Stats>
+      {done ? (
+        <Stats>
+          <Stat label="맞은 트리플" value={ok} tone={ok ? 'good' : undefined} />
+          <Stat label="놓친 것" value={miss} tone={miss ? 'bad' : undefined} />
+          <Stat label="지어낸 것" value={fake} tone={fake ? 'bad' : undefined} />
+          {dropCount ? <Stat label="검사로 걸러냄" value={dropCount} tone="good" /> : null}
+        </Stats>
+      ) : null}
     </Viz>
   );
 }

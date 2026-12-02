@@ -7,16 +7,17 @@ import {buildFrames, LIMIT, TRIG} from './contextBudgetSim';
 //   시스템·도구 정의 6,000 / 단계마다 대화 500 + 도구 결과 3,000 / 한계 40,000
 // 막대 하나가 한 걸음 뒤의 context 전체다. 이미 지난 걸음은 옅게 남겨 자라는 흐름을 보인다.
 
-const W = 540;
-const H = 306;
-const X0 = 46; // 첫 막대 영역 왼쪽
-const X1 = 528; // 마지막 막대 영역 오른쪽
-const BASE = 238; // 막대 바닥선
-const MAXH = 192; // 48,000 token 높이
-const MAXTOK = 48000;
+// 폭 420 안에 14칸을 넣어 휴대폰(약 330px)에서도 스크롤 없이 글자가 9px 안팎으로 보이게 한다.
+const W = 420;
+const H = 252;
+const X0 = 36; // 첫 막대 영역 왼쪽
+const X1 = 408; // 마지막 막대 영역 오른쪽
+const BASE = 188; // 막대 바닥선
+const MAXH = 170; // 44,000 token 높이(가장 높은 막대 41,000 위에 숫자 자리가 남는다)
+const MAXTOK = 44000;
 const SLOTS = 14; // 가장 긴 전략(compaction)의 걸음 수
 const SLOT = (X1 - X0) / SLOTS;
-const BW = 22;
+const BW = 19;
 const STEP_MS = 1900;
 
 const MODES = {
@@ -45,9 +46,8 @@ const KIND_LABEL = {
 
 const LEGEND = {
   sys: '시스템·도구 정의',
-  chat: '대화(모델 출력)',
+  chat: '모델 출력',
   res: '도구 결과',
-  clr: '지워진 도구 결과 · 요약 대상',
   sum: '요약',
 };
 
@@ -105,7 +105,7 @@ export default function ContextBudget() {
   return (
     <Viz
       title="같은 12단계 작업에서 context는 어떻게 자라고, 줄이면 무엇이 달라지는가"
-      caption="막대 하나가 한 걸음 뒤의 context 전체이고 가장 최근 막대만 진하게 그립니다. 회색은 시스템 prompt와 도구 정의, 파랑은 모델 출력, 주황은 도구 결과, 초록은 요약입니다. 점선 회색 조각은 지워진 도구 결과이거나 요약 대상입니다. token 값과 한계는 모두 설명용입니다."
+      caption="막대 하나가 한 걸음 뒤의 context 전체이고 가장 최근 막대만 진하게 그립니다. 회색은 시스템 prompt와 도구 정의, 파랑은 모델 출력, 주황은 도구 결과, 초록은 요약입니다. 점선 테두리의 옅은 조각은 지워진 도구 결과이거나 요약 대상이고, 가로축의 '요약'은 compaction이 끝난 직후의 막대입니다. token 값과 한계는 모두 설명용입니다."
     >
       <Controls>
         <span className={s.ts}>전략</span>
@@ -116,8 +116,6 @@ export default function ContextBudget() {
       <Controls>
         <Btn on={playing} onClick={() => (playing ? setPlaying(false) : idx >= last ? restart() : setPlaying(true))}>{playing ? '일시정지' : '재생'}</Btn>
         <Btn onClick={() => manual(idx + 1)}>다음 걸음</Btn>
-        <Btn onClick={() => manual(idx - 1)}>이전 걸음</Btn>
-        <Btn onClick={restart}>처음으로</Btn>
       </Controls>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${MODES[mode]} 전략으로 12단계 작업을 할 때 걸음마다의 context 크기`}>
         <line x1={X0 - 6} y1={BASE} x2={X1} y2={BASE} stroke="var(--ifm-color-emphasis-500)" />
@@ -169,10 +167,10 @@ export default function ContextBudget() {
             </g>
           );
         })}
-        <text x={(X0 + X1) / 2} y={BASE + 31} textAnchor="middle" className={s.ts}>걸음(단계). 7→는 compaction 직후</text>
-        {[['sys', 28, H - 30], ['chat', 200, H - 30], ['res', 300, H - 30], ['clr', 28, H - 12], ['sum', 290, H - 12]].map(([k, lx, ly]) => (
-          <g key={k} transform={`translate(${lx}, ${ly})`}>
-            <rect width={12} height={12} fill={FILL[k]} stroke={k === 'clr' ? 'var(--ifm-color-emphasis-600)' : 'none'} strokeDasharray={k === 'clr' ? '3 2' : undefined} />
+        <text x={(X0 + X1) / 2} y={BASE + 33} textAnchor="middle" className={s.ts}>걸음(단계)</text>
+        {[['sys', 8], ['chat', 142], ['res', 222], ['sum', 302]].map(([k, lx]) => (
+          <g key={k} transform={`translate(${lx}, ${H - 18})`}>
+            <rect width={12} height={12} fill={FILL[k]} />
             <text x={18} y={11} className={s.ts}>{LEGEND[k]}</text>
           </g>
         ))}

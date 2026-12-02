@@ -95,7 +95,7 @@ export function buildFrames(mode) {
         step: k,
         segs: pre,
         over: false,
-        note: `${k}단계: ${STEP_TEXT[k - 1]}. context가 ${num(ctx)}가 되어 trigger ${num(TRIG)}를 넘었습니다. 시스템 부분을 뺀 기록 ${num(ctx - SYS)} token(회색)을 요약하기로 합니다. 이 요약 호출의 입력도 ${num(ctx)} token입니다.`,
+        note: `${k}단계: ${STEP_TEXT[k - 1]}. context가 ${num(ctx)}가 되어 trigger ${num(TRIG)}를 넘었습니다. 시스템 부분을 뺀 기록 ${num(ctx - SYS)} token(점선 조각)을 요약하기로 합니다. 이 요약 호출의 입력도 ${num(ctx)} token입니다.`,
         lost: null,
       });
       cum += ctx; // 요약 호출의 입력
@@ -103,11 +103,11 @@ export function buildFrames(mode) {
       compacted = true;
       lost = `단계 1~${k}의 기록 ${num(ctx - SYS)} token이 요약 ${num(SUMM)}으로 바뀌었습니다. 설명용 사례로 요약문이 "설정 파일 확인, 테스트 2개 실패"까지만 적고 단계 3의 '마이그레이션 파일 수정 금지' 제약을 빠뜨렸다고 합시다. 이후 단계의 모델은 이 제약을 알 방법이 없습니다.`;
       push({
-        label: `${k}→`,
+        label: '요약',
         step: k,
         segs: hist,
         over: false,
-        note: `요약 완료: 회색 ${num(ctx - SYS)} token이 초록 ${num(SUMM)} token으로 바뀌어 context가 ${num(sum(hist))}입니다. 다음 호출부터 이 크기로 보냅니다.`,
+        note: `요약 완료: 점선 조각이던 ${num(ctx - SYS)} token이 초록 ${num(SUMM)} token으로 바뀌어 context가 ${num(sum(hist))}입니다. 다음 호출부터 이 크기로 보냅니다.`,
         lost,
       });
       continue;

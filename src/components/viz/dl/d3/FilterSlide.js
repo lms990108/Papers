@@ -14,11 +14,11 @@ const COL = ['var(--va)', 'var(--vb)', 'var(--vc)', 'var(--vok)'];
 const SUB = ['₁', '₂', '₃', '₄', '₅'];
 const NAMES = ['a', 'b', 'c', '편향'];
 
-const W = 600;
-const H = 292;
-const BW = 56;
+const W = 440;
+const H = 296;
+const BW = 44;
 const BH = 36;
-const left = (i) => 56 + i * 72;
+const left = (i) => 24 + i * 52;
 const outC = (k) => left(k + 1) + BW / 2; // 출력 k는 창 가운데 칸 아래
 const IY = 26;
 const SY = 104;
@@ -35,7 +35,7 @@ export default function FilterSlide() {
   const used = shared ? 4 : 4 * Math.min(st, O);
 
   const sx = has ? outC(p) : outC(0);
-  const stampLeft = sx - 97;
+  const stampLeft = Math.min(W - 200, Math.max(40, sx - 97));
   const cellX = (j) => stampLeft + j * 50;
 
   const note = !has
@@ -54,8 +54,6 @@ export default function FilterSlide() {
         <Btn on={!shared} onClick={() => setShared(false)}>자리마다 따로</Btn>
         <Btn onClick={() => setSt(Math.max(0, st - 1))}>이전</Btn>
         <Btn onClick={() => setSt(Math.min(O, st + 1))}>다음</Btn>
-        <Btn onClick={() => setSt(O)}>끝까지</Btn>
-        <Btn onClick={() => setSt(0)}>처음으로</Btn>
         <span className={s.ts}>{st} / {O}자리</span>
       </Controls>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="입력 위에서 창을 옮기며 같은 가중치를 쓰거나 자리마다 다른 가중치를 쓰는 모습">
@@ -107,14 +105,14 @@ export default function FilterSlide() {
           );
         })}
 
-        <text x={4} y={250} className={s.ts}>지금까지 쓴 서로 다른 학습 값</text>
+        <text x={4} y={242} className={s.ts}>지금까지 쓴 서로 다른 학습 값</text>
         {Array.from({length: 20}, (_, n) => {
-          const x = 230 + n * 15;
+          const x = 24 + n * 15;
           const on = n < used;
-          return <rect key={n} x={x} y={238} width={12} height={12} rx={2} fill={on ? COL[n % 4] : 'none'} fillOpacity={on ? 0.8 : 0} stroke="var(--ifm-color-emphasis-400)" strokeWidth={1} />;
+          return <rect key={n} x={x} y={252} width={12} height={12} rx={2} fill={on ? COL[n % 4] : 'none'} fillOpacity={on ? 0.8 : 0} stroke="var(--ifm-color-emphasis-400)" strokeWidth={1} />;
         })}
-        <text x={536} y={249} className={s.t} style={{fontWeight: 700}}>{used}개</text>
-        <text x={230} y={274} className={s.ts}>
+        <text x={332} y={263} className={s.t} style={{fontWeight: 700}}>{used}개</text>
+        <text x={24} y={288} className={s.ts}>
           {shared ? '4개 (자리가 늘어도 그대로)' : `4개 × ${Math.min(st, O)}자리 (자리마다 새로)`}
         </text>
       </svg>

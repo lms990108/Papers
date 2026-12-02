@@ -10,23 +10,38 @@ export const fmt = (x, n = 2) => {
 
 // 가로가 넓은 SVG(viewBox 폭 560 이상)는 좁은 화면에서 글자가 너무 작아진다.
 // 이런 그림에만 최소 폭을 주고 바로 바깥 상자에서 가로로 밀어 볼 수 있게 한다.
-const WIDE_VIEWBOX = 560;
+const WIDE_VIEWBOX = 470;
 const WIDE_KEEP = 0.85;
 
 export function Viz({title, caption, children}) {
   const ref = useRef(null);
+  const [scrollable, setScrollable] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
     const apply = () => {
       el.querySelectorAll('svg[viewBox]').forEach((sv) => {
         const vb = sv.viewBox && sv.viewBox.baseVal;
-        if (vb && vb.width >= WIDE_VIEWBOX && !sv.dataset.wide) {
-          sv.dataset.wide = '1';
-          sv.style.minWidth = `${Math.round(vb.width * WIDE_KEEP)}px`;
+        if (!vb) return;
+        if (vb.width >= WIDE_VIEWBOX) {
+          if (!sv.style.minWidth || sv.dataset.autoMin) {
+            sv.style.minWidth = `${Math.round(vb.width * WIDE_KEEP)}px`;
+            sv.dataset.autoMin = '1';
+          }
           if (sv.parentElement) sv.parentElement.style.overflowX = 'auto';
+        } else if (sv.dataset.autoMin) {
+          // 그림이 화면 폭에 따라 viewBox를 바꾸면(좁은 배치) 자동으로 준 최소 폭을 걷는다.
+          sv.style.minWidth = '';
+          delete sv.dataset.autoMin;
         }
       });
+      // 옆으로 밀어야 전체가 보이는 상자가 있으면 안내를 띄운다.
+      let over = false;
+      el.querySelectorAll('[style*="overflow-x"]').forEach((n) => {
+        if (n.scrollWidth > n.clientWidth + 2) over = true;
+      });
+      if (el.style.overflowX && el.scrollWidth > el.clientWidth + 2) over = true;
+      setScrollable(over);
     };
     apply();
     let mo = null;
@@ -36,12 +51,17 @@ export function Viz({title, caption, children}) {
     } catch (e) {
       mo = null;
     }
-    return () => mo && mo.disconnect();
+    window.addEventListener('resize', apply);
+    return () => {
+      if (mo) mo.disconnect();
+      window.removeEventListener('resize', apply);
+    };
   }, []);
   return (
     <figure className={s.frame} ref={ref}>
       {title ? <div className={s.title}>{title}</div> : null}
       {children}
+      {scrollable ? <div className={s.scrollHint}>옆으로 밀어서 전체를 볼 수 있습니다</div> : null}
       {caption ? <figcaption className={s.caption}>{caption}</figcaption> : null}
     </figure>
   );

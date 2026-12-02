@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Slider, Bar, Note, fmt, styles as s} from '../../Viz';
-import {CHUNKS, QUESTIONS, rankChunks, box, tint} from './ragToy';
+import {CHUNKS, QUESTIONS, rankChunks, box} from './ragToy';
 
 const STEPS = ['문서', '조각(청크)', '검색', '붙이기', '답'];
 
@@ -18,7 +18,7 @@ export default function RagPipeline() {
   return (
     <Viz
       title="RAG 파이프라인: 문서에서 답까지"
-      caption="단계 버튼을 눌러 한 칸씩 넘기고, 질문과 k를 바꿔 보세요. 문서, 수 목록, 질문은 모두 설명용 값입니다. 답 칸은 실제 LLM 출력이 아니라, 필요한 청크가 입력에 들어갔는지에 따라 달라지는 장면을 보여 줍니다."
+      caption="단계 버튼이나 다음 버튼으로 한 칸씩 넘기고, 검색 단계부터 나오는 질문과 k를 바꿔 보세요. 문서, 수 목록, 질문은 모두 설명용 값입니다. 답 칸은 실제 LLM 출력이 아니라, 필요한 청크가 입력에 들어갔는지에 따라 달라지는 장면을 보여 줍니다."
     >
       <Controls>
         {STEPS.map((n, i) => (
@@ -26,26 +26,18 @@ export default function RagPipeline() {
             {i + 1}. {n}
           </Btn>
         ))}
+        <Btn onClick={() => setStep(Math.min(STEPS.length - 1, step + 1))}>다음 →</Btn>
       </Controls>
-      <Controls>
-        {QUESTIONS.map((x, i) => (
-          <Btn key={x.text} on={i === qi} onClick={() => setQi(i)}>
-            {x.text}
-          </Btn>
-        ))}
-        <Slider label="k (붙일 청크 수)" min={1} max={3} value={k} onChange={setK} />
-      </Controls>
-
-      <div style={{display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center', fontSize: '0.85rem', margin: '4px 0 10px'}}>
-        {STEPS.map((n, i) => (
-          <React.Fragment key={n}>
-            <span style={box({padding: '2px 10px', borderRadius: 999, fontWeight: i === step ? 700 : 400, background: i === step ? tint('var(--va)', 22) : i < step ? tint('var(--va)', 8) : undefined, borderColor: i === step ? 'var(--va)' : undefined})}>
-              {n}
-            </span>
-            {i < STEPS.length - 1 ? <span aria-hidden="true">→</span> : null}
-          </React.Fragment>
-        ))}
-      </div>
+      {step >= 2 ? (
+        <Controls>
+          {QUESTIONS.map((x, i) => (
+            <Btn key={x.text} on={i === qi} onClick={() => setQi(i)}>
+              {x.text}
+            </Btn>
+          ))}
+          <Slider label="k (붙일 청크 수)" min={1} max={3} value={k} onChange={setK} />
+        </Controls>
+      ) : null}
 
       {step === 0 ? (
         <div style={box()}>

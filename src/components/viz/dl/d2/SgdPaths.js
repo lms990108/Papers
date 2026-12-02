@@ -72,13 +72,12 @@ const build = () => {
 // SIM-END
 
 const DATA = build();
-const PER_EPOCH = {1: '1,000', 8: '125', 32: '32'};
-
 // ----- 지도(위)와 loss 곡선(아래)의 좌표 -----
-const W = 560;
-const H = 500;
-const L = 46;
-const R = 540;
+// 두 그림을 각각 폭 400짜리 svg로 나눠, 휴대폰에서도 가로로 밀지 않고 정답과 곡선 끝까지 한눈에 보이게 한다.
+const W = 400;
+const H = 204; // 지도 svg의 높이
+const L = 40;
+const R = 392;
 const D1 = [-0.5, 5];
 const D2 = [-0.4, 2];
 const SC = (R - L) / (D1[1] - D1[0]);
@@ -89,8 +88,9 @@ const my = (w2) => MB - (w2 - D2[0]) * SC;
 const inDomain = (p) => p[0] >= D1[0] && p[0] <= D1[1] && p[1] >= D2[0] && p[1] <= D2[1];
 const clampPt = (p) => [Math.min(D1[1], Math.max(D1[0], p[0])), Math.min(D2[1], Math.max(D2[0], p[1]))];
 
-const CT = 296;
-const CB = 450;
+const CT = 24; // 곡선 svg 안의 위치
+const CB = 154;
+const CH = 194; // 곡선 svg의 높이
 const EMIN = 0.002;
 const EMAX = 30;
 const LMIN = Math.log10(EMIN);
@@ -117,14 +117,14 @@ const CONTOURS = (() => {
   });
   return segs;
 })();
-// 등고선 이름표: 타원 위의 한 점(w1 = 3 + 0.55 sqrt(c))에 붙인다
-const LABELS = [1, 2, 4, 8].map((c) => ({c, w1: 3 + 0.55 * Math.sqrt(c), w2: 1 + Math.sqrt((c * (1 - 0.3025)) / 10)}));
+// 등고선 이름표: 타원 위의 한 점(w1 = 3 + 0.55 sqrt(c))에 붙인다. 겹치지 않게 E = 2와 8만 붙인다.
+const LABELS = [2, 8].map((c) => ({c, w1: 3 + 0.55 * Math.sqrt(c), w2: 1 + Math.sqrt((c * (1 - 0.3025)) / 10)}));
 
 const pts2 = (arr) => arr.map((p) => `${mx(p[0]).toFixed(1)},${my(p[1]).toFixed(1)}`).join(' ');
 const pts3 = (arr) => arr.map((e, k) => `${cx(k).toFixed(1)},${cy(e).toFixed(1)}`).join(' ');
 
 // 시작점 a에서 (dx, dy) 쪽으로 길이 len(px)짜리 화살표
-function Arrow({a, dx, dy, color, len = 38}) {
+function Arrow({a, dx, dy, color, len = 34}) {
   const n = Math.hypot(dx, dy);
   if (!(n > 1e-12)) return null;
   const ux = dx / n;
@@ -135,7 +135,7 @@ function Arrow({a, dx, dy, color, len = 38}) {
   const py = ux;
   return (
     <g>
-      <line x1={a.X} y1={a.Y} x2={bx} y2={by} stroke={color} strokeWidth={3} strokeLinecap="round" />
+      <line x1={a.X} y1={a.Y} x2={bx} y2={by} stroke={color} strokeWidth={2.5} strokeLinecap="round" />
       <polygon points={`${bx + ux * 7},${by + uy * 7} ${bx + px * 5},${by + py * 5} ${bx - px * 5},${by - py * 5}`} fill={color} />
     </g>
   );
@@ -210,12 +210,10 @@ export default function SgdPaths() {
     }
   }
 
-  const epochs = (K * bs) / N;
-
   return (
     <Viz
       title="같은 시작점에서 출발한 full batch와 SGD"
-      caption={`위는 파라미터 (w₁, w₂)의 지도이고 가는 선은 오차가 같은 점을 이은 등고선입니다(E = 1, 2, 4, 8, 16). 정답 (3, 1)이 가장 안쪽입니다. 표본마다 오차의 바닥이 조금씩 달라서, 표본 하나가 가리키는 방향은 전체 평균과 다릅니다. 평균 기울기는 앞 문서의 곡면 E(w₁, w₂) = (w₁ − 3)² + 10(w₂ − 1)²과 같고, 두 길 모두 learning rate는 ${EPS}입니다. 아래는 갱신할 때마다 전체 데이터로 잰 오차 E이고, 세로 눈금은 한 칸마다 10배(로그 눈금)라서 작은 값의 오르내림도 보입니다. 빨강 점은 E가 오른 갱신입니다.`}
+      caption={`위는 파라미터 (w₁, w₂)의 지도이고 가는 선은 오차가 같은 점을 이은 등고선(E = 1, 2, 4, 8, 16)입니다. 가장 안쪽의 (3, 1)이 정답입니다. 아래는 갱신마다 전체 데이터로 잰 오차 E이고 세로 눈금은 한 칸마다 10배(로그 눈금)입니다. 빨강 점은 E가 오른 갱신입니다. 표본 1,000개는 설명용으로 만든 데이터이고 두 길 모두 learning rate는 ${EPS}입니다.`}
     >
       <Controls>
         <span className={s.ts}>batch size</span>
@@ -227,12 +225,11 @@ export default function SgdPaths() {
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
         <Btn onClick={() => { setPlaying(false); setT(Math.max(0, k - 1)); }}>이전 갱신</Btn>
         <Btn onClick={() => { setPlaying(false); setT(Math.min(K, k + 1)); }}>다음 갱신</Btn>
-        <Btn onClick={() => setT(0)}>처음으로</Btn>
       </Controls>
       <div style={{fontSize: '0.85rem', margin: '4px 0'}}>
-        <span style={{color: 'var(--va)', fontWeight: 700}}>파랑 길</span>은 full batch(표본 1,000개 전체의 평균 기울기), <span style={{color: 'var(--vb)', fontWeight: 700}}>주황 길</span>은 batch size {bs}인 SGD입니다. 이번 갱신 직전의 SGD 위치에서 <span style={{color: 'var(--vok)', fontWeight: 700}}>초록 화살표</span>는 전체 평균이 가리키는 내리막 방향, <span style={{color: 'var(--vb)', fontWeight: 700}}>주황 화살표</span>는 이번 batch가 실제로 간 방향입니다.
+        <span style={{color: 'var(--va)', fontWeight: 700}}>파랑 길</span>은 full batch(표본 1,000개의 평균 기울기), <span style={{color: 'var(--vb)', fontWeight: 700}}>주황 길</span>은 batch size {bs}인 SGD입니다. 화살표는 이번 갱신 직전의 SGD 위치에서 <span style={{color: 'var(--vok)', fontWeight: 700}}>초록</span>이 전체 평균의 내리막 방향, <span style={{color: 'var(--vb)', fontWeight: 700}}>주황</span>이 이번 batch가 실제로 간 방향입니다.
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} style={{maxWidth: 640, margin: '0 auto', display: 'block'}} role="img" aria-label="등고선 지도 위에서 full batch 경사하강법의 매끈한 경로와 mini-batch SGD의 흔들리는 경로를 비교하고, 아래에 갱신 횟수에 따른 오차 곡선을 보여 주는 그림">
+      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} style={{maxWidth: 560}} role="img" aria-label="등고선 지도 위에서 full batch 경사하강법의 매끈한 경로와 mini-batch SGD의 흔들리는 경로를 비교하는 그림">
         <rect x={L} y={MT} width={R - L} height={MB - MT} fill="none" stroke="var(--ifm-color-emphasis-400)" />
         {CONTOURS.map((sg, i) => (
           <polyline key={i} points={pts2(sg.run)} fill="none" stroke="var(--ifm-color-emphasis-500)" strokeWidth={1.2} />
@@ -269,8 +266,8 @@ export default function SgdPaths() {
 
         {arrows ? (
           <g>
-            <Arrow a={arrows.a} dx={arrows.full.dx} dy={arrows.full.dy} color="var(--vok)" len={40} />
-            <Arrow a={arrows.a} dx={arrows.batch.dx} dy={arrows.batch.dy} color="var(--vb)" len={30} />
+            <Arrow a={arrows.a} dx={arrows.full.dx} dy={arrows.full.dy} color="var(--vok)" len={34} />
+            <Arrow a={arrows.a} dx={arrows.batch.dx} dy={arrows.batch.dy} color="var(--vb)" len={26} />
           </g>
         ) : null}
 
@@ -279,8 +276,9 @@ export default function SgdPaths() {
         <circle cx={mx(gdNow[0])} cy={my(gdNow[1])} r={6.5} fill="var(--va)" stroke="var(--ifm-background-surface-color)" strokeWidth={2} />
         <circle cx={mx(sgdNow[0])} cy={my(sgdNow[1])} r={6.5} fill="var(--vb)" stroke="var(--ifm-background-surface-color)" strokeWidth={2} />
 
-        {/* loss 곡선 */}
-        <text x={L} y={CT - 12} className={s.ts} style={{fontWeight: 700}}>갱신 횟수에 따른 오차 E</text>
+      </svg>
+      <svg viewBox={`0 0 ${W} ${CH}`} className={s.svg} style={{maxWidth: 560}} role="img" aria-label="갱신 횟수에 따른 오차 E의 곡선. full batch는 매끈하게 내려가고 SGD는 흔들리며 내려간다">
+        <text x={L} y={CT - 10} className={s.ts} style={{fontWeight: 700}}>갱신 횟수에 따른 오차 E</text>
         <rect x={L} y={CT} width={R - L} height={CB - CT} fill="none" stroke="var(--ifm-color-emphasis-400)" />
         {[0.01, 0.1, 1, 10].map((v) => (
           <g key={v}>
@@ -294,7 +292,7 @@ export default function SgdPaths() {
             <text x={cx(v)} y={CB + 16} textAnchor="middle" className={s.ts}>{v}</text>
           </g>
         ))}
-        <text x={R} y={CB + 32} textAnchor="end" className={s.ts}>갱신 횟수</text>
+        <text x={R} y={CB + 34} textAnchor="end" className={s.ts}>갱신 횟수</text>
         <polyline points={pts3(gdLoss.slice(0, k + 1))} fill="none" stroke="var(--va)" strokeWidth={2.5} />
         <polyline points={pts3(run.loss.slice(0, k + 1))} fill="none" stroke="var(--vb)" strokeWidth={2} />
         {run.loss.slice(0, k + 1).map((e, i) => (run.upAt[i] ? <circle key={i} cx={cx(i)} cy={cy(e)} r={3.5} fill="var(--vbad)" /> : null))}
@@ -303,15 +301,10 @@ export default function SgdPaths() {
       </svg>
       <Stats>
         <Stat label="갱신 횟수" value={`${k} / ${K}`} />
-        <Stat label="full batch의 E" value={tr(gdLoss[k], 3)} tone="good" />
-        <Stat label="SGD의 E" value={tr(run.loss[k], 3)} tone={up ? 'bad' : 'good'} />
-        <Stat label="SGD가 E를 올린 갱신" value={`${ups}번`} />
+        <Stat label="SGD가 E를 올린 갱신" value={`${ups}번`} tone={up ? 'bad' : undefined} />
         <Stat label="한 갱신에 읽는 표본" value={`1,000개 / ${bs}개`} />
       </Stats>
       <Note>{note}</Note>
-      <Note>
-        표본 1,000개에 batch size {bs}이면 한 epoch가 {PER_EPOCH[bs]}번 갱신입니다{bs === 32 ? '(1,000 ÷ 32 = 31.25라서 남는 표본까지 묶어 32번)' : ''}. 그림의 60번 갱신은 {tr(epochs, 2)} epoch에 해당합니다. full batch는 한 갱신에 표본을 모두 읽으므로 갱신 한 번의 계산이 SGD의 {tr(N / bs, 2)}배입니다.
-      </Note>
     </Viz>
   );
 }

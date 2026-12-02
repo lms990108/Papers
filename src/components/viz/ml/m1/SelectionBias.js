@@ -2,7 +2,11 @@ import React, {useMemo, useState} from 'react';
 import {Viz, Controls, Slider, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
 import {mulberry32} from '../../annSim';
 
-const NS = [10, 20, 40, 100];
+// 본문의 설정과 같게 문장 수 20으로 고정하고, 후보 수 K만 바꿉니다.
+const N = 20;
+const MAXK = 50;
+// 첫 화면에 쓰는 한 번의 결과(고정 시드): K = 20에서 검증 0.75, 새 시험 0.50입니다.
+const FIRST_SEED = 9;
 const W = 480;
 const L = 24;
 const R = 24;
@@ -52,53 +56,54 @@ function Strip({title, vals, pick, y}) {
 
 export default function SelectionBias() {
   const [K, setK] = useState(20);
-  const [ni, setNi] = useState(1);
-  const [seed, setSeed] = useState(1);
-  const n = NS[ni];
+  const [seed, setSeed] = useState(FIRST_SEED);
 
-  const trial = useMemo(() => {
-    const r = mulberry32(seed * 7919 + K * 31 + n);
+  // 후보 50개를 한 번에 만들어 두고 앞의 K개만 씁니다. K를 바꿔도 같은 후보가 늘고 줄 뿐입니다.
+  const all = useMemo(() => {
+    const r = mulberry32(seed * 7919 + N);
     const acc = () => {
       let h = 0;
-      for (let i = 0; i < n; i += 1) if (r() < 0.5) h += 1;
-      return h / n;
+      for (let i = 0; i < N; i += 1) if (r() < 0.5) h += 1;
+      return h / N;
     };
     const val = [];
     const test = [];
-    for (let i = 0; i < K; i += 1) val.push(acc());
-    for (let i = 0; i < K; i += 1) test.push(acc());
+    for (let i = 0; i < MAXK; i += 1) val.push(acc());
+    for (let i = 0; i < MAXK; i += 1) test.push(acc());
+    return {val, test};
+  }, [seed]);
+
+  const trial = useMemo(() => {
+    const val = all.val.slice(0, K);
+    const test = all.test.slice(0, K);
     let best = 0;
     val.forEach((v, i) => {
       if (v > val[best]) best = i;
     });
     return {val, test, best};
-  }, [K, n, seed]);
+  }, [all, K]);
 
-  const em = expectedMax(n, K);
+  const em = expectedMax(N, K);
 
   return (
     <Viz
       title="찍는 것과 같은 후보도 많이 고르면 점수가 부풀려집니다"
-      caption="진짜 정확도가 모두 0.5인 후보 K개를 문장 n개로 재어 가장 높은 것을 고릅니다. 위 줄은 후보들의 검증 점수, 아래 줄은 같은 후보를 새 시험으로 잰 점수입니다. 주황 점이 고른 후보입니다."
+      caption="진짜 정확도가 모두 0.5인 후보 K개를 문장 20개로 재어 가장 높은 것을 고릅니다. 위 줄은 후보들의 검증 점수, 아래 줄은 같은 후보를 새 시험으로 잰 점수입니다. 주황 점이 고른 후보입니다. 첫 화면은 고정 시드로 한 번 뽑은 결과이고, 기댓값은 정확한 계산입니다."
     >
       <Controls>
-        <Slider label="후보 수 K" min={1} max={50} step={1} value={K} onChange={setK} />
-        <Slider label="문장 수 n" min={0} max={NS.length - 1} step={1} value={ni} onChange={setNi} format={() => String(n)} />
+        <Slider label="후보 수 K" min={1} max={MAXK} step={1} value={K} onChange={setK} />
         <Btn onClick={() => setSeed(seed + 1)}>한 번 더 해 보기</Btn>
-        <Btn on={K === 20 && n === 20} onClick={() => {setK(20); setNi(1);}}>본문 설정 (20, 20)</Btn>
       </Controls>
       <svg viewBox={'0 0 ' + W + ' 190'} className={s.svg} role="img" aria-label="후보들의 검증 점수와 같은 후보의 새 시험 점수">
         <Strip title="후보 K개의 검증 점수" vals={trial.val} pick={trial.best} y={70} />
         <Strip title="같은 후보들의 새 시험 점수" vals={trial.test} pick={trial.best} y={160} />
       </svg>
       <Stats>
-        <Stat label="고른 후보의 검증 점수 (이번 시도)" value={fmt(trial.val[trial.best], 3)} />
-        <Stat label="그 후보의 새 시험 점수 (이번 시도)" value={fmt(trial.test[trial.best], 3)} />
-        <Stat label="고른 점수의 기댓값 (정확한 계산)" value={fmt(em, 3)} tone={em > 0.55 ? 'bad' : undefined} />
-        <Stat label="새 시험 점수의 기댓값" value="0.500" tone="good" />
+        <Stat label="고른 후보의 검증 점수" value={fmt(trial.val[trial.best], 3)} tone={trial.val[trial.best] > 0.55 ? 'bad' : undefined} />
+        <Stat label="같은 후보의 새 시험 점수" value={fmt(trial.test[trial.best], 3)} />
       </Stats>
       <Note>
-        K = 20, n = 20이면 기댓값이 0.706입니다. 본문의 1000번 평균 0.709와 0.706은 이 값 둘레에서 나온 것이고, 그 후보를 새 시험으로 재면 0.498로 0.5에 가깝습니다. 후보가 많을수록, 문장이 적을수록 부풀림이 커집니다. K = 1이면 고르는 일이 없어 부풀림도 없습니다.
+        지금 K = {K}에서 고른 점수의 기댓값은 {fmt(em, 3)}이고, 그 후보를 새 시험으로 재면 기댓값이 0.500입니다. K = 20이면 0.706이고, 본문의 1000번 평균 0.709와 0.706, 새 시험 0.498은 이 값 둘레에서 나온 것입니다. K = 1이면 고르는 일이 없어 부풀림도 없습니다.
       </Note>
     </Viz>
   );

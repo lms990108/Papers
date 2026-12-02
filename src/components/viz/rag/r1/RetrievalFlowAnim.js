@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 
 // 검색의 한 바퀴를 자동으로 재생한다.
@@ -12,9 +12,10 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 //     질문 라벨은 x축 아래(y 260), 각도 글자는 원점 오른쪽 위, 청크 라벨은 점의 오른쪽.
 //   오른쪽 패널 x 214~474, y 46~268: 행 3개(높이 40, 피치 46, 윗변 70/116/162), 행 아래 y 210 구분선 뒤 계산 3줄(y 226/242/258)
 //   context 상자 x 6~474, y 276~336: 제목 y 292, 알약 y 300~326 (폭 합계 최대 약 410)
+// 좁은 화면(그림 폭 500px 미만)에서는 viewBox 300 x 606의 세로 배치로 바꿔 글자가 줄어들지 않게 한다.
+//   단계 막대 알약 폭 57, 평면 패널 y 46~268(폭 288, 원점 x 70), 목록 패널 y 276~498(폭 288),
+//   context 상자 y 506~598(알약이 넘치면 다음 줄로 내린다)
 
-const W = 480;
-const H = 344;
 const STEP_MS = 3200;
 
 const Q = [1, 0];
@@ -46,10 +47,8 @@ const STAGES = ['1 임베딩', '2 점수', '3 순위', '4 top-k', '5 context'];
 const STAGE_OF = [0, 0, 1, 1, 1, 2, 3, 4];
 
 // 평면 좌표
-const OX = 34;
 const OY = 244;
 const U = 100;
-const px = (v) => [OX + v[0] * U, OY - v[1] * U];
 
 function calcLines(c) {
   const normTxt = c.norm === 1 ? '1' : `√2=${num(c.norm)}`;
@@ -67,6 +66,25 @@ export default function RetrievalFlowAnim() {
   const [still, setStill] = useState(false);
   const [k, setK] = useState(1);
   const [ans, setAns] = useState('A');
+  const [narrow, setNarrow] = useState(false);
+  const wrap = useRef(null);
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return undefined;
+    const fit = () => setNarrow(el.clientWidth < 500);
+    fit();
+    let ro = null;
+    try {
+      ro = new ResizeObserver(fit);
+      ro.observe(el);
+    } catch (e) {
+      ro = null;
+    }
+    return () => {
+      if (ro) ro.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     let reduce = false;
@@ -128,19 +146,45 @@ export default function RetrievalFlowAnim() {
   const trMove = still ? 'none' : 'transform 700ms ease, opacity 500ms ease';
   const trBox = still ? 'none' : 'fill 400ms ease, stroke 400ms ease, stroke-width 400ms ease';
 
+  // 화면 폭에 따른 배치
+  const W = narrow ? 300 : 480;
+  const OX = narrow ? 70 : 34;
+  const px = (v) => [OX + v[0] * U, OY - v[1] * U];
+  const stageW = narrow ? 57 : 90;
+  const stageStep = narrow ? 59.5 : 96;
+  const PX = 6; // 평면 패널
+  const PW = narrow ? 288 : 200;
+  const LX = narrow ? 6 : 214; // 목록 패널
+  const LY = narrow ? 276 : 46;
+  const LW = narrow ? 288 : 260;
+  const RW = LW - 8; // 행 폭
+  const CY0 = narrow ? 506 : 276; // context 상자
+  const CBW = narrow ? 288 : 468;
+  const CBH = narrow ? 92 : 60;
+  const H = CY0 + CBH + 8;
+
   const curChunk = ph >= 2 && ph <= 4 ? ['A', 'B', 'C'][ph - 2] : null;
   const picking = ph >= PICK_PHASE;
 
   // context 알약 위치: 고른 청크를 순위 순서로, 그 뒤에 질문
   const pillW = (c) => c.w + (c.id === ans ? 44 : 0);
   let cx = 18;
+  let crow = 0;
+  const place = (w) => {
+    if (cx + w > PX + CBW - 10 && cx > 18) {
+      cx = 18;
+      crow += 1;
+    }
+    const pos = {x: cx, row: crow};
+    cx += w + 8;
+    return pos;
+  };
   const pillPos = {};
   RANKED.forEach((c) => {
     const inTop = topIds.includes(c.id);
-    pillPos[c.id] = {x: cx, show: inTop};
-    if (inTop) cx += pillW(c) + 8;
+    pillPos[c.id] = inTop ? {...place(pillW(c)), show: true} : {x: cx, row: crow, show: false};
   });
-  const qPillX = cx;
+  const qPos = place(64);
 
   const colorOf = (id) => {
     if (picking) return topIds.includes(id) ? 'var(--vok)' : 'var(--ifm-color-emphasis-400)';
@@ -156,7 +200,7 @@ export default function RetrievalFlowAnim() {
   };
   const arc = curChunk ? arcFor(curChunk) : null;
 
-  const rowTop = (slot) => 70 + slot * 46;
+  const rowTop = (slot) => LY + 24 + slot * 46;
 
   return (
     <Viz
@@ -180,10 +224,11 @@ export default function RetrievalFlowAnim() {
           <Btn key={`ans-${c.id}`} on={ans === c.id} onClick={() => chooseAns(c.id)}>{`${c.id} ${c.name}`}</Btn>
         ))}
       </Controls>
+      <div ref={wrap}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
-        style={{maxWidth: 560, margin: '0 auto', display: 'block'}}
+        style={{maxWidth: narrow ? 420 : 560, margin: '0 auto', display: 'block'}}
         role="img"
         aria-label="질문이 벡터가 되고, 청크 벡터 세 개와 코사인 점수를 비교하고, 점수가 큰 순서로 위에서 k개를 골라 prompt의 context에 붙이는 검색 과정"
       >
@@ -191,9 +236,9 @@ export default function RetrievalFlowAnim() {
         {STAGES.map((name, n) => {
           const on = STAGE_OF[ph] === n;
           return (
-            <g key={`stage-${n}`} transform={`translate(${3 + 96 * n}, 6)`}>
+            <g key={`stage-${n}`} transform={`translate(${3 + stageStep * n}, 6)`}>
               <rect
-                width={90}
+                width={stageW}
                 height={28}
                 rx={14}
                 style={{
@@ -203,13 +248,13 @@ export default function RetrievalFlowAnim() {
                   transition: trBox,
                 }}
               />
-              <text x={45} y={19} textAnchor="middle" className={on ? s.t : s.ts} style={{fontWeight: on ? 700 : 400}}>{name}</text>
+              <text x={stageW / 2} y={19} textAnchor="middle" className={on && !narrow ? s.t : s.ts} style={{fontWeight: on ? 700 : 400}}>{name}</text>
             </g>
           );
         })}
 
         {/* 왼쪽: 벡터 공간 */}
-        <rect x={6} y={46} width={200} height={222} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
+        <rect x={PX} y={46} width={PW} height={222} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
         <text x={14} y={62} className={s.ts}>2차원 벡터 공간</text>
         <line x1={OX} y1={OY} x2={OX + 156} y2={OY} style={{stroke: 'var(--ifm-color-emphasis-400)', strokeWidth: 1}} />
         <line x1={OX} y1={OY} x2={OX} y2={OY - 148} style={{stroke: 'var(--ifm-color-emphasis-400)', strokeWidth: 1}} />
@@ -262,8 +307,8 @@ export default function RetrievalFlowAnim() {
         })}
 
         {/* 오른쪽: 청크 목록과 점수 */}
-        <rect x={214} y={46} width={260} height={222} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
-        <text x={222} y={62} className={s.ts}>청크 임베딩과 질문의 코사인 점수</text>
+        <rect x={LX} y={LY} width={LW} height={222} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
+        <text x={LX + 8} y={LY + 16} className={s.ts}>청크 임베딩과 질문의 코사인 점수</text>
 
         {SCORED.map((c, idx) => {
           const slot = ph >= RANK_PHASE ? RANK_OF[c.id] - 1 : idx;
@@ -279,11 +324,11 @@ export default function RetrievalFlowAnim() {
               ? 'color-mix(in srgb, var(--va) 12%, var(--ifm-background-surface-color))'
               : 'var(--ifm-background-surface-color)';
           return (
-            <g key={`row-${c.id}`} style={{transform: `translate(218px, ${top}px)`, opacity: dim ? 0.5 : 1, transition: trMove}}>
+            <g key={`row-${c.id}`} style={{transform: `translate(${LX + 4}px, ${top}px)`, opacity: dim ? 0.5 : 1, transition: trMove}}>
               <rect
                 x={0}
                 y={0}
-                width={252}
+                width={RW}
                 height={40}
                 rx={6}
                 style={{fill, stroke, strokeWidth: cur || sel ? 2 : 1, transition: trBox}}
@@ -297,19 +342,19 @@ export default function RetrievalFlowAnim() {
                   <text x={101} y={33.5} textAnchor="middle" className={s.ts} style={{fontWeight: 700, fill: 'var(--vc)'}}>정답</text>
                 </g>
               ) : null}
-              <rect x={146} y={15} width={66} height={10} rx={3} style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'none', strokeWidth: 0}} />
-              <rect x={146} y={15} width={Math.max(0, c.cos) * 66} height={10} rx={3} style={{fill: sel ? 'var(--vok)' : 'var(--vb)', stroke: 'none', strokeWidth: 0, opacity: scored ? 1 : 0, transition: tr}} />
-              <text x={246} y={25} textAnchor="end" className={s.t} style={{fontWeight: 700}}>{scored ? num(c.cos) : '–'}</text>
+              <rect x={146} y={15} width={RW - 186} height={10} rx={3} style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'none', strokeWidth: 0}} />
+              <rect x={146} y={15} width={Math.max(0, c.cos) * (RW - 186)} height={10} rx={3} style={{fill: sel ? 'var(--vok)' : 'var(--vb)', stroke: 'none', strokeWidth: 0, opacity: scored ? 1 : 0, transition: tr}} />
+              <text x={RW - 6} y={25} textAnchor="end" className={s.t} style={{fontWeight: 700}}>{scored ? num(c.cos) : '–'}</text>
             </g>
           );
         })}
 
-        <line x1={222} y1={210} x2={466} y2={210} style={{stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
+        <line x1={LX + 8} y1={LY + 164} x2={LX + LW - 8} y2={LY + 164} style={{stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
         {zone.map((line, n) => (
           <text
             key={`zone-${n}`}
-            x={222}
-            y={226 + n * 16}
+            x={LX + 8}
+            y={LY + 180 + n * 16}
             className={s.ts}
             style={{fontWeight: zoneTone && n === 1 ? 700 : 400, fill: zoneTone && n === 1 ? zoneTone : 'var(--ifm-color-emphasis-700)'}}
           >
@@ -320,30 +365,31 @@ export default function RetrievalFlowAnim() {
         {/* 아래: context 상자 */}
         <rect
           x={6}
-          y={276}
-          width={468}
-          height={60}
+          y={CY0}
+          width={CBW}
+          height={CBH}
           rx={8}
           style={{fill: 'var(--ifm-background-surface-color)', stroke: ph >= CTX_PHASE ? 'var(--vok)' : 'var(--ifm-color-emphasis-300)', strokeWidth: ph >= CTX_PHASE ? 2 : 1, strokeDasharray: ph >= CTX_PHASE ? 'none' : '5 4', transition: trBox}}
         />
-        <text x={14} y={292} className={s.ts}>context: prompt에 붙는 자리 (고른 청크 + 질문)</text>
+        <text x={14} y={CY0 + 16} className={s.ts}>context: prompt에 붙는 자리 (고른 청크 + 질문)</text>
         {RANKED.map((c) => {
           const pos = pillPos[c.id];
           const w = pillW(c);
           const on = ph >= CTX_PHASE && pos.show;
           return (
-            <g key={`pill-${c.id}`} style={{transform: `translate(${pos.x}px, 300px)`, opacity: on ? 1 : 0, transition: trMove}}>
+            <g key={`pill-${c.id}`} style={{transform: `translate(${pos.x}px, ${CY0 + 24 + pos.row * 32}px)`, opacity: on ? 1 : 0, transition: trMove}}>
               <rect x={0} y={0} width={w} height={26} rx={6} style={{fill: 'color-mix(in srgb, var(--vok) 14%, var(--ifm-background-surface-color))', stroke: 'var(--vok)', strokeWidth: 1.5}} />
               <text x={8} y={18} className={s.t} style={{fontWeight: 700}}>{`${c.id} ${c.name}`}</text>
               {c.id === ans ? <text x={w - 8} y={18} textAnchor="end" className={s.ts} style={{fontWeight: 700, fill: 'var(--vc)'}}>정답</text> : null}
             </g>
           );
         })}
-        <g style={{transform: `translate(${qPillX}px, 300px)`, opacity: ph >= CTX_PHASE ? 1 : 0, transition: trMove}}>
+        <g style={{transform: `translate(${qPos.x}px, ${CY0 + 24 + qPos.row * 32}px)`, opacity: ph >= CTX_PHASE ? 1 : 0, transition: trMove}}>
           <rect x={0} y={0} width={64} height={26} rx={6} style={{fill: 'color-mix(in srgb, var(--va) 14%, var(--ifm-background-surface-color))', stroke: 'var(--va)', strokeWidth: 1.5}} />
           <text x={8} y={18} className={s.t} style={{fontWeight: 700}}>질문 q</text>
         </g>
       </svg>
+      </div>
       <Stats>
         <Stat label="정답이 들어오는 최소 k" value={ph >= RANK_PHASE ? `${minK}` : '-'} />
         <Stat label="지금 k" value={`${k}`} />
