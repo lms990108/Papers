@@ -33,7 +33,9 @@ export default function Home() {
   return (
     <div className={styles.home}>
       <header className={styles.hero}>
-        <h1 className={styles.heroTitle}>Dustin's Papers</h1>
+        <h1 className={styles.heroTitle}>
+          <span className={styles.heroMark}>Dustin's Papers</span>
+        </h1>
         <nav className={styles.entries} aria-label="섹션">
           <Link to="/learn" className={styles.entry}>Study</Link>
           <Link to="/paper" className={styles.entry}>Papers</Link>
@@ -53,7 +55,7 @@ export default function Home() {
               <ul className={styles.topics}>
                 {area.items.map((item) => (
                   <li key={item.href}>
-                    <Link to={item.href} className={styles.topic}>{short(item.label)}</Link>
+                    <Link to={item.href} className={styles.topic}>{item.customProps?.short ?? short(item.label)}</Link>
                   </li>
                 ))}
               </ul>

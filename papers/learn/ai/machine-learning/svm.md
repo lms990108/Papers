@@ -1,6 +1,8 @@
 ---
 title: 서포트 벡터 머신 (support vector machine, SVM)
 sidebar_position: 51
+sidebar_custom_props:
+  short: SVM
 mdx:
   format: mdx
 ---

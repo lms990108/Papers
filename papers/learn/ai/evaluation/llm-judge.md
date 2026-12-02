@@ -1,6 +1,8 @@
 ---
 title: LLM 심판 (LLM-as-a-judge)
 sidebar_position: 4
+sidebar_custom_props:
+  short: LLM-as-a-judge
 mdx:
   format: mdx
 ---

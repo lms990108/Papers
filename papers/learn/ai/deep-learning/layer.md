@@ -1,6 +1,8 @@
 ---
 title: 층 (layer)
 sidebar_position: 9
+sidebar_custom_props:
+  short: layer
 mdx:
   format: mdx
 ---

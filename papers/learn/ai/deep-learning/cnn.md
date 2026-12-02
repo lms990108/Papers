@@ -1,6 +1,8 @@
 ---
 title: 합성곱 신경망 (convolutional neural network, CNN)
 sidebar_position: 42
+sidebar_custom_props:
+  short: CNN
 mdx:
   format: mdx
 ---

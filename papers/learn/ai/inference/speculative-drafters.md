@@ -1,6 +1,8 @@
 ---
 title: 추측 디코딩의 drafter (acceptance length, EAGLE, MTP, block-parallel)
 sidebar_position: 8
+sidebar_custom_props:
+  short: speculative decoding의 drafter
 mdx:
   format: mdx
 ---

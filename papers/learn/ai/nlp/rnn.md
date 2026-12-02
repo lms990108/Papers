@@ -1,6 +1,8 @@
 ---
 title: 순환 신경망 (recurrent neural network, RNN)
 sidebar_position: 31
+sidebar_custom_props:
+  short: RNN
 mdx:
   format: mdx
 ---

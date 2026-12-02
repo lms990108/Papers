@@ -1,6 +1,8 @@
 ---
 title: 버트 (BERT)
 sidebar_position: 36
+sidebar_custom_props:
+  short: BERT
 mdx:
   format: mdx
 ---

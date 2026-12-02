@@ -1,6 +1,8 @@
 ---
 title: 비터비 (Viterbi)
 sidebar_position: 53
+sidebar_custom_props:
+  short: Viterbi
 mdx:
   format: mdx
 ---

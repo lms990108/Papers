@@ -1,6 +1,8 @@
 ---
 title: 도구 호출 (tool calling)
 sidebar_position: 1.3
+sidebar_custom_props:
+  short: tool calling
 mdx:
   format: mdx
 ---

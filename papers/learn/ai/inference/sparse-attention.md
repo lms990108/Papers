@@ -1,6 +1,8 @@
 ---
 title: 희소 어텐션 (sparse attention, DSA, indexer)
 sidebar_position: 7
+sidebar_custom_props:
+  short: sparse attention
 mdx:
   format: mdx
 ---

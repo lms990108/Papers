@@ -1,6 +1,8 @@
 ---
 title: 확률적 경사하강법 (SGD)
 sidebar_position: 12
+sidebar_custom_props:
+  short: SGD
 mdx:
   format: mdx
 ---

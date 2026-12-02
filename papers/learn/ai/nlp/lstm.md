@@ -1,6 +1,8 @@
 ---
 title: 장단기 메모리 (LSTM)
 sidebar_position: 32
+sidebar_custom_props:
+  short: LSTM
 mdx:
   format: mdx
 ---

@@ -1,6 +1,8 @@
 ---
 title: 전방 알고리즘 (forward algorithm)
 sidebar_position: 54
+sidebar_custom_props:
+  short: forward algorithm
 mdx:
   format: mdx
 ---

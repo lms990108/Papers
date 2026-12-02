@@ -25,6 +25,15 @@
   line-height: 1.05;
 }
 
+.heroMark {
+  background-image: linear-gradient(var(--hl), var(--hl));
+  background-repeat: no-repeat;
+  background-position: 0 92%;
+  background-size: 100% 0.42em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 .entries {
   display: flex;
   flex-wrap: wrap;

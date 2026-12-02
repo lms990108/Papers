@@ -1,6 +1,8 @@
 ---
 title: 워드투벡터 (Word2Vec)
 sidebar_position: 29
+sidebar_custom_props:
+  short: Word2Vec
 mdx:
   format: mdx
 ---

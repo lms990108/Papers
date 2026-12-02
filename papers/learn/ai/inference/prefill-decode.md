@@ -1,6 +1,8 @@
 ---
 title: 프리필과 디코드 (prefill, decode)
 sidebar_position: 1
+sidebar_custom_props:
+  short: prefill과 decode
 mdx:
   format: mdx
 ---

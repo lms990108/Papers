@@ -1,6 +1,8 @@
 ---
 title: 디퓨전과 플로 (diffusion, flow)
 sidebar_position: 48
+sidebar_custom_props:
+  short: diffusion과 flow
 mdx:
   format: mdx
 ---
