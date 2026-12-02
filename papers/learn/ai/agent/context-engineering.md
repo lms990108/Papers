@@ -125,7 +125,7 @@ compaction은 기록을 요약 하나로 바꿉니다. Anthropic의 token 기준
 
 하위 에이전트는 자기 context에서 읽고 요약만 돌려줍니다. Anthropic 글은 이 요약이 1,000~2,000 token 정도인 경우가 많다고 적습니다. 효과와 총 token 계산은 → [멀티 에이전트](./multi-agent.md)에 있습니다.
 
-prompt caching은 같은 앞부분을 다시 계산하지 않는 기법이고 context를 줄여 주지는 않습니다. 원리는 → [KV 캐시](../inference/kv-cache.md), 엔진 쪽은 → [컨티뉴어스 배칭](../inference/serving.md)에 있고 여기서는 깨지는 조건만 봅니다. 두 제공사 모두 앞에서부터 정확히 같은 구간만 재사용합니다. Anthropic은 `tools`, `system`, `messages` 순서의 prefix이고 도구 정의(이름, 설명, 파라미터)를 바꾸면 세 구간의 캐시가 모두 무효입니다. 기본 TTL은 5분입니다(1시간 옵션이 있음). 최소 길이도 모델마다 있어 짧은 prompt는 조용히 캐시되지 않습니다. OpenAI는 도구 이름, 설명, schema, 순서를 바꾸면 prefix가 달라지고, 시각처럼 매번 바뀌는 값은 뒤에 두라고 합니다. 확인은 응답의 usage에서 합니다. Anthropic은 `cache_read_input_tokens`와 `cache_creation_input_tokens`, OpenAI는 `usage.input_tokens_details.cached_tokens`입니다.
+prompt caching은 같은 앞부분을 다시 계산하지 않는 기법이고 context를 줄여 주지는 않습니다. 원리와 엔진·API 쪽 구현은 → [프롬프트 캐싱](../inference/prompt-caching.md)에 있고 여기서는 깨지는 조건만 봅니다. 두 제공사 모두 앞에서부터 정확히 같은 구간만 재사용합니다. Anthropic은 `tools`, `system`, `messages` 순서의 prefix이고 도구 정의(이름, 설명, 파라미터)를 바꾸면 세 구간의 캐시가 모두 무효입니다. 기본 TTL은 5분입니다(1시간 옵션이 있음). 최소 길이도 모델마다 있어 짧은 prompt는 조용히 캐시되지 않습니다. OpenAI는 도구 이름, 설명, schema, 순서를 바꾸면 prefix가 달라지고, 시각처럼 매번 바뀌는 값은 뒤에 두라고 합니다. 확인은 응답의 usage에서 합니다. Anthropic은 `cache_read_input_tokens`와 `cache_creation_input_tokens`, OpenAI는 `usage.input_tokens_details.cached_tokens`입니다.
 
 ## 계산
 
