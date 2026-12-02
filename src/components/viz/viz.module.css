@@ -1,5 +1,5 @@
 .frame {
-  --va: #2563eb;
+  --va: #23468c;
   --vb: #ea580c;
   --vc: #7c3aed;
   --vok: #15803d;
@@ -13,7 +13,7 @@
 }
 
 :global([data-theme='dark']) .frame {
-  --va: #60a5fa;
+  --va: #98b5ee;
   --vb: #fb923c;
   --vc: #a78bfa;
   --vok: #4ade80;

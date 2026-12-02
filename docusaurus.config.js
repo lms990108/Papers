@@ -1,5 +1,6 @@
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import {themes as prismThemes} from 'prism-react-renderer';
 
 function baseUrlFrom(value) {
   if (!value || value === '/') return '/';
@@ -59,6 +60,10 @@ const config = {
     },
     colorMode: {
       respectPrefersColorScheme: true,
+    },
+    prism: {
+      theme: prismThemes.github,
+      darkTheme: prismThemes.vsDark,
     },
   },
 };
