@@ -5,7 +5,6 @@ mdx:
   format: mdx
 ---
 
-import AttentionExplorer from '@site/src/components/viz/nlp/g4/AttentionExplorer';
 import AttentionMatrixAnim from '@site/src/components/viz/nlp/g4/AttentionMatrixAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
@@ -53,10 +52,6 @@ y = 0.670 \times [1,\ 0] + 0.330 \times [0,\ 1] = [0.670,\ 0.330]
 <AttentionMatrixAnim variant="two" />
 
 볼 곳은 세 가지입니다. 첫째, 점수 표의 칸 하나는 query 하나와 key 하나를 곱한 값이고, 표 전체는 token 쌍마다 한 칸씩이라 token 수의 제곱만큼 칸이 있습니다(아래 "비용" 이야기가 여기서 나옵니다). 둘째, 소프트맥스는 표의 한 줄 안에서만 일어나 줄마다 합이 1이 됩니다. 오늘 줄은 앞의 계산과 같은 0.670, 0.330이고, 날씨 줄을 같은 식으로 채우면 0.330, 0.670이 되어 출력은 [0.330, 0.670]입니다. 셋째, 입체로 보면 점수 한 칸이 "query의 한 칸과 key의 같은 위치 한 칸을 곱한 값 둘의 합"이라서, 표가 두 장 겹친 상자가 되고 두 장을 더하면 평면의 점수 표가 됩니다. 입체 그림에서 글자는 지금 보는 층에만 적혀 있고 끌어서 돌려 볼 수 있습니다.
-
-이번에는 직접 해 봅시다. 아래 그림에서 query가 될 token을 고르면, 어떤 token의 value를 얼마나 섞어 오는지 막대로 보입니다.
-
-<AttentionExplorer />
 
 비율의 합은 항상 1이라서, 점수가 같아도 token이 늘면 한 token의 몫은 줄어듭니다. 점수가 (1, 0)이면 \(e^1 = 2.718\)과 \(e^0 = 1\)이라 비율이 \(2.718 / 3.718 = 0.731\), 0.269입니다. 점수 0인 token이 하나 더 붙은 (1, 0, 0)에서는 분모가 \(2.718 + 1 + 1 = 4.718\)이 되어 0.576, 0.212, 0.212가 됩니다. 아래 "정리"의 첫째 항목이 이 숫자입니다.
 

@@ -5,7 +5,7 @@ mdx:
   format: mdx
 ---
 
-import AllReduceGrads from '@site/src/components/viz/dl/d4/AllReduceGrads';
+import AllReduceFlow from '@site/src/components/viz/inference/AllReduceFlow';
 import PipelineBubbleAnim from '@site/src/components/viz/dl/d4/PipelineBubbleAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
@@ -28,11 +28,11 @@ GPU 한 장의 메모리는 정해져 있습니다. 파라미터 700억 개 모�
 
 GPU 4장(장은 GPU 한 개)이 서로 다른 batch를 보고, 각자 기울기([역전파](../deep-learning/backpropagation.md)가 구하는 값)를 만듭니다. 가중치가 4개뿐인 모델이라 기울기도 가중치마다 하나씩 4칸이고, 네 장의 기울기는 \([1, 0, 0, 0]\), \([0, 2, 0, 0]\), \([0, 0, 3, 0]\), \([0, 0, 0, 4]\)입니다. 칸마다 더하면 \([1, 2, 3, 4]\)이고, 이 합을 네 장이 모두 가져야 다음 가중치가 같습니다. 모두가 가진 값을 더해 모두에게 보내는 통신이 all-reduce입니다. 합은 평균의 4배라서 장 수 4로 나눈 \([0.25, 0.5, 0.75, 1]\)로 갱신합니다. 이것이 data parallelism입니다. 네 장의 평균은 batch를 네 배로 키워 한 장에서 구한 기울기와 같습니다.
 
-아래 그림에서 단계를 눌러 네 장이 기울기를 모으는 모습을 보세요. 기울기 칸을 눌러 값을 바꿔도 됩니다.
-
-<AllReduceGrads />
-
 한 행렬을 나누는 것은 tensor parallelism입니다. \(W\)의 열이 \([1, 3]\)과 \([2, 4]\)이고 입력 \(x = [1, 1]\)이면 \(Wx = [3, 7]\)입니다. 열을 GPU 두 장에 나눠, 1장은 첫 열에 입력의 첫 칸을 곱한 \([1, 3]\), 2장은 둘째 열에 둘째 칸을 곱한 \([2, 4]\)를 계산합니다. all-reduce로 더하면 같은 \([3, 7]\)입니다. 각 장이 \(W\)의 절반만 가지면 되므로 가중치 메모리가 반으로 줄고, 대가로 부분 결과를 더하는 통신이 생깁니다. 이 통신은 층을 지날 때마다 반복됩니다.
+
+아래 그림은 이 계산에서 두 장이 값을 주고받는 순서를 세 단계로 보여 줍니다. 위쪽에 W의 두 열이 파랑(GPU 1)과 주황(GPU 2)으로 나뉘어 있고, 아래의 두 상자가 각 GPU입니다. 1단계에서는 각 장이 자기 열로 부분 결과를 계산하고, 2단계에서는 화살표를 따라 서로의 부분 결과를 보내고, 3단계에서는 받은 값을 더해 초록색 합을 만듭니다. 3단계에서 두 장의 값이 같아지는지, 1단계의 부분 결과만으로는 왜 [3, 7]이 아닌지 확인해 보세요.
+
+<AllReduceFlow />
 
 층을 순서대로 다른 장에 두면 pipeline parallelism입니다. batch를 잘게 쪼갠 조각이 microbatch이고, 이것을 차례로 흘려 보냅니다. 층 2개, 장 2개, microbatch 4개이고 한 장이 microbatch 하나를 처리하는 시간을 1회전으로 두면 5회전이 걸립니다.
 
