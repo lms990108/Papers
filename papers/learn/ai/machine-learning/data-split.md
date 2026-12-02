@@ -48,7 +48,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 학습 6개로만 가중치를 움직입니다. 학습 오류가 0이어도 검증 2개를 모두 틀리면, 모델이 학습 문장을 외운 것으로 볼 수 있습니다. 이때 검증 오류율은 1(둘 다 틀림)이고, 보고할 값은 학습 오류 0이 아니라 이쪽입니다.
 
-학습을 시작하기 전에 사람이 고르는 값이 하이퍼파라미터(hyperparameter)입니다. learning rate(한 번에 가중치를 얼마나 고칠지 정하는 수), 정칙화 계수 \(\lambda\)(가중치가 커지지 않게 누르는 강도), 은닉 유닛(앞 문서 XOR 예의 첫 단계 \(h_1,\ h_2\))의 수가 그 예입니다. → [경사하강법](../deep-learning/gradient-descent.md), [용량과 정칙화](../deep-learning/capacity.md)
+학습을 시작하기 전에 사람이 고르는 값이 하이퍼파라미터(hyperparameter)입니다. learning rate(한 번에 가중치를 얼마나 고칠지 정하는 수), 정칙화 계수 \(\lambda\)(가중치가 커지지 않게 누르는 강도), 은닉 유닛([앞 문서](./perceptron.md) XOR 예의 첫 단계 \(h_1,\ h_2\))의 수가 그 예입니다. → [경사하강법](../deep-learning/gradient-descent.md), [용량과 정칙화](../deep-learning/capacity.md)
 
 에이전트에서는 prompt 문구와 top-k가 여기에 해당합니다. 값을 검증으로 고른 뒤, 시험은 그다음에만 잽니다. 모델을 직접 학습하지 않으면 학습 집합이 없으니, 고르는 용도와 최종 점수용 둘로 나눕니다. 6, 2, 2는 예일 뿐 정해진 비율이 아닙니다. 다만 아래 표준오차에서 보듯 검증과 시험이 너무 작으면 점수가 흔들립니다.
 

@@ -28,7 +28,7 @@ drafter는 speculative decoding에서 token을 먼저 제안하는 쪽이고, �
 
 ### 수용 길이 τ
 
-수용 길이 \(\tau\)는 검증 step 한 번에서 얻는 token 수의 평균입니다. 받아들여진 제안에 더해, 거절된 자리에서 큰 모델이 뽑은 token이나 전부 받아들여졌을 때 큰 모델이 덧붙이는 token(보너스 token)을 셉니다. 그래서 \(1 \le \tau \le k+1\)입니다. DFlash 논문이 이렇게 정의하고 논문들은 \(k\)를 \(\gamma\)라고 쓰기도 합니다. 이 페이지는 앞 문서의 \(k\)를 씁니다.
+수용 길이 \(\tau\)는 검증 step 한 번에서 얻는 token 수의 평균입니다. 받아들여진 제안에 더해, 거절된 자리에서 큰 모델이 뽑은 token이나 전부 받아들여졌을 때 큰 모델이 덧붙이는 token(보너스 token)을 셉니다. 그래서 \(1 \le \tau \le k+1\)입니다. DFlash 논문이 이렇게 정의하고 논문들은 \(k\)를 \(\gamma\)라고 쓰기도 합니다. 이 페이지는 [앞 문서](./efficient-inference.md)의 \(k\)를 씁니다.
 
 Leviathan 외(2022)가 token마다 독립적으로 확률 \(\alpha\)로 받아들여진다고 가정해 이 평균을 \(\frac{1-\alpha^{k+1}}{1-\alpha}\)로 구했습니다. Chen 외(2023)는 같은 방식에서 \(k\)개가 모두 받아들여지면 큰 모델이 token 하나를 더 뽑는다는 점을 명시했습니다. \(\alpha = 0.8\), \(k = 5\)면 이렇습니다.
 
@@ -42,7 +42,7 @@ Leviathan 외(2022)가 token마다 독립적으로 확률 \(\alpha\)로 받아�
 T_{\text{tok}} = \frac{T_{\text{draft}} + T_{\text{verify}}}{\tau} = \frac{0.5 + 1}{3.689} \approx 0.407
 \]
 
-일반 디코드는 token당 1이므로 \(1 / 0.407 \approx 2.46\)배입니다. 앞 문서의 \(\tau / (kc+1)\)과 같은 값입니다. \(\tau\)만 높다고 빠른 것이 아니라 분자의 draft 시간이 함께 줄어야 합니다.
+일반 디코드는 token당 1이므로 \(1 / 0.407 \approx 2.46\)배입니다. [앞 문서](./efficient-inference.md)의 \(\tau / (kc+1)\)과 같은 값입니다. \(\tau\)만 높다고 빠른 것이 아니라 분자의 draft 시간이 함께 줄어야 합니다.
 
 ### drafter를 어디서 만드는가
 
