@@ -4,8 +4,8 @@ import {dot, trim} from './util';
 
 // query, key, value가 표 안에서 곱해지고 섞여 출력이 되는 과정을 자동으로 재생한다.
 // 2D 표가 기본이고, '입체로 보기'를 누르면 같은 계산을 겹쳐 쌓은 표(n×n×d 상자)로 보여 준다.
-//   variant="two"   : token 둘(오늘, 날씨), 가중치 = 단위행렬. 어텐션 페이지의 본문 예.
-//   variant="three" : token 셋(오늘, 날씨, 좋다), query 첫 칸 2배, value 둘째 칸 2배. 셀프 어텐션 페이지의 점수 표.
+//   variant="two"   : 입체 보기 있음. token 둘(오늘, 날씨), 가중치 = 단위행렬. 어텐션 페이지의 본문 예.
+//   variant="three" : 입체 보기 없음(평면만). token 셋(오늘, 날씨, 좋다), query 첫 칸 2배, value 둘째 칸 2배. 셀프 어텐션 페이지의 점수 표.
 // 색: query 주황(--vb), key 파랑(--va), value 보라(--vc), 출력 초록(--vok).
 
 const D = 2; // 벡터의 칸 수
@@ -28,6 +28,7 @@ const CFG = {
     wv: [1, 1],
     focus: 0,
     mask: false,
+    cube: true,
   },
   three: {
     title: '셀프 어텐션을 표로 따라가기 (token 셋)',
@@ -37,6 +38,7 @@ const CFG = {
     wv: [1, 2],
     focus: 1,
     mask: true,
+    cube: false,
   },
 };
 
@@ -575,7 +577,9 @@ export default function AttentionMatrixAnim({variant = 'two'}) {
         <span className={s.ts}>{idx + 1} / {phases.length}</span>
       </Controls>
       <Controls>
-        <Btn on={view === '3d'} onClick={() => changeView(view === '3d' ? '2d' : '3d')}>{view === '3d' ? '평면으로 보기' : '입체로 보기'}</Btn>
+        {cfg.cube ? (
+          <Btn on={view === '3d'} onClick={() => changeView(view === '3d' ? '2d' : '3d')}>{view === '3d' ? '평면으로 보기' : '입체로 보기'}</Btn>
+        ) : null}
         {cfg.mask ? (
           <>
             <Btn on={!causal} onClick={() => changeMask(false)}>가리지 않음</Btn>
@@ -586,7 +590,7 @@ export default function AttentionMatrixAnim({variant = 'two'}) {
         {cfg.toks.map((tk, k) => (
           <Btn key={tk.t} on={focus === k} onClick={() => setFocus(k)}>{tk.t}</Btn>
         ))}
-        {view === '3d' ? (
+        {cfg.cube && view === '3d' ? (
           <>
             <Btn onClick={() => setYaw(yaw - 20)}>◀ 돌리기</Btn>
             <Btn onClick={() => setYaw(yaw + 20)}>돌리기 ▶</Btn>

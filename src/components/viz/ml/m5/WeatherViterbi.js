@@ -1,28 +1,26 @@
-import React, {useMemo, useState} from 'react';
-import {Viz, Controls, Btn, Slider, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
-import {W_STATES, W_OBS, weatherA, weatherEmit, weatherStart, trellis, backtrace} from './util';
+import React, {useState} from 'react';
+import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
+import {W_STATES, W_OBS, weatherA, weatherEmit, trellis, backtrace} from './util';
 
-const CX = [130, 320, 510];
+const W = 440;
+const H = 272;
+const CX = [68, 220, 372];
 const CY = [78, 178];
-const HW = 56;
+const HW = 48;
+const START = 2; // 시각 1(시작 확률 × 방출 확률)은 고를 후보가 없어 처음부터 채워 둔다.
 
 const fp = (x) => String(+x.toPrecision(4));
-const cost = (x) => -Math.log(x);
+const A = weatherA(0.7, 0.6);
+const tr = trellis(A, 3);
+const halo = {stroke: 'var(--ifm-background-surface-color)', strokeWidth: 3, paintOrder: 'stroke'};
 
 export default function WeatherViterbi() {
-  const [filled, setFilled] = useState(0);
+  const [filled, setFilled] = useState(START);
   const [trace, setTrace] = useState(false);
-  const [asCost, setAsCost] = useState(false);
-  const [pSS, setPSS] = useState(0.7);
-  const [pRR, setPRR] = useState(0.6);
 
-  const A = useMemo(() => weatherA(pSS, pRR), [pSS, pRR]);
-  const tr = useMemo(() => trellis(A, 3), [A]);
   const cols = Math.floor(filled / 2);
-  const showTrace = trace && cols >= 1;
-  const path = showTrace ? backtrace(tr.back.slice(0, cols), tr.v.slice(0, cols), cols) : [];
-  const show = (x) => (asCost ? fmt(cost(x), 3) : fp(x));
-  const isOn = (t, st) => showTrace && path[t] === st;
+  const path = trace && cols >= 1 ? backtrace(tr.back.slice(0, cols), tr.v.slice(0, cols), cols) : [];
+  const isOn = (t, st) => trace && path[t] === st;
   const cellIdx = (t, st) => t * 2 + st;
   const isFilled = (t, st) => cellIdx(t, st) < filled;
   const latest = filled - 1;
@@ -36,45 +34,45 @@ export default function WeatherViterbi() {
         const y1 = CY[r];
         const y2 = CY[st];
         const ok = isFilled(t, st);
-        const chosen = ok && tr.back[t][st] === r;
-        const onPath = showTrace && path[t] === st && path[t - 1] === r;
-        const f = r === st ? 0.5 : 0.32;
+        const same = r === st;
+        const f = same ? 0.5 : 0.27;
         edges.push({
           key: `${t}${r}${st}`,
-          x1, y1, x2, y2, ok, chosen, onPath,
+          x1, y1, x2, y2, ok,
+          chosen: ok && tr.back[t][st] === r,
+          onPath: trace && path[t] === st && path[t - 1] === r,
           lx: x1 + (x2 - x1) * f,
-          ly: y1 + (y2 - y1) * f + (r === st ? (r === 0 ? -8 : 16) : r === 0 ? 14 : -6),
+          ly: y1 + (y2 - y1) * f + (same ? (r === 0 ? -8 : 17) : 4),
           text: fmt(A[r][st], 2),
         });
       }
     }
   }
 
-  const rows = [];
-  for (let i = 0; i < filled; i += 1) {
-    const t = Math.floor(i / 2);
-    const st = i % 2;
-    rows.push({t, st, i});
+  // 방금 채운 칸의 계산을 한 줄로 풀어 준다.
+  let step;
+  if (latest < 2) {
+    step = '시각 1은 시작 확률에 방출 확률을 곱한 값입니다. 맑음 0.6 × 0.6 = 0.36, 비 0.4 × 0.1 = 0.04.';
+  } else {
+    const t = Math.floor(latest / 2);
+    const st = latest % 2;
+    const c = tr.cand[t][st];
+    const pick = tr.back[t][st];
+    step = `시각 ${t + 1}, ${W_STATES[st]}: 맑음에서 오면 ${fp(tr.v[t - 1][0])} × ${fp(A[0][st])} = ${fp(c[0])}, 비에서 오면 ${fp(tr.v[t - 1][1])} × ${fp(A[1][st])} = ${fp(c[1])}. 큰 쪽인 ${pick === 0 ? '맑음을' : '비를'} 남기고 방출 확률(${weatherEmit(st, t)})을 곱해 ${fp(tr.v[t][st])}입니다.`;
   }
+  const key = filled === 6 ? ' 시각 2에서 맑음(0.0756)보다 작던 비(0.0432)가 시각 3에서는 이깁니다. 시각마다 큰 칸만 잇는 방법은 이 경로를 놓칩니다.' : '';
 
   return (
     <Viz
       title="날씨 격자에서 비터비 표 채우기"
-      caption="칸을 하나씩 채워 보세요. 칸마다 두 후보 중 큰 것(비용으로는 작은 것) 하나만 남기고, 출처를 적어 둡니다. 채운 뒤 '거꾸로 따라가기'를 누르면 경로가 나옵니다."
+      caption="칸마다 들어오는 두 후보 중 큰 것 하나만 남기고 출처를 적습니다. 칸 안의 숫자가 그 칸까지의 최대 확률이고, 값은 앞 문서 HMM의 날씨 예(관측 산책, 쇼핑, 청소)와 같습니다."
     >
       <Controls>
-        <Slider label="채운 칸" min={0} max={6} value={filled} onChange={(x) => { setFilled(x); }} />
         <Btn onClick={() => setFilled(Math.min(6, filled + 1))}>한 칸 더</Btn>
-        <Btn onClick={() => { setFilled(0); setTrace(false); }}>처음으로</Btn>
+        <Btn onClick={() => { setFilled(START); setTrace(false); }}>처음으로</Btn>
         <Btn on={trace} onClick={() => setTrace(!trace)}>거꾸로 따라가기</Btn>
-        <Btn on={asCost} onClick={() => setAsCost(!asCost)}>{asCost ? '비용(−log)으로 보는 중' : '확률로 보는 중'}</Btn>
       </Controls>
-      <Controls>
-        <Slider label="맑음→맑음" min={0.05} max={0.95} step={0.05} value={pSS} onChange={setPSS} format={(x) => fmt(x, 2)} />
-        <Slider label="비→비" min={0.05} max={0.95} step={0.05} value={pRR} onChange={setPRR} format={(x) => fmt(x, 2)} />
-        <Btn onClick={() => { setPSS(0.7); setPRR(0.6); }}>원본 값 (0.7, 0.6)</Btn>
-      </Controls>
-      <svg viewBox="0 0 640 250" className={s.svg} role="img" aria-label="맑음과 비 두 상태, 시각 세 개의 격자. 채운 칸에는 그 칸까지의 최대 확률이 적힙니다.">
+      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="맑음과 비 두 상태, 시각 세 개의 격자. 채운 칸에는 그 칸까지의 최대 확률이 적힙니다.">
         {CX.map((x, t) => (
           <text key={t} x={x} y={18} textAnchor="middle" className={s.ts}>시각 {t + 1} · {W_OBS[t]}</text>
         ))}
@@ -87,7 +85,7 @@ export default function WeatherViterbi() {
               strokeDasharray={e.ok ? undefined : '3 4'}
               opacity={e.ok ? 1 : 0.5}
             />
-            <text x={e.lx} y={e.ly} textAnchor="middle" className={s.ts} opacity={e.ok ? 1 : 0.5}>{e.text}</text>
+            <text x={e.lx} y={e.ly} textAnchor="middle" className={s.ts} opacity={e.ok ? 1 : 0.6} style={halo}>{e.text}</text>
           </g>
         ))}
         {[0, 1, 2].map((t) =>
@@ -98,7 +96,7 @@ export default function WeatherViterbi() {
               <g key={`${t}${st}`}>
                 <rect
                   x={CX[t] - HW} y={CY[st] - 28} width={HW * 2} height={56} rx={8}
-                  fill={cur ? 'color-mix(in srgb, var(--vb) 22%, transparent)' : 'var(--ifm-background-color)'}
+                  fill={cur ? 'color-mix(in srgb, var(--vb) 22%, var(--ifm-background-color))' : 'var(--ifm-background-color)'}
                   stroke={isOn(t, st) ? 'var(--vok)' : 'var(--ifm-font-color-base)'}
                   strokeWidth={isOn(t, st) ? 4 : 1.2}
                   strokeDasharray={ok ? undefined : '4 3'}
@@ -106,60 +104,26 @@ export default function WeatherViterbi() {
                 />
                 <text x={CX[t]} y={CY[st] - 8} textAnchor="middle" className={s.ts}>{W_STATES[st]}</text>
                 <text x={CX[t]} y={CY[st] + 14} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
-                  {ok ? show(tr.v[t][st]) : '?'}
+                  {ok ? fp(tr.v[t][st]) : '?'}
                 </text>
               </g>
             );
           }),
         )}
-        <text x={320} y={242} textAnchor="middle" className={s.ts}>호 위의 숫자는 전이 확률입니다. 주황 호는 칸마다 남긴 출처입니다.</text>
+        <line x1={8} y1={246} x2={32} y2={246} stroke="var(--vb)" strokeWidth="3" />
+        <text x={38} y={250} className={s.ts}>남긴 출처</text>
+        <line x1={112} y1={246} x2={136} y2={246} stroke="var(--vok)" strokeWidth="5" />
+        <text x={142} y={250} className={s.ts}>거꾸로 따라간 경로</text>
+        <text x={270} y={250} className={s.ts}>호 위 숫자 = 전이 확률</text>
+        <text x={8} y={268} className={s.ts}>점선·흐린 칸은 아직 채우지 않은 곳입니다.</text>
       </svg>
-      {rows.length ? (
-        <table className={s.grid}>
-          <thead>
-            <tr>
-              <th>시각, 관측</th><th>상태</th><th>맑음에서 오는 후보</th><th>비에서 오는 후보</th><th>선택</th><th>방출</th><th>v</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const cls = r.i === latest ? s.cellOn : undefined;
-              const first = r.t === 0;
-              const c = first ? null : tr.cand[r.t][r.st];
-              const txt = (q) => {
-                const pv = tr.v[r.t - 1][q];
-                return asCost ? fmt(cost(c[q]), 3) : `${fp(pv)} × ${fp(A[q][r.st])} = ${fp(c[q])}`;
-              };
-              return (
-                <tr key={r.i}>
-                  <td className={cls}>{r.t + 1}, {W_OBS[r.t]}</td>
-                  <td className={cls}>{W_STATES[r.st]}</td>
-                  <td className={cls}>{first ? `시작 ${weatherStart(r.st)}` : txt(0)}</td>
-                  <td className={cls}>{first ? '' : txt(1)}</td>
-                  <td className={cls}>{first ? '' : W_STATES[tr.back[r.t][r.st]]}</td>
-                  <td className={cls}>{weatherEmit(r.st, r.t)}</td>
-                  <td className={cls}>{show(tr.v[r.t][r.st])}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      ) : (
-        <Note>아직 채운 칸이 없습니다. 슬라이더를 움직이거나 '한 칸 더'를 누르세요.</Note>
-      )}
-      {showTrace ? (
+      {trace ? (
         <Stats>
           <Stat label={`시각 ${cols}까지의 경로`} value={path.map((q) => W_STATES[q]).join('-')} tone="good" />
-          <Stat label={asCost ? '비용' : '확률'} value={show(Math.max(tr.v[cols - 1][0], tr.v[cols - 1][1]))} />
+          <Stat label="그 경로의 확률" value={fp(Math.max(tr.v[cols - 1][0], tr.v[cols - 1][1]))} />
         </Stats>
-      ) : trace ? (
-        <Note>거꾸로 따라가려면 한 시각(두 칸) 이상 채워야 합니다.</Note>
       ) : null}
-      <Note>
-        {asCost
-          ? '비용 모드는 확률에 −log를 취해 곱을 합으로, 큰 값 선택을 작은 값 선택으로 바꾼 것입니다. 후보 열에는 후보의 비용만 보입니다.'
-          : '칸 수를 4로 하고 따라가면 연습 문제 1번(관측이 산책, 쇼핑까지)의 답이 나옵니다.'}
-      </Note>
+      <Note>{step + key}</Note>
     </Viz>
   );
 }

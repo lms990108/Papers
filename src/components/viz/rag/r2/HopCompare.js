@@ -1,15 +1,19 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {Viz, Controls, Btn, Slider, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
 import GraphView from './GraphView';
 import {CHUNKS, QUESTIONS, TRIPLES, KG_TALL, buildGraph, graphWalk, parseTriples, rank, TRIPLE_TEXT} from './kgToy';
 
-const sel = {padding: '3px 6px', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: 6, background: 'var(--ifm-background-color)', color: 'var(--ifm-font-color-base)', fontSize: '0.85rem', maxWidth: '100%'};
-const tripleName = (i) => `(${TRIPLES[i].join(', ')})`;
+const HOP_MS = 1700;
+// "추출에서 빠졌다고 치기"로 뺄 세 쌍: (김민수, 이끈다, 인사팀). 질문 B와 D가 이 쌍을 건넌다.
+const DROP_ID = 3;
+const dropName = `(${TRIPLES[DROP_ID].join(', ')})`;
 
 export default function HopCompare() {
   const [qi, setQi] = useState(2);
   const [k, setK] = useState(2);
-  const [step, setStep] = useState(3);
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [auto, setAuto] = useState(false); // 움직임을 줄인 환경이면 자동 재생을 쓰지 않는다
   const [drop, setDrop] = useState(-1);
   const q = QUESTIONS[qi];
   const ranked = useMemo(() => rank(q.vec), [q]);
@@ -20,7 +24,39 @@ export default function HopCompare() {
 
   const walk = useMemo(() => graphWalk(q, drop), [q, drop]);
   const {nodes, edges} = useMemo(() => buildGraph(parseTriples(TRIPLE_TEXT).triples), []);
-  const shownStep = Math.max(0, Math.min(step, walk.hops.length - 1));
+  const last = walk.hops.length - 1;
+  const shownStep = Math.max(0, Math.min(step, last));
+  const canDrop = q.id === 'B' || q.id === 'D';
+
+  // 처음 열면 간선을 한 홉씩 따라가는 모습이 자동으로 한 번 재생된다. 움직임을 줄인 환경에서는 멈춘 채 시작한다.
+  useEffect(() => {
+    let reduce = false;
+    try {
+      reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {
+      reduce = false;
+    }
+    setAuto(!reduce);
+    setPlaying(!reduce);
+  }, []);
+  useEffect(() => {
+    if (!playing) return undefined;
+    const id = setInterval(() => setStep((v) => v + 1), HOP_MS);
+    return () => clearInterval(id);
+  }, [playing]);
+  useEffect(() => {
+    if (playing && shownStep >= last) setPlaying(false);
+  }, [playing, shownStep, last]);
+  const advance = () => {
+    if (shownStep >= last) {
+      setStep(0);
+      setPlaying(auto);
+    } else {
+      setPlaying(false);
+      setStep(shownStep + 1);
+    }
+  };
+
   const hlEdges = {};
   const hlNodes = {};
   walk.hops.slice(0, shownStep + 1).forEach((h) => {
@@ -35,14 +71,21 @@ export default function HopCompare() {
   const shownNodes = nodes.filter((n) => shownEdges.some((e) => e.s === n.id || e.o === n.id));
   const pickQ = (i) => {
     setQi(i);
-    setStep(9);
+    setStep(0);
+    setPlaying(auto);
+    setDrop(-1);
     setK(2);
+  };
+  const toggleDrop = () => {
+    setDrop(drop >= 0 ? -1 : DROP_ID);
+    setStep(0);
+    setPlaying(auto);
   };
 
   return (
     <Viz
       title="벡터 검색과 그래프 따라가기"
-      caption="왼쪽은 질문 목록과 청크 목록의 코사인으로 고른 상위 k개입니다. 청크의 목록은 연차, 병가, 인사팀, 재무팀, 팀장, 관리 여섯 칸을 사람이 정한 설명용 값입니다(실제 임베딩 값이 아닙니다). 동점은 번호 순으로 둡니다. 오른쪽은 같은 내용을 세 쌍으로 쌓은 그래프에서 간선을 따라간 길입니다."
+      caption="왼쪽은 질문 목록과 청크 목록의 코사인으로 고른 상위 k개입니다. 청크의 목록은 연차, 병가, 인사팀, 재무팀, 팀장, 관리 여섯 칸을 사람이 정한 설명용 값입니다(실제 임베딩 값이 아닙니다). 동점은 번호 순으로 둡니다. 오른쪽은 같은 내용을 세 쌍으로 쌓은 그래프에서 간선을 한 홉씩 따라간 길입니다. 질문을 고르면 자동으로 따라가며, 버튼으로 한 홉씩 넘길 수도 있습니다."
     >
       <Controls>
         {QUESTIONS.map((x, i) => (
@@ -64,18 +107,19 @@ export default function HopCompare() {
                 <div
                   key={r.id}
                   style={{
-                    padding: '5px 9px',
+                    padding: '3px 9px',
                     border: '1px solid var(--ifm-color-emphasis-300)',
                     borderLeft: `5px solid ${need ? 'var(--vok)' : 'var(--ifm-color-emphasis-300)'}`,
                     borderRadius: 6,
                     fontSize: '0.82rem',
-                    lineHeight: 1.5,
+                    lineHeight: 1.4,
                     opacity: inK ? 1 : 0.4,
                     background: inK ? 'color-mix(in srgb, var(--va) 10%, transparent)' : undefined,
                   }}
                 >
-                  {i + 1}위 c{r.id} 코사인 {fmt(r.score, 3)}
-                  {r.tie ? ' (동점)' : ''} {need ? ' [답에 필요]' : ''}
+                  <b>{i + 1}위</b> c{r.id} · 코사인 {fmt(r.score, 3)}
+                  {r.tie ? ' (동점)' : ''}
+                  {need ? ' · 답에 필요' : ''}
                   <div>{r.text}</div>
                 </div>
               );
@@ -84,24 +128,12 @@ export default function HopCompare() {
         </div>
         <div>
           <Controls>
-            <label className={s.ctl}>
-              <span>간선 따라가기</span>
-              <input type="range" min={0} max={walk.hops.length - 1} value={shownStep} onChange={(e) => setStep(Number(e.target.value))} />
-              <b>{shownStep} / {walk.hops.length - 1}</b>
-            </label>
-          </Controls>
-          <Controls>
-            <label className={s.ctl}>
-              <span>추출에서 빠졌다고 치기</span>
-              <select style={sel} value={drop} onChange={(e) => setDrop(Number(e.target.value))} aria-label="추출에서 빠진 세 쌍">
-                <option value={-1}>빠진 것 없음</option>
-                {TRIPLES.map((t, i) => (
-                  <option key={i} value={i}>
-                    {tripleName(i)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Btn onClick={advance}>{shownStep >= last ? '처음부터 다시 따라가기' : '한 홉 따라가기'}</Btn>
+            {canDrop ? (
+              <Btn on={drop >= 0} onClick={toggleDrop}>
+                {drop >= 0 ? `추출에서 뺀 ${dropName} 되돌리기` : `추출에서 ${dropName} 빼기`}
+              </Btn>
+            ) : null}
           </Controls>
           <GraphView nodes={shownNodes} edges={shownEdges} uid="hc" W={380} H={340} fixed={KG_TALL} hlEdges={hlEdges} hlNodes={hlNodes} label="질문을 따라 간선을 걷는 그래프" />
           <Note>{walk.hops[shownStep].label}.</Note>
@@ -110,8 +142,8 @@ export default function HopCompare() {
       <Stats>
         <Stat label="벡터: 필요한 청크" value={`${got} / ${q.need.length}`} tone={full ? 'good' : 'bad'} />
         <Stat label="벡터: 들어간 청크" value={`${kk}개`} />
-        <Stat label="그래프: 답" value={shownStep === walk.hops.length - 1 ? walk.answer : '…'} tone={shownStep === walk.hops.length - 1 ? (walk.ok ? 'good' : 'bad') : undefined} />
-        <Stat label="그래프: 건넌 홉 수" value={Math.max(0, walk.hops.length - 1)} />
+        <Stat label="그래프: 답" value={shownStep === last ? walk.answer : '…'} tone={shownStep === last ? (walk.ok ? 'good' : 'bad') : undefined} />
+        <Stat label="그래프: 건넌 홉 수" value={last} />
       </Stats>
       <Note>
         {q.id === 'B'

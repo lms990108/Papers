@@ -53,12 +53,11 @@ function project(p, yaw, pitch) {
 
 export default function LossSurface3D() {
   const [eps, setEps] = useState(0.09);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(MAXSTEP);
   const [playing, setPlaying] = useState(false);
-  const [yaw, setYaw] = useState(TILT.yaw);
-  const [pitch, setPitch] = useState(TILT.pitch);
+  const [yaw, setYaw] = useState(TOP.yaw);
+  const [pitch, setPitch] = useState(TOP.pitch);
   const [grabbing, setGrabbing] = useState(false);
-  const [showSlice, setShowSlice] = useState(true);
   const drag = useRef(null);
 
   useEffect(() => {
@@ -69,6 +68,7 @@ export default function LossSurface3D() {
       reduce = false;
     }
     setPlaying(!reduce);
+    setStep(reduce ? MAXSTEP : 0);
   }, []);
 
   useEffect(() => {
@@ -156,6 +156,7 @@ export default function LossSurface3D() {
 
   const onDown = (e) => {
     if (anim.current) cancelAnimationFrame(anim.current);
+    if (e.pointerType === 'touch') return; // 터치는 화면 스크롤에 쓰고, 시점은 버튼으로 바꾼다
     drag.current = {x: e.clientX, y: e.clientY, yaw, pitch};
     setGrabbing(true);
     try {
@@ -201,7 +202,7 @@ export default function LossSurface3D() {
   return (
     <Viz
       title="오차 곡선이 곡면이 되는 모습"
-      caption="바닥 평면의 한 점이 파라미터 (w₁, w₂) 한 쌍이고, 높이가 오차입니다. 곡면을 w₂ = 1에서 자른 검은 실선은 앞에서 본 포물선 (w₁ − 3)²과 같고, w₁ = 3에서 자른 점선은 열 배 가파른 포물선입니다. 빨강 공이 지금 위치이고 초록 화살표는 내리막 방향(−기울기)입니다. 보라 선이 지나온 길입니다. 시작은 (0, 0)이고 두 파라미터가 같은 learning rate ε을 씁니다. 끌어서 돌릴 수 있고, 위에서 보기를 누르면 검은 등고선(오차가 같은 점을 이은 선)이 있는 지도가 됩니다."
+      caption="평면의 한 점이 파라미터 (w₁, w₂) 한 쌍이고, 오차는 그 점 위의 높이입니다. 처음에는 곡면을 위에서 내려다본 지도로 보이고, 검은 선은 오차가 같은 점을 이은 등고선입니다. 빨강 공이 지금 위치이고 초록 화살표는 내리막 방향(−기울기)이며, 보라 선이 지나온 길입니다. 시작은 (0, 0)이고 두 파라미터가 같은 learning rate ε을 씁니다. 입체로 보기를 누르면 곡면이 서고, w₂ = 1에서 자른 검은 실선은 앞에서 본 포물선 (w₁ − 3)²과, w₁ = 3에서 자른 점선은 열 배 가파른 포물선과 같습니다. 마우스로 끌면 돌릴 수 있습니다."
     >
       <Controls>
         <span className={s.ts}>learning rate ε</span>
@@ -211,12 +212,10 @@ export default function LossSurface3D() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(MAXSTEP, step + 1)); }}>다음 걸음</Btn>
-        <Btn onClick={() => setStep(0)}>처음으로</Btn>
-        <Btn on={pitch < 89} onClick={() => tiltTo(TILT)}>입체로 보기</Btn>
-        <Btn on={pitch >= 89} onClick={() => tiltTo(TOP)}>위에서 보기 (등고선)</Btn>
-        <Btn on={showSlice} onClick={() => setShowSlice(!showSlice)}>단면 곡선 {showSlice ? '끄기' : '켜기'}</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(step >= MAXSTEP ? 0 : step + 1); }}>다음 걸음</Btn>
+        <Btn onClick={() => tiltTo(pitch >= 89 ? TILT : TOP)}>{pitch >= 89 ? '입체로 보기' : '위에서 보기 (등고선)'}</Btn>
       </Controls>
+      <div style={{overflowX: 'auto'}}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -226,7 +225,7 @@ export default function LossSurface3D() {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        style={{touchAction: 'pan-y', cursor: grabbing ? 'grabbing' : 'grab', userSelect: 'none'}}
+        style={{minWidth: 440, touchAction: 'pan-x pan-y', cursor: grabbing ? 'grabbing' : 'grab', userSelect: 'none'}}
       >
         <polygon points={corners.map((c) => `${c.X},${c.Y}`).join(' ')} fill="var(--ifm-color-emphasis-200)" fillOpacity={0.5} stroke="var(--ifm-color-emphasis-500)" strokeWidth={1} />
         {quads.map((q, i) => (
@@ -243,7 +242,7 @@ export default function LossSurface3D() {
         {pitch >= 60 ? contours.map((seg, i) => (
           <polyline key={i} points={seg.map((v) => `${v.X.toFixed(1)},${v.Y.toFixed(1)}`).join(' ')} fill="none" stroke="var(--ifm-font-color-base)" strokeOpacity={0.6} strokeWidth={1.1} />
         )) : null}
-        {showSlice && pitch < 60 ? (
+        {pitch < 60 ? (
           <g>
             {[{pts: sliceA, dash: undefined, label: 'w₂ = 1로 자른 단면 (w₁ − 3)²'}, {pts: sliceB, dash: '6 4', label: 'w₁ = 3으로 자른 단면 10(w₂ − 1)²'}].map((sl, i) => (
               <g key={i}>
@@ -283,6 +282,7 @@ export default function LossSurface3D() {
         ) : null}
         <text x={8} y={H - 8} className={s.ts}>색이 주황일수록 오차가 큽니다</text>
       </svg>
+      </div>
       <Stats>
         <Stat label="걸음 수" value={`${step} / ${MAXSTEP}`} />
         <Stat label="위치 (w₁, w₂)" value={curIn ? `(${tr(cur[0], 3)}, ${tr(cur[1], 3)})` : '곡면 밖'} tone={curIn ? undefined : 'bad'} />

@@ -43,7 +43,7 @@ B의 8 token을 한 회전에 모두 넣으면 A의 1칸을 더해 \(M = 9\), �
 
 A는 첫 회전이 끝나는 연산 160에서 token을 받습니다. 연산 합은 \(160 + 160 = 320\)으로 한 번에 넣은 288보다 크지만 A는 288을 기다리지 않습니다. 긴 prompt를 이렇게 잘라 넣는 것이 chunked prefill입니다. 3회전부터 B도 decode이고, 같은 읽기 32바이트로 token 두 개를 처리합니다.
 
-아래 그림에서 요청 길이와 자리 수를 바꿔, 미리 정한 batch와 continuous batching에서 빈 자리가 어떻게 채워지는지 보세요.
+아래 그림은 자리 3개에 요청 여섯 개를 흘려 보냅니다. 색 막대가 요청이 자리를 쓰는 회전이고 회색은 놀고 있는 칸입니다. 처음에는 미리 정한 batch가 보이는데, 요청 하나만 길어서 나머지 자리가 비어 있는 것을 확인한 뒤 continuous batching을 눌러 그 빈 칸이 채워지는 모습을 보세요. 요청 길이를 모두 같게 하면 두 방식의 차이가 사라집니다.
 
 <SlotSchedule />
 
@@ -59,7 +59,7 @@ A는 첫 회전이 끝나는 연산 160에서 token을 받습니다. 연산 합�
 
 위 계산이 vLLM 설정에 나타나는 곳입니다. 버전에 따라 이름과 기본값이 다르니 문서를 확인합니다.
 
-- `--max-num-seqs`: 한 회전에 같이 돌리는 요청 수의 상한입니다. 위 그림의 자리 수에 해당합니다.
+- `--max-num-seqs`: 한 회전에 같이 돌리는 요청 수의 상한입니다. 위 그림의 자리 수(3개)에 해당합니다.
 - `--max-num-batched-tokens`: 한 회전에 넣는 token 수의 상한으로, 위 표의 \(M\)에 해당합니다. 낮추면 회전이 짧아져 decode의 token 간격이 안정되고, 높이면 prefill 처리량이 오르는 방향입니다.
 - `--gpu-memory-utilization`: 엔진이 쓸 GPU 메모리 비율입니다. 가중치를 뺀 나머지가 KV cache page 몫이라, 올리면 동시에 받을 수 있는 요청이 늡니다.
 - `--enable-chunked-prefill`, `--enable-prefix-caching`: 위의 chunked prefill과 prefix cache를 켜고 끄는 옵션입니다. 공식 문서 기준으로 V1 엔진에서는 chunked prefill이 가능한 경우 기본으로 켜지고, prefix caching도 기본으로 켜지는 것으로 알려져 있어 직접 지정하지 않아도 될 수 있습니다.

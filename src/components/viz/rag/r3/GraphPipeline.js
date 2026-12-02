@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Viz, Controls, Btn, Slider, Stats, Stat, Note, styles as s} from '../../Viz';
+import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 import GraphCanvas from './GraphCanvas';
 import {CHUNKS, LEVELS, buildGraph, commOf, GROUP_COLORS} from './graphToy';
 
@@ -14,12 +14,10 @@ const box = {
 };
 
 export default function GraphPipeline() {
-  const [step, setStep] = useState(0);
-  const [n, setN] = useState(6);
-  const shown = CHUNKS.slice(0, n);
-  const g = buildGraph(n);
-  const entMentions = shown.reduce((a, c) => a + c.ents.length, 0);
-  const relMentions = shown.reduce((a, c) => a + c.rels.length, 0);
+  const [step, setStep] = useState(2); // 그래프 단계에서 시작한다
+  const g = buildGraph(CHUNKS.length);
+  const entMentions = CHUNKS.reduce((a, c) => a + c.ents.length, 0);
+  const relMentions = CHUNKS.reduce((a, c) => a + c.rels.length, 0);
   const heavy = g.edges.filter((e) => e.w > 1);
   const comms = LEVELS[1].comms;
   const gi = (node) => {
@@ -30,7 +28,7 @@ export default function GraphPipeline() {
   return (
     <Viz
       title="GraphRAG 색인: 청크에서 요약까지"
-      caption="단계 버튼을 누르고, 읽은 청크 수 슬라이더를 움직여 보세요. 청크, 개체, 관계, 커뮤니티 나눔과 요약문은 모두 설명용 값입니다. 실제 LLM이 추출한 결과도, 실제 커뮤니티 탐지 결과도 아닙니다."
+      caption="처음에는 3단계(그래프)가 열려 있습니다. 단계 버튼을 눌러 앞뒤로 오가 보세요. 청크, 개체, 관계, 커뮤니티 나눔과 요약문은 모두 설명용 값입니다. 실제 LLM이 추출한 결과도, 실제 커뮤니티 탐지 결과도 아닙니다."
     >
       <Controls>
         {STEPS.map((name, i) => (
@@ -39,13 +37,10 @@ export default function GraphPipeline() {
           </Btn>
         ))}
       </Controls>
-      <Controls>
-        <Slider label="읽은 청크 수" min={1} max={CHUNKS.length} value={n} onChange={setN} format={(v) => `${v}개`} />
-      </Controls>
 
       {step <= 1 ? (
         <div style={{display: 'grid', gap: 6}}>
-          {shown.map((c) => (
+          {CHUNKS.map((c) => (
             <div key={c.id} style={box}>
               <b>청크 [{c.id}]</b> {c.text}
               {step === 1 ? (
@@ -61,7 +56,7 @@ export default function GraphPipeline() {
         </div>
       ) : null}
 
-      {step === 2 ? <GraphCanvas nodes={g.nodes} edges={g.edges} showRel label={`청크 ${n}개에서 만든 그래프`} /> : null}
+      {step === 2 ? <GraphCanvas nodes={g.nodes} edges={g.edges} showRel label="청크 6개에서 만든 그래프. 선 위의 글자는 관계 이름이고 굵은 선은 두 청크에서 나온 관계입니다" /> : null}
 
       {step === 3 ? (
         <GraphCanvas
@@ -75,18 +70,14 @@ export default function GraphPipeline() {
       ) : null}
 
       {step === 4 ? (
-        n < CHUNKS.length ? (
-          <Note>이 설명용 요약은 청크 6개를 모두 읽은 그래프에 대한 것입니다. 슬라이더를 6으로 올려 보세요.</Note>
-        ) : (
-          <div className={s.two}>
-            {comms.map((c, i) => (
-              <div key={c.id} style={{...box, borderColor: GROUP_COLORS[i]}}>
-                <b>커뮤니티 {c.tag}</b> ({c.nodes.join(', ')})
-                <div>{c.summary}</div>
-              </div>
-            ))}
-          </div>
-        )
+        <div className={s.two}>
+          {comms.map((c, i) => (
+            <div key={c.id} style={{...box, borderColor: GROUP_COLORS[i]}}>
+              <b>커뮤니티 {c.tag}</b> ({c.nodes.join(', ')})
+              <div>{c.summary}</div>
+            </div>
+          ))}
+        </div>
       ) : null}
 
       {step === 2 ? (
@@ -99,7 +90,7 @@ export default function GraphPipeline() {
       {step === 2 ? (
         <Note>
           같은 이름은 하나의 노드로 합니다. 같은 관계가 다른 청크에서 또 나오면 엣지는 하나이고 굵기(가중치)만 올라갑니다.
-          {heavy.length ? ` 지금은 ${heavy.map((e) => `${e.a}-${e.b}`).join(', ')}(청크 ${heavy[0].chunks.join(', ')})가 그렇습니다.` : ' 청크를 5개 이상 읽으면 알파-결제 시스템이 두 번 나옵니다.'}
+          {heavy.length ? ` 이 그림에서는 ${heavy.map((e) => `${e.a}-${e.b}`).join(', ')}(청크 ${heavy[0].chunks.join(', ')})가 그렇습니다.` : ''}
         </Note>
       ) : null}
       {step === 3 ? (

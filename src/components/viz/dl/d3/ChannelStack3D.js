@@ -91,7 +91,7 @@ export default function ChannelStack3D() {
   useEffect(() => {
     const el = wrap.current;
     if (!el) return undefined;
-    const fit = () => setScale(Math.max(0.6, Math.min(1.7, el.clientWidth / 460)));
+    const fit = () => setScale(Math.max(0.55, Math.min(1.7, el.clientWidth / 380)));
     fit();
     let ro = null;
     try {
@@ -134,7 +134,7 @@ export default function ChannelStack3D() {
   return (
     <Viz
       title="채널이 쌓이는 모습 (끌어서 돌려 보세요)"
-      caption="왼쪽이 입력, 가운데가 도장(kernel)들, 오른쪽이 출력입니다. 입력의 밝게 칠한 3×3 칸이 지금 창이고, 도장 하나가 창을 입력의 모든 채널에 걸쳐 읽어 출력 한 칸을 채웁니다. 도장 색과 출력 채널 색이 짝입니다."
+      caption="왼쪽이 입력, 가운데가 도장(kernel)들, 오른쪽이 출력입니다. 입력의 밝게 칠한 3×3 칸이 지금 창이고, 도장 하나가 창을 입력의 모든 채널에 걸쳐 읽어 출력 한 칸을 채웁니다. 도장 색과 출력 채널 색이 짝입니다. 입력은 6×6, stride 1, padding 0이라 출력은 4×4입니다. 그림을 끌면 돌아갑니다."
     >
       <Controls>
         <span className={s.ts}>입력 채널</span>
@@ -147,12 +147,6 @@ export default function ChannelStack3D() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(total - 1, st + 1)); }}>다음 자리</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(total - 1, (k + 1) * per)); }}>다음 도장</Btn>
-        <Btn onClick={() => setStep(0)}>처음으로</Btn>
-        <Btn onClick={() => setYaw(yaw - 20)}>◀ 돌리기</Btn>
-        <Btn onClick={() => setYaw(yaw + 20)}>돌리기 ▶</Btn>
-        <Btn onClick={() => { setYaw(-32); setPitch(-12); }}>시점 되돌리기</Btn>
       </Controls>
 
       <div

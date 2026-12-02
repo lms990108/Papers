@@ -42,12 +42,6 @@ export default function ChunkTextSplit() {
     const ws = WORDS.slice(c.a, c.b);
     return ws.some((x) => x.w === '15일입니다.') && !ws.some((x) => x.w === '연차는');
   });
-  // 연차 질문에 가장 알맞은 청크: 연차 문장 어절이 가장 많은 청크
-  let best = null;
-  chunks.forEach((c) => {
-    const rel = WORDS.slice(c.a, c.b).filter((x) => SENTS[x.si].topic === 0).length;
-    if (!best || rel > best.rel) best = {rel, len: c.b - c.a};
-  });
 
   return (
     <Viz
@@ -87,16 +81,14 @@ export default function ChunkTextSplit() {
       </div>
       <Stats>
         <Stat label="청크 수" value={`${chunks.length}개`} />
-        <Stat label="온전히 담긴 문장" value={`${intact.length} / ${SENTS.length}`} tone={intact.length === SENTS.length ? 'good' : 'bad'} />
-        <Stat label="연차는 15일입니다가 한 청크에" value={hasWhole ? '있음' : '없음'} tone={hasWhole ? 'good' : 'bad'} />
-        <Stat label="연차는 없이 15일입니다만 있는 청크" value={orphan ? '있음' : '없음'} tone={orphan ? 'bad' : 'good'} />
-        <Stat label="연차 질문에 가장 알맞은 청크의 관련 어절" value={`${best.rel} / ${best.len}`} />
+        <Stat label="온전한 문장" value={`${intact.length} / ${SENTS.length}`} tone={intact.length === SENTS.length ? 'good' : 'bad'} />
+        <Stat label="연차 문장 온전" value={hasWhole ? '있음' : '없음'} tone={hasWhole ? 'good' : 'bad'} />
       </Stats>
       <Note>
-        {size <= 2 && overlap === 0
-          ? '너무 작게 자르면 “15일입니다”만 남아 무엇의 15일인지 청크 안에 없습니다.'
+        {orphan
+          ? '“연차는” 없이 “15일입니다”만 남은 청크가 생겼습니다. 무엇의 15일인지 청크 안에 없습니다.'
           : size >= 10
-          ? '크게 자르면 연차 문장이 병가나 출장 문장과 한 청크에 섞여, 관련 어절의 비율이 떨어집니다.'
+          ? '크게 자르면 연차 문장이 병가나 출장 문장과 한 청크에 섞여, 연차와 무관한 내용이 많아집니다.'
           : overlap > 0
           ? '오버랩이 있으면 경계에서 끊긴 문장이 다음 청크 앞에도 남습니다. 청크 수는 늘어납니다.'
           : '오버랩이 0이면 경계 문장은 한 청크에만 있습니다. 오버랩을 올려 온전한 문장 수가 어떻게 변하는지 보세요.'}

@@ -1,10 +1,13 @@
 import React, {useState} from 'react';
-import {Viz, Controls, Slider, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
+import {Viz, Controls, Slider, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 
 const BATCH = [
   ['날씨', '좋다'],
   ['오늘', '날씨', '정말', '좋다'],
 ];
+
+// 좁은 화면에서 표가 넘치지 않게 칸 여백을 줄입니다.
+const CELL = {padding: '3px 4px'};
 
 export default function PadBatch() {
   const [maxLen, setMaxLen] = useState(4);
@@ -23,6 +26,7 @@ export default function PadBatch() {
   const padN = rows.reduce((acc, r) => acc + r.pads, 0);
   const cutN = rows.reduce((acc, r) => acc + r.cut.length, 0);
   const longest = Math.max(...BATCH.map((b) => b.length));
+  const cutText = rows.map((r, k) => (r.cut.length ? `문장 ${k + 1}에서 ${r.cut.join(' ')}` : null)).filter(Boolean).join(', ');
 
   return (
     <Viz
@@ -35,43 +39,41 @@ export default function PadBatch() {
         <Btn on={!front} onClick={() => setFront(false)}>뒤에 붙이기</Btn>
         <Btn on={front} onClick={() => setFront(true)}>앞에 붙이기</Btn>
       </Controls>
-      <table className={s.grid}>
-        <thead>
-          <tr>
-            <th>문장</th>
-            {Array.from({length: maxLen}, (_, i) => (
-              <th key={i}>{i + 1}</th>
-            ))}
-            <th>마스크</th>
-            <th>잘린 token</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, k) => {
-            const lastReal = front ? maxLen - 1 : r.kept - 1;
-            return (
-              <tr key={k}>
-                <td>{k + 1}</td>
-                {r.cells.map((c, i) => (
-                  <td
-                    key={i}
-                    className={c === null ? s.cellOn : undefined}
-                    style={i === lastReal && c !== null ? {textDecoration: 'underline'} : undefined}
-                  >
-                    {c === null ? '0' : c}
-                  </td>
-                ))}
-                <td>[{r.cells.map((c) => (c === null ? 0 : 1)).join(', ')}]</td>
-                <td style={{textDecoration: r.cut.length ? 'line-through' : undefined}}>{r.cut.length ? r.cut.join(' ') : '없음'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div style={{overflowX: 'auto'}}>
+        <table className={s.grid}>
+          <thead>
+            <tr>
+              <th style={CELL}>문장</th>
+              {Array.from({length: maxLen}, (_, i) => (
+                <th key={i} style={CELL}>{i + 1}</th>
+              ))}
+              <th style={CELL}>마스크</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, k) => {
+              const lastReal = front ? maxLen - 1 : r.kept - 1;
+              return (
+                <tr key={k}>
+                  <td style={CELL}>{k + 1}</td>
+                  {r.cells.map((c, i) => (
+                    <td
+                      key={i}
+                      className={c === null ? s.cellOn : undefined}
+                      style={{...CELL, textDecoration: i === lastReal && c !== null ? 'underline' : undefined}}
+                    >
+                      {c === null ? '0' : c}
+                    </td>
+                  ))}
+                  <td style={{...CELL, whiteSpace: 'nowrap'}}>{r.cells.map((c) => (c === null ? 0 : 1)).join(' ')}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <Stats>
-        <Stat label="전체 칸" value={total} />
-        <Stat label="빈 칸" value={padN} tone={padN > 0 ? 'bad' : 'good'} />
-        <Stat label="빈 칸 비율" value={`${fmt((padN / total) * 100, 1)}%`} />
+        <Stat label="빈 칸 (전체 칸 중)" value={`${padN} / ${total}`} tone={padN > 0 ? 'bad' : 'good'} />
         <Stat label="잘린 token" value={cutN} tone={cutN > 0 ? 'bad' : 'good'} />
       </Stats>
       <Note>
@@ -80,6 +82,7 @@ export default function PadBatch() {
           : maxLen === longest
           ? '가장 긴 문장에 맞추면 아무것도 잘리지 않고 짧은 문장에만 빈 칸이 붙습니다.'
           : '최대 길이를 가장 긴 문장보다 크게 잡으면 잘리는 것 없이 빈 칸만 늘어납니다.'}
+        {cutText ? ` (잘린 token: ${cutText})` : ''}
         {front ? ' 앞에 붙이면 모든 문장의 마지막 실제 단어가 같은 칸에 놓입니다.' : ''}
       </Note>
     </Viz>

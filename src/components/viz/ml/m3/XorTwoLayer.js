@@ -1,95 +1,118 @@
-import React, {useState} from 'react';
-import {Viz, Controls, Slider, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
-import {makeFrame, num} from './geom';
+import React, {useEffect, useRef, useState} from 'react';
+import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {makeFrame, clipLine} from './geom';
 
+// 입력 네 점과 정답(XOR). 첫 단계 h1 = [x1+x2-0.5>0], h2 = [x1+x2-1.5>0]가 점을 옮깁니다.
 const PTS = [[0, 0], [1, 0], [0, 1], [1, 1]];
 const XOR = [0, 1, 1, 0];
-const st = (v) => (v > 0 ? 1 : 0);
-const W = 240;
-const H = 200;
-const F = makeFrame(W, H, [-0.5, 1.5], [-0.5, 1.5], {l: 24, r: 10, t: 10, b: 22});
+const MOVED = PTS.map((p) => [p[0] + p[1] - 0.5 > 0 ? 1 : 0, p[0] + p[1] - 1.5 > 0 ? 1 : 0]);
+const DURATION = 1800;
+const W = 280;
+const H = 250;
+const F = makeFrame(W, H, [-0.5, 1.5], [-0.5, 1.5], {l: 34, r: 12, t: 12, b: 34});
+const ease = (t) => t * t * (3 - 2 * t);
 
-function Plane({pts, sel, label, line}) {
+function Plane({pts, label, lines, xName, yName, merged}) {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} style={{maxWidth: 340}} role="img" aria-label={label}>
+    <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} style={{maxWidth: 360}} role="img" aria-label={label}>
       <line x1={F.X(-0.5)} y1={F.Y(0)} x2={F.X(1.5)} y2={F.Y(0)} stroke="var(--vgrid)" />
       <line x1={F.X(0)} y1={F.Y(-0.5)} x2={F.X(0)} y2={F.Y(1.5)} stroke="var(--vgrid)" />
-      {line !== undefined ? <line x1={F.X(-0.5)} y1={F.Y(-0.5 + line)} x2={F.X(1.5)} y2={F.Y(1.5 + line)} stroke="var(--ifm-font-color-base)" strokeWidth="2" /> : null}
-      {pts.map((p, i) => {
-        const x = F.X(p[0]);
-        const y = F.Y(p[1]);
-        return (
-          <g key={i}>
-            {i === sel ? <circle cx={x} cy={y} r={19} fill="none" stroke="var(--vok)" strokeWidth="2.5" /> : null}
-            <circle cx={x} cy={y} r={13 - (pts.filter((q, k) => k < i && q[0] === p[0] && q[1] === p[1]).length ? 4 : 0)} fill={XOR[i] === 1 ? 'var(--vb)' : 'var(--va)'} />
-            <text x={x} y={y + 5} textAnchor="middle" className={s.t} style={{fill: '#fff', fontWeight: 700}}>{XOR[i]}</text>
+      {[0, 1].map((v) => (
+        <g key={v}>
+          <text x={F.X(v)} y={H - 16} textAnchor="middle" className={s.ts}>{v}</text>
+          <text x={F.X(-0.5) - 6} y={F.Y(v) + 4} textAnchor="end" className={s.ts}>{v}</text>
+        </g>
+      ))}
+      <text x={F.X(1.5)} y={H - 2} textAnchor="end" className={s.ts}>{xName} →</text>
+      <text x={F.X(-0.5) + 4} y={F.Y(1.5) + 8} className={s.ts}>↑ {yName}</text>
+      {lines.map((ln) => {
+        const seg = clipLine(ln.a, ln.b, ln.c, -0.5, 1.5, -0.5, 1.5);
+        return seg ? (
+          <g key={ln.name} opacity={ln.op === undefined ? 1 : ln.op}>
+            <line x1={F.X(seg[0][0])} y1={F.Y(seg[0][1])} x2={F.X(seg[1][0])} y2={F.Y(seg[1][1])} stroke="var(--ifm-font-color-base)" strokeWidth="2" strokeDasharray={ln.dash ? '5 4' : undefined} />
+            <text x={F.X(ln.tx)} y={F.Y(ln.ty)} className={s.ts} textAnchor={ln.anchor || 'start'}>{ln.name}</text>
           </g>
-        );
+        ) : null;
       })}
+      {merged ? <circle cx={F.X(1)} cy={F.Y(0)} r={21} fill="none" stroke="var(--vok)" strokeWidth="2.5" /> : null}
+      {pts.map((p, i) => (
+        <g key={i}>
+          <circle cx={F.X(p[0])} cy={F.Y(p[1])} r={13} fill={XOR[i] === 1 ? 'var(--vb)' : 'var(--va)'} stroke="#fff" strokeWidth="1.5" />
+          <text x={F.X(p[0])} y={F.Y(p[1]) + 5} textAnchor="middle" className={s.t} style={{fill: '#fff', fontWeight: 700}}>{XOR[i]}</text>
+        </g>
+      ))}
+      {merged ? <text x={F.X(1) + 20} y={F.Y(0) + 38} textAnchor="end" className={s.ts} style={{fill: 'var(--vok)'}}>두 점이 한 점으로</text> : null}
     </svg>
   );
 }
 
 export default function XorTwoLayer() {
-  const [sel, setSel] = useState(1);
-  const [c1, setC1] = useState(-0.5);
-  const [c2, setC2] = useState(-1.5);
-  const [c3, setC3] = useState(-0.5);
-  const rows = PTS.map((p) => {
-    const h1 = st(p[0] + p[1] + c1);
-    const h2 = st(p[0] + p[1] + c2);
-    const z = h1 - h2 + c3;
-    return {h1, h2, z, y: st(z)};
-  });
-  const ok = rows.filter((r, i) => r.y === XOR[i]).length;
-  const r = rows[sel];
-  const same = rows[1].h1 === rows[2].h1 && rows[1].h2 === rows[2].h2;
-  // h1 - h2 + c3 = 0 직선: h2 = h1 + c3
+  const [t, setT] = useState(1);
+  const raf = useRef(0);
+
+  useEffect(() => () => {
+    if (raf.current) cancelAnimationFrame(raf.current);
+  }, []);
+
+  const play = () => {
+    if (raf.current) cancelAnimationFrame(raf.current);
+    let reduce = false;
+    try {
+      reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {
+      reduce = false;
+    }
+    if (reduce) {
+      setT(t < 1 ? 1 : 0);
+      return;
+    }
+    const t0 = performance.now();
+    setT(0);
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / DURATION);
+      setT(k);
+      raf.current = k < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    raf.current = requestAnimationFrame(tick);
+  };
+
+  const k = ease(t);
+  const moving = PTS.map((p, i) => [p[0] + (MOVED[i][0] - p[0]) * k, p[1] + (MOVED[i][1] - p[1]) * k]);
+  const done = t >= 1;
+  const distinct = moving.filter((p, i) => moving.findIndex((q) => Math.abs(q[0] - p[0]) < 0.02 && Math.abs(q[1] - p[1]) < 0.02) === i).length;
+
+  const leftLines = [
+    {name: 'h₁ 경계', a: 1, b: 1, c: -0.5, tx: -0.45, ty: 1.12, dash: true},
+    {name: 'h₂ 경계', a: 1, b: 1, c: -1.5, tx: 1.15, ty: 0.4, dash: true},
+  ];
+  const rightLines = [{name: 'h₁−h₂−0.5=0', a: 1, b: -1, c: -0.5, tx: 1.48, ty: 1.22, anchor: 'end', op: Math.max(0, (t - 0.8) / 0.2)}];
+
   return (
     <Viz
-      title="칸을 두 단계로 쌓으면 배타적 논리합(XOR)이 풀립니다"
-      caption="입력을 하나 고르고 세 문턱을 움직여 보세요. 첫 단계(h₁, h₂)가 네 점을 새 평면으로 옮기고, 둘째 단계가 그 평면에서 직선 하나로 가릅니다. 기본값은 본문과 같은 −0.5, −1.5, −0.5입니다."
+      title="첫 단계가 점을 옮기면 직선 하나로 갈립니다"
+      caption="점 안의 숫자와 색이 XOR의 정답입니다(주황 1, 파랑 0). 왼쪽의 점선 두 개가 첫 단계의 단위 h₁(x₁+x₂=0.5), h₂(x₁+x₂=1.5)의 경계이고, 옮기기를 누르면 점이 (x₁, x₂) 자리에서 (h₁, h₂) 자리로 미끄러집니다. 값은 본문과 같습니다."
     >
       <Controls>
-        {PTS.map((p, i) => (
-          <Btn key={i} on={sel === i} onClick={() => setSel(i)}>입력 ({p[0]}, {p[1]})</Btn>
-        ))}
-      </Controls>
-      <Controls>
-        <Slider label="h₁ 문턱: x₁+x₂+" min={-2.5} max={0.5} step={0.25} value={c1} onChange={setC1} format={(v) => num(v, 2)} />
-        <Slider label="h₂ 문턱: x₁+x₂+" min={-2.5} max={0.5} step={0.25} value={c2} onChange={setC2} format={(v) => num(v, 2)} />
-        <Slider label="출력: h₁−h₂+" min={-1.5} max={1.5} step={0.25} value={c3} onChange={setC3} format={(v) => num(v, 2)} />
-        <Btn onClick={() => { setC1(-0.5); setC2(-1.5); setC3(-0.5); }}>본문 값</Btn>
+        <Btn on={!done} onClick={play}>옮기기 (다시 보기)</Btn>
       </Controls>
       <div className={s.two}>
         <div>
           <div className={s.ts}>입력 평면 (x₁, x₂)</div>
-          <Plane pts={PTS} sel={sel} label="입력 평면의 네 점: 대각선의 두 점이 같은 답" />
+          <Plane pts={PTS} lines={leftLines} xName="x₁" yName="x₂" label="입력 평면의 네 점과 첫 단계 경계 두 개: 대각선의 두 점이 같은 답이라 직선 하나로 못 가름" />
         </div>
         <div>
-          <div className={s.ts}>첫 단계가 옮긴 평면 (h₁, h₂)와 둘째 단계의 직선</div>
-          <Plane pts={rows.map((q) => [q.h1, q.h2])} sel={sel} line={c3} label="옮긴 평면의 점과 직선 h1 - h2 + 상수 = 0" />
+          <div className={s.ts}>옮긴 평면 (h₁, h₂)와 둘째 단계의 직선</div>
+          <Plane pts={moving} lines={rightLines} xName="h₁" yName="h₂" merged={done} label="옮긴 평면의 점과 둘째 단계 직선 h1 - h2 - 0.5 = 0" />
         </div>
       </div>
-      <table className={s.grid}>
-        <thead>
-          <tr><th>x₁</th><th>x₂</th><th>h₁</th><th>h₂</th><th>h₁ − h₂ {c3 < 0 ? '−' : '+'} {num(Math.abs(c3), 2)}</th><th>y</th><th>정답 (XOR)</th></tr>
-        </thead>
-        <tbody>
-          {PTS.map((p, i) => (
-            <tr key={i} className={sel === i ? s.cellOn : undefined}>
-              <td>{p[0]}</td><td>{p[1]}</td><td>{rows[i].h1}</td><td>{rows[i].h2}</td>
-              <td>{num(rows[i].z, 2)}</td><td>{rows[i].y}</td><td>{XOR[i]}{rows[i].y === XOR[i] ? '' : ' (틀림)'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
       <Stats>
-        <Stat label="맞힌 점" value={`${ok} / 4`} tone={ok === 4 ? 'good' : 'bad'} />
-        <Stat label="고른 입력의 (h₁, h₂)" value={`(${r.h1}, ${r.h2})`} />
-        <Stat label="(1,0)과 (0,1)이 같은 점으로 모임" value={same ? '예' : '아니오'} />
+        <Stat label="서로 다른 자리의 점" value={`${distinct}개`} tone={done ? 'good' : undefined} />
       </Stats>
-      {ok === 4 ? <Note>(1,0)과 (0,1)은 같은 점 (1, 0)으로 모이고, 옮긴 평면에서는 답이 1인 점이 그 하나뿐이라 직선 하나로 갈립니다.</Note> : <Note>문턱이 어긋나 네 점이 다 맞지 않습니다. 본문 값 버튼으로 돌아가 보세요.</Note>}
+      <Note>
+        {done
+          ? '(1,0)과 (0,1)은 둘 다 답이 1이고 같은 점 (1, 0)으로 모입니다. 옮긴 평면에서 답이 1인 점은 이 한 곳뿐이라 직선 하나로 갈립니다.'
+          : '(0,1)이 (1,0) 쪽으로 미끄러지는 것을 보세요. 나머지 점은 제자리입니다.'}
+      </Note>
     </Viz>
   );
 }

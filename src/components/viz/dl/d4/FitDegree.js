@@ -2,15 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {Viz, Controls, Slider, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
 import {TRAIN_X, TRAIN_Y, TEST_X, TEST_Y, fit, poly, mse} from './capData';
 
-const LAMS = [0, 0.001, 0.01, 0.03, 0.1, 0.3, 1];
-const PRESETS = [
-  {deg: 1, li: 0, name: '1차'},
-  {deg: 3, li: 0, name: '3차'},
-  {deg: 7, li: 0, name: '7차'},
-  {deg: 7, li: 2, name: '7차, λ=0.01'},
-  {deg: 7, li: 4, name: '7차, λ=0.1'},
-];
-const lamText = (v) => (v === 0 ? '0' : String(v));
+const LAMS = [0, 0.1];
 
 const W1 = 360;
 const H1 = 250;
@@ -22,9 +14,10 @@ const sy = (y) => PX.t + ((YMAX - Math.max(YMIN, Math.min(YMAX, y))) / (YMAX - Y
 
 export default function FitDegree() {
   const [deg, setDeg] = useState(3);
-  const [li, setLi] = useState(0);
+  const [reg, setReg] = useState(false);
   const [showTest, setShowTest] = useState(false);
 
+  const li = reg ? 1 : 0;
   const lam = LAMS[li];
   const table = useMemo(() => {
     return LAMS.map((l) =>
@@ -37,6 +30,7 @@ export default function FitDegree() {
   const w = useMemo(() => fit(TRAIN_X, TRAIN_Y, deg, lam), [deg, lam]);
   const rows = table[li];
   const cur = rows[deg - 1];
+  const plain = table[0][deg - 1];
   const best = rows.reduce((b, r, i) => (r.te < rows[b].te ? i : b), 0);
 
   const curve = [];
@@ -54,34 +48,25 @@ export default function FitDegree() {
   const H2 = 250;
   const ymax = Math.max.apply(null, rows.map((r) => Math.max(r.tr, r.te))) * 1.1;
   const ex = (d) => 40 + ((d - 1) / 6) * (W2 - 40 - 14);
-  const ey = (v) => 14 + (1 - v / ymax) * (H2 - 14 - 30);
+  const ey = (v) => 34 + (1 - v / ymax) * (H2 - 34 - 30);
   const line = (key) => rows.map((r, i) => `${ex(i + 1).toFixed(1)},${ey(r[key]).toFixed(1)}`).join(' ');
   const gap = cur.te - cur.tr;
-  const verdict = deg === 1 || deg === 2 ? '과소적합: 학습도 시험도 높습니다' : cur.tr < 0.002 ? '점 8개를 거의 외웠습니다' : deg === best + 1 ? '시험 오차가 가장 낮은 차수입니다' : '용량이 더 커져 시험이 다시 나쁩니다';
+  let verdict;
+  if (deg <= 2) verdict = '과소적합: 학습도 시험도 높습니다';
+  else if (reg) verdict = cur.te < plain.te ? `정칙화가 시험 오차를 ${fmt(plain.te, 3)}에서 ${fmt(cur.te, 3)}으로 내렸습니다` : `이 차수는 정칙화 없이도 충분해서, 누르자 시험 오차가 ${fmt(plain.te, 3)}에서 ${fmt(cur.te, 3)}으로 올랐습니다`;
+  else if (cur.tr < 0.002) verdict = '점 8개를 거의 외웠습니다';
+  else if (deg === best + 1) verdict = '시험 오차가 가장 낮은 차수입니다';
+  else verdict = '용량이 더 커져 시험이 다시 나쁩니다';
 
   return (
     <Viz
       title="차수(용량)를 올리며 점 8개에 곡선 맞추기"
-      caption="차수는 곡선이 얼마나 휠 수 있는지를 정하는 수입니다. λ는 정칙화(곡선이 너무 휘지 않게 가중치를 누르는 일)의 세기이며 0이면 누르지 않고, 정칙화는 아래에서 자세히 봅니다. 오른쪽 그래프의 '잡음 바닥 0.04' 선은 점에 섞인 잡음 때문에 시험 오차가 평균적으로 내려갈 수 없는 값(0.2²)입니다. 본문의 파이썬 코드와 같은 점(학습 8개, 시험 200개)과 같은 계산입니다. 왼쪽 그래프에서 파랑 점이 학습 쌍이고, 점선은 잡음 없는 참값 sin(πx)입니다. 아래 오차는 평균 제곱 오차(MSE)입니다."
+      caption="점은 sin(πx)에 잡음(표준편차 0.2)을 얹어 만든 설명용 합성 데이터입니다. 왼쪽에서 파랑 점이 학습 8개, 주황 점이 시험 200개이고 점선은 잡음 없는 참값입니다. 오차는 평균 제곱 오차(MSE)이며, 오른쪽의 '잡음 바닥 0.04'는 잡음 때문에 시험 오차가 내려갈 수 없는 값(0.2²)입니다."
     >
       <Controls>
         <Slider label="차수" min={1} max={7} value={deg} onChange={setDeg} />
-        <Slider label="정칙화 λ (가중치를 누르는 세기)" min={0} max={LAMS.length - 1} value={li} onChange={setLi} format={(i) => lamText(LAMS[i])} />
         <Btn on={showTest} onClick={() => setShowTest(!showTest)}>시험 점 200개 보기</Btn>
-      </Controls>
-      <Controls>
-        {PRESETS.map((p) => (
-          <Btn
-            key={p.name}
-            on={p.deg === deg && p.li === li}
-            onClick={() => {
-              setDeg(p.deg);
-              setLi(p.li);
-            }}
-          >
-            {p.name}
-          </Btn>
-        ))}
+        <Btn on={reg} onClick={() => setReg(!reg)}>정칙화 켜기 (λ=0.1)</Btn>
       </Controls>
       <div className={s.two}>
         <svg viewBox={`0 0 ${W1} ${H1}`} className={s.svg} role="img" aria-label={`${deg}차 다항식이 학습 점 8개를 지나는 모양`}>
@@ -100,7 +85,7 @@ export default function FitDegree() {
         </svg>
         <svg viewBox={`0 0 ${W2} ${H2}`} className={s.svg} role="img" aria-label="차수에 따른 학습 오차와 시험 오차">
           <line x1={40} y1={ey(0)} x2={W2 - 14} y2={ey(0)} stroke="var(--vgrid)" />
-          <line x1={40} y1={14} x2={40} y2={ey(0)} stroke="var(--vgrid)" />
+          <line x1={40} y1={34} x2={40} y2={ey(0)} stroke="var(--vgrid)" />
           {0.04 < ymax ? (
             <g>
               <line x1={40} y1={ey(0.04)} x2={W2 - 14} y2={ey(0.04)} stroke="var(--ifm-color-emphasis-500)" strokeDasharray="3 4" />
@@ -117,9 +102,11 @@ export default function FitDegree() {
             </g>
           ))}
           <text x={ex(best + 1)} y={ey(rows[best].te) - 10} className={s.ts} textAnchor="middle">시험 최저</text>
-          <text x={46} y={22} className={s.ts} style={{fill: 'var(--va)'}}>학습 오차</text>
-          <text x={46} y={36} className={s.ts} style={{fill: 'var(--vb)'}}>시험 오차</text>
-          <text x={4} y={14} className={s.ts}>MSE</text>
+          <circle cx={52} cy={13} r={4.5} fill="var(--va)" />
+          <text x={61} y={17} className={s.ts}>학습 오차</text>
+          <circle cx={142} cy={13} r={4.5} fill="var(--vb)" />
+          <text x={151} y={17} className={s.ts}>시험 오차</text>
+          <text x={4} y={30} className={s.ts}>MSE</text>
         </svg>
       </div>
       <Stats>
@@ -128,7 +115,7 @@ export default function FitDegree() {
         <Stat label="간격 (시험 − 학습)" value={fmt(gap, 4)} tone={gap > 0.05 ? 'bad' : undefined} />
         <Stat label="시험이 가장 낮은 차수" value={`${best + 1}차`} tone="good" />
       </Stats>
-      <Note>{verdict}. 오른쪽 그래프의 점을 눌러도 차수가 바뀝니다. λ를 올리면 7차 곡선이 얌전해지고 학습 오차가 오릅니다. 본문 표는 (1차, 0), (3차, 0), (7차, 0), (7차, 0.01), (7차, 0.1)의 다섯 줄입니다.</Note>
+      <Note>{verdict}. 오른쪽 그래프의 점을 눌러도 차수가 바뀝니다. 7차에서 정칙화를 켜면 곡선이 얌전해지고 학습 오차가 오릅니다. λ는 가중치가 커지는 것에 물리는 벌점의 세기이고 0이면 누르지 않습니다.</Note>
     </Viz>
   );
 }
