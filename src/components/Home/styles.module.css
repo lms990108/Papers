@@ -1,73 +1,40 @@
 /*
- * 홈: 읽은 것을 형광펜으로 표시해 둔 목차.
- * 형광펜은 첫 화면의 제목에 한 번 그어지고, 이후에는 가리킨 항목에만 그어진다.
- * 무게는 Study가 갖는다. Papers는 최근 몇 편만 한 줄씩 둔다.
+ * 홈: Study 목차가 화면의 대부분을 차지하는 조용한 색인.
+ * 장식 없이 크기와 글자색으로만 위계를 만들고, 가리키면 글자색만 바뀐다.
+ * 간격은 4px 단위.
  */
 
 .home {
-  max-width: 64rem;
+  max-width: 1024px;
   margin: 0 auto;
-  padding: 1rem 0 2rem;
+  padding: 16px 0 32px;
   word-break: keep-all;
-}
-
-/* 형광펜 한 줄: 글자 아래쪽 절반에 칠한다 */
-.mark,
-.heroMark {
-  background-image: linear-gradient(var(--hl), var(--hl));
-  background-repeat: no-repeat;
-  background-position: 0 88%;
-  background-size: 0% 0.5em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-.mark {
-  transition: background-size 0.28s ease-out;
-}
-
-a:hover > .mark,
-a:focus-visible > .mark {
-  background-size: 100% 0.5em;
 }
 
 /* 첫 화면 */
 
 .hero {
-  padding: 3rem 0 3.5rem;
+  padding: 48px 0 56px;
 }
 
 .heroTitle {
-  margin: 0 0 2.25rem;
-  font-size: clamp(2.4rem, 6vw, 3.6rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-
-.heroMark {
-  background-position: 0 92%;
-  background-size: 0% 0.42em;
-  animation: draw 0.7s 0.25s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
-}
-
-@keyframes draw {
-  to {
-    background-size: 100% 0.42em;
-  }
+  margin: 0 0 20px;
+  font-size: 56px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
 .entries {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 2.5rem;
+  gap: 8px 32px;
 }
 
 .entry {
-  font-size: 1.35rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--ink);
+  font-size: 17px;
+  color: var(--ink-2);
+  transition: color 150ms var(--ease);
 }
 
 .entry:hover {
@@ -78,57 +45,59 @@ a:focus-visible > .mark {
 /* 섹션 머리 */
 
 .section {
-  margin-bottom: 3.5rem;
+  margin-bottom: 64px;
 }
 
 .sectionHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 1.25rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 2px solid var(--ink);
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .home .sectionHead h2 {
   margin: 0;
   padding: 0;
   border: 0;
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
+  font-size: 20px;
+  font-weight: 500;
 }
 
 .more {
-  font-size: 0.88rem;
-  color: var(--ink-soft);
+  font-size: 14px;
+  color: var(--ink-3);
+  transition: color 150ms var(--ease);
 }
 
 .more:hover {
-  color: var(--ink-blue);
+  color: var(--ink);
+  text-decoration: none;
 }
 
 /* Study: 영역마다 들어 있는 글을 모두 펼친다 */
 
 .areas {
-  columns: 3 15rem;
-  column-gap: 2.5rem;
+  columns: 3 240px;
+  column-gap: 40px;
 }
 
 .area {
   break-inside: avoid;
-  margin-bottom: 2rem;
+  margin-bottom: 32px;
 }
 
 .areaTitle {
   display: inline-block;
-  margin-bottom: 0.4rem;
-  font-size: 1.05rem;
-  font-weight: 700;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--ink);
 }
 
 .areaTitle:hover {
-  color: var(--ink);
+  color: var(--ink-blue);
   text-decoration: none;
 }
 
@@ -144,14 +113,16 @@ a:focus-visible > .mark {
 
 .topic {
   display: inline-block;
-  padding: 0.12rem 0;
-  font-size: 0.92rem;
-  line-height: 1.5;
-  color: var(--ink-soft);
+  padding: 2px 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink-2);
+  transition: color 150ms var(--ease);
 }
 
 .topic:hover {
   color: var(--ink-blue);
+  text-decoration: none;
 }
 
 /* Papers: 최근 몇 편만 한 줄씩 */
@@ -164,7 +135,7 @@ a:focus-visible > .mark {
 
 .papers li {
   margin: 0;
-  padding: 0.55rem 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -173,40 +144,34 @@ a:focus-visible > .mark {
 }
 
 .paper {
-  font-size: 0.98rem;
-  font-weight: 500;
+  font-size: 15px;
   color: var(--ink);
+  transition: color 150ms var(--ease);
 }
 
 .paper:hover {
-  color: var(--ink);
+  color: var(--ink-blue);
   text-decoration: none;
 }
 
 .foot {
   margin: 0;
-  font-size: 0.84rem;
-  color: var(--ink-soft);
+  font-size: 13px;
+  color: var(--ink-3);
 }
 
 @media (max-width: 996px) {
   .hero {
-    padding: 1.5rem 0 2.5rem;
+    padding: 24px 0 40px;
+  }
+
+  .heroTitle {
+    font-size: 40px;
+    letter-spacing: -0.02em;
   }
 
   .areas {
-    columns: 2 12rem;
-    column-gap: 1.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .heroMark {
-    animation: none;
-    background-size: 100% 0.42em;
-  }
-
-  .mark {
-    transition: none;
+    columns: 2 200px;
+    column-gap: 24px;
   }
 }
