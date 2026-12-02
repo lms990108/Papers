@@ -7,7 +7,7 @@ title: AI
 - [머신러닝](./machine-learning/): 데이터로 파라미터를 정하는 방법의 기초입니다.
 - [딥러닝](./deep-learning/): 신경망과 학습 절차, 이미지를 다루는 모델, 멀티모달, 이미지 생성입니다. 신경망 기초까지 읽고 자연어처리로 넘어가도 됩니다.
 - [자연어처리](./nlp/): 글을 token으로 바꾸는 일부터 LLM의 내부 구조까지입니다.
-- [추론·서빙](./inference/): 모델이 token을 만들 때 시간과 메모리가 어디에 드는지, 그 비용을 줄이는 방법입니다. prefill과 decode, KV 캐시, 서빙, 양자화, MoE를 다룹니다.
+- [추론·서빙](./inference/): 모델이 token을 만들 때 시간과 메모리가 어디에 드는지, 그 비용을 줄이는 방법입니다. prefill과 decode, KV 캐시와 프롬프트 캐싱, 서빙, 양자화, MoE를 다룹니다.
 - [RAG](./rag/): LLM이 모르는 문서를 찾아 붙여 답하게 하는 방법입니다. 기본 흐름, 그래프 RAG, 벡터 DB 운영의 세 묶음입니다.
 - [에이전트](./agent/): 도구 호출 루프, 구조화 출력, 워크플로(LangGraph), 보안, 메모리·캐시 같은 주변 부품입니다.
 - [평가](./evaluation/): 생성 평가(pass@k), 검색 지표, RAG 평가(RAGAS), LLM 심판, 에이전트 평가, 벤치마크 읽는 법입니다. 만든 시스템이 잘 되는지 재는 방법을 모았습니다.
@@ -50,7 +50,9 @@ title: AI
 ### 5단계: 운영
 
 - [프리필과 디코드](./inference/prefill-decode.md): 지연이 생기는 두 구간
-- [KV 캐시](./inference/kv-cache.md): 긴 prompt의 반복 비용과 메모리
+- [KV 캐시](./inference/kv-cache.md): 저장되는 값, 크기 계산, 줄이는 방법
+- [프롬프트 캐싱](./inference/prompt-caching.md): 같은 앞부분을 다시 계산하지 않는 법, 적중률과 비용 계산
+- [KV 캐시 확장](./inference/kv-cache-offload.md): CPU·디스크로 내리기, prefill/decode 분리, 캐시 기반 라우팅
 - [컨티뉴어스 배칭](./inference/serving.md): 처리량을 높이는 서빙
 - [효율적 추론](./inference/efficient-inference.md): quantization, distillation, speculative decoding
 - [평가](./evaluation/): 지표를 고르는 법, 점수 읽는 법, 시험 문제 오염

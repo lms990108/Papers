@@ -14,7 +14,7 @@ LLM 서빙은 두 구간으로 나뉩니다. prompt의 token을 한꺼번에 읽
 
 - **지연 시간**: 첫 token이 나오기까지의 시간(TTFT)은 prefill이, token 사이의 간격(TPOT)은 decode가 정합니다.
 - **입력과 출력의 단가 차이**: 입력 token과 출력 token의 요금이 다른 데에는 두 구간의 계산 방식 차이가 있습니다.
-- **prompt caching**: 앞부분이 같으면 prefill을 건너뜁니다. 에이전트 루프에서 효과가 큰 최적화입니다.
+- **prompt caching**: 앞부분이 같으면 prefill을 건너뜁니다. 에이전트 루프에서 효과가 큰 최적화입니다. → [프롬프트 캐싱](./prompt-caching.md)
 - **KV cache 메모리**: 긴 context와 동시 요청이 많을수록 GPU 메모리를 먹습니다. → [KV 캐시](./kv-cache.md), [컨티뉴어스 배칭](./serving.md)
 
 ## 한계
@@ -52,7 +52,7 @@ decode의 한 걸음에서 KV cache는 이렇게 쓰입니다. 새 token은 자�
    - 간결하게 답하라는 지시, `max_tokens` 상한, JSON의 불필요한 필드 제거가 효과적
    - 스트리밍은 총 시간이 아니라 첫 token이 보이는 시간만 앞당김
 2. 앞부분이 같으면 캐시를 재사용함
-   - prompt caching은 앞부분이 정확히 같으면 그 구간의 KV cache를 다시 쓰고 prefill을 건너뜀. TTFT가 줄고 캐시된 입력은 보통 훨씬 싸게 과금됨
+   - prompt caching은 앞부분이 정확히 같으면 그 구간의 KV cache를 다시 쓰고 prefill을 건너뜀. TTFT가 줄고 캐시된 입력은 보통 훨씬 싸게 과금됨. 원리와 쓰는 법은 [프롬프트 캐싱](./prompt-caching.md)
    - 앞부분이 한 글자라도 바뀌면 그 뒤는 전부 다시 계산. system prompt, 도구 정의, 긴 문서는 앞에 두고 현재 시각, 사용자 이름은 뒤에 둠
    - 에이전트 루프는 [LLM](../nlp/llm.md)의 예에서 캐시가 유지되면 10번의 prefill이 110,000 token에서 20,000 token으로 줄어듦
    - 적용 여부는 API 응답의 usage에서 확인(필드 이름은 제공사마다 다름). 캐시에는 유효 시간이 있어 오래 끊기면 사라짐

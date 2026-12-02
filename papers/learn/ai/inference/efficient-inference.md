@@ -94,7 +94,7 @@ speculative decoding은 작은 draft 모델이 token \(k\)개를 제안하고, �
    - draft가 느리거나 acceptance가 낮으면 이득이 사라짐. \(\alpha\)가 0이면 한 step에 1 token뿐이라 draft 비용만 더 듦. batch가 커서 compute-bound에 가까울 때도 효과가 줄어듦
 4. 요청 단위의 절약이 먼저, 모델 단위의 개조는 나중
    - 작은 언어 모델(SLM)과 라우팅: 쉬운 요청은 작은 모델로, 어려운 요청만 큰 모델이나 추론 모델로
-   - prompt caching([prefix cache](./serving.md)): 입력 앞부분 재사용. 가격표에서는 cached input 단가
+   - prompt caching([프롬프트 캐싱](./prompt-caching.md)): 입력 앞부분 재사용. 가격표에서는 cached input 단가
    - 이 둘은 모델을 건드리지 않으므로 먼저 시도
 
 ## 퀴즈
