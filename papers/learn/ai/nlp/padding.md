@@ -10,7 +10,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 패딩은 길이가 다른 문장을 한 묶음(batch)으로 만들려고 짧은 문장 뒤에 붙이는 빈 칸입니다. 빈 칸이 계산에 섞이지 않게 마스크(mask)로 표시해야 합니다.
 
-호스팅 API만 쓰면 안 보이지만, 아래 작업에서는 직접 만납니다.
+호스팅 API만 쓰면 안 보이지만, 아래 작업에서는 직접 다루게 됩니다.
 
 - **로컬 모델 batch 추론**: Hugging Face `tokenizer(texts, padding=True)`로 여러 prompt를 한 번에 넣을 때 `attention_mask`가 같이 나옵니다.
 - **임베딩 대량 생성**: RAG 인덱싱에서 청크 수천 개를 batch로 임베딩할 때 패딩 낭비가 시간을 좌우합니다. → [임베딩](./embedding.md)

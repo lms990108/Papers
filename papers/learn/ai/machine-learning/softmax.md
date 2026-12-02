@@ -86,7 +86,7 @@ API가 token마다 돌려주는 logprob는 비율에 자연로그(\(\ln\), \(e\)
 - [(딥러닝) 3-3강. 소프트맥스 회귀 (Softmax regression)로 보는 머신이 동물을 분류하는 과정](https://www.youtube.com/watch?v=NKFT3MnghJc): 혁펜하임, 약 9분
 
 <details>
-<summary>더 깊이: 학습과 구현에서 만나는 내용</summary>
+<summary>더 깊이: 학습과 구현에 나오는 내용</summary>
 
 - 칸이 둘이면 [로지스틱 회귀](./logistic-regression.md)의 시그모이드와 같은 계산입니다.
 - 학습할 때 오차는 정답 칸 비율의 \(-\log\)이고, 점수의 기울기는 \(p - t\)입니다. \(t\)는 정답 칸만 1인 벡터입니다. 정답 칸의 점수는 올리고 나머지는 내리는 방향이 됩니다.

@@ -10,7 +10,7 @@ import AgentLoopAnim from '@site/src/components/viz/nlp/AgentLoopAnim';
 
 에이전트는 [LLM](../nlp/llm.md)이 도구를 부르고, 그 결과를 읽고, 다음 행동을 정하는 일을 반복하며 목표에 다가가는 구조입니다. 이 반복을 돌리는 코드가 harness입니다. 2026년 11월 기준 정리이고 제품과 모델 이름은 예시입니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **tool calling**: 모델이 도구 이름과 JSON 인자를 출력하고, 실행은 호출자가 합니다. → [도구 호출](./tool-calling.md)
 - **MCP 서버 연결**: 도구와 데이터 소스를 표준 규격으로 붙입니다. → [MCP](./mcp.md)

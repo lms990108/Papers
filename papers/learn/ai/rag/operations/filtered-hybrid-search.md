@@ -12,7 +12,7 @@ import FilterModes from '@site/src/components/viz/ops/FilterModes';
 
 - **tenant_id, 권한(ACL), 날짜 필터**: 거의 모든 서비스형 RAG가 거는 조건입니다. 걸자마자 recall이 무너지거나 느려지는 일이 흔합니다.
 - **멀티테넌시**: 고객사나 사용자가 수만 명일 때 컬렉션을 어떻게 나눌지 정해야 합니다.
-- **hybrid 설정**: `rrf`, `fusion`, `alpha`, `RRFRanker` 같은 옵션을 제품마다 다른 이름으로 만납니다.
+- **hybrid 설정**: `rrf`, `fusion`, `alpha`, `RRFRanker` 같은 옵션을 제품마다 다른 이름으로 나옵니다.
 - **에이전트 도구 설계**: 에이전트가 검색 도구를 호출할 때 누구의 권한으로 어떤 필터를 걸지 정해야 합니다.
 
 ANN 인덱스 자체의 메모리와 디스크 특성은 [ANN 알고리즘](./ann-algorithms.md)에서 다뤘습니다. hybrid의 개념과 RRF의 기본은 [고급 RAG](../advanced-rag.md)에 있어서, 이 문서는 구현과 운영(인덱스를 몇 개 두는지, 어디서 합치는지, 비용)을 봅니다.

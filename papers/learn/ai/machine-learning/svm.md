@@ -10,7 +10,7 @@ mdx:
 import SvmMargin from '@site/src/components/viz/ml/m3/SvmMargin';
 import Quiz from '@site/src/components/viz/Quiz';
 
-SVM은 두 클래스를 가르는 직선 중에서, 양쪽 가장 가까운 점까지의 여백(margin)이 가장 큰 직선을 고르는 분류기입니다. LLM 시대에 새로 만들 일은 드문 고전 모델이지만 두 곳에서 아직 만납니다.
+SVM은 두 클래스를 가르는 직선 중에서, 양쪽 가장 가까운 점까지의 여백(margin)이 가장 큰 직선을 고르는 분류기입니다. LLM 시대에 새로 만들 일은 드문 고전 모델이지만 두 곳에서 아직 쓰입니다.
 
 - **임베딩 위의 분류기**: 의도 분류나 스팸 필터처럼 데이터가 적을 때, 임베딩 벡터에 선형 SVM을 붙이는 구성이 지금도 쓰입니다.
 - **손실 함수**: "정답과 오답의 점수 차가 1 이상이면 벌점 0"이라는 hinge loss는, 대비 학습 등에서 margin을 두는 손실의 원형입니다.

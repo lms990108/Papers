@@ -9,7 +9,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 KV cache는 token마다 앞 token의 key와 value를 GPU 메모리에 저장해 두고 다시 계산하지 않게 하는 저장 공간입니다. 계산을 아끼는 대신 메모리를 씁니다. 그 메모리가 서빙에서 동시에 받을 수 있는 요청 수와 decode 속도를 정합니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **긴 context의 비용**: context가 길수록 요청 하나가 차지하는 메모리가 늘어서 같은 GPU로 받을 수 있는 요청이 줄어듭니다.
 - **자체 서빙 설정**: vLLM 같은 엔진의 `--max-model-len`, `--gpu-memory-utilization`, `--kv-cache-dtype`이 이 메모리를 나누고 줄이는 값입니다. → [컨티뉴어스 배칭](./serving.md)

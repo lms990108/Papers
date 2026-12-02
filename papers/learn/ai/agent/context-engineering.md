@@ -10,7 +10,7 @@ import ContextBudget from '@site/src/components/viz/agent/ContextBudget';
 
 context engineering은 모델을 부를 때마다 context window에 무엇을 넣고 무엇을 뺄지 설계하는 일입니다. prompt 문구를 다듬는 일은 그 일부입니다. 2026년 12월 기준 정리이고 베타 기능과 설정 이름은 바뀔 수 있으므로 쓰기 전에 공식 문서를 확인하세요.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **긴 작업이 중간에 느려지거나 멈출 때**: 도구 결과가 단계마다 쌓여 입력이 한계에 닿습니다. → [에이전트 루프](./agents-and-tools.md)
 - **Claude Code 사용**: `/context`로 무엇이 자리를 차지하는지 보고 `/compact`로 요약하며 CLAUDE.md에 규칙을 둡니다.

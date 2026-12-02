@@ -9,7 +9,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 RAG 평가는 검색과 생성을 따로 채점해서 답이 틀렸을 때 어느 쪽을 고쳐야 하는지 가리는 일입니다. Ragas는 그 채점 지표(faithfulness, context recall 등)를 계산해 주는 도구입니다. 계산의 대부분을 LLM 심판이 맡습니다. 2026년 11월 기준 정리이고 지표 이름과 API는 버전마다 바뀌므로 공식 문서를 확인하세요.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **검색 설정을 바꾼 뒤**: 청크 크기, top-k, 임베딩 모델을 바꿔서 나아졌는지 봅니다. → [청킹](../rag/chunking.md), [검색](../rag/retrieval.md)
 - **prompt를 바꾼 뒤**: 근거만 쓰라는 지시가 실제로 지켜지는지 봅니다. → [그라운딩](../rag/grounding.md)

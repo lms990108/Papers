@@ -23,7 +23,7 @@ NIST가 정한 원래 분할은 직원의 깨끗한 글씨(SD-3)로 학습하고
 
 ## 코드에서는
 
-튜토리얼에서 가장 먼저 만나는 데이터 집합입니다. torchvision은 `train=True`로 학습 60,000장, `train=False`로 시험 10,000장을 줍니다.
+튜토리얼에서 가장 먼저 쓰게 되는 데이터 집합입니다. torchvision은 `train=True`로 학습 60,000장, `train=False`로 시험 10,000장을 줍니다.
 
 ```python
 from torchvision import datasets

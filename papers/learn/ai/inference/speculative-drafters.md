@@ -11,7 +11,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 drafter는 speculative decoding에서 token을 먼저 제안하는 쪽이고, 그 token을 검증하는 큰 모델은 target이라 부릅니다. [효율적 추론](./efficient-inference.md)에서는 작은 draft 모델 하나로 설명했습니다(그 문서의 그림에서 한 step이 일반 디코드와 같은 시간 축에 어떻게 놓이는지 볼 수 있습니다). 하지만 최신 논문의 drafter는 구조가 여러 가지로 나뉩니다. 이 페이지는 그 구조를 나누는 기준 세 가지를 다룹니다. 한 step에 몇 token을 얻는가(수용 길이), drafter를 어디서 만드는가, drafter가 target의 context를 어떻게 아는가입니다. 2026년 11월 기준 정리이고 논문과 엔진 이름은 예시입니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **서빙 엔진의 speculative 옵션**: vLLM이나 SGLang에서 draft 모델, EAGLE, MTP 중 무엇을 고르는지에 따라 필요한 파일과 메모리가 다릅니다.
 - **모델 카드의 MTP 표기**: DeepSeek-V3 계열 모델은 추측 디코딩에 쓸 수 있는 모듈을 함께 배포합니다. → [MoE](./moe.md)

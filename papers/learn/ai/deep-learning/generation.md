@@ -12,7 +12,7 @@ import DiffusionStepsAnim from '@site/src/components/viz/dl/d5/DiffusionStepsAni
 
 diffusion과 flow matching은 잡음에서 시작해 몇 걸음에 걸쳐 데이터(이미지, 오디오, 영상)로 옮겨 가는 생성 방식입니다. [다음 token](../nlp/next-token.md)처럼 칸을 하나씩 고르는 것이 아니라, 전체를 한 벡터로 두고 그 벡터가 어디로 움직일지를 반복해서 맞힙니다.
 
-에이전트를 만들 때는 이미지와 영상 생성 API나 오픈소스 파이프라인에서 만납니다.
+에이전트를 만들 때는 이미지와 영상 생성 API나 오픈소스 파이프라인에서 쓰입니다.
 
 - **steps**: 몇 걸음에 걸쳐 만들지 정합니다. 적으면 빠르고 많으면 품질이 오르는 경향이 있습니다.
 - **guidance scale**: prompt를 얼마나 세게 따를지 정합니다. CFG(classifier-free guidance)의 세기입니다.

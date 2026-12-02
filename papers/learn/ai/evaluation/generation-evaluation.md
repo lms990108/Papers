@@ -9,11 +9,11 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 LLM 점수는 한 번의 실행 결과가 아니라 여러 번 뽑은 답을 어떻게 읽느냐에 달려 있습니다. 이 페이지는 점수를 읽을 때 틀리기 쉬운 세 가지를 다룹니다. 여러 번 뽑은 답에서 점수를 내는 pass@k, 시험 문제가 학습에 들어 있었을 가능성(benchmark contamination), 모델이 모델을 채점하는 LLM-as-a-judge입니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **코드 생성 에이전트 평가**: 테스트 통과율을 여러 번 뽑아 pass@k로 보고합니다.
 - **모델 비교와 리더보드 읽기**: 벤치마크 점수가 모델의 실제 실력인지, k와 temperature가 같은지 봅니다. → [벤치마크](./benchmarks.md)
-- **자체 eval 세트와 자동 채점**: 에이전트 출력을 다른 LLM이 채점하게 할 때 심판의 편향을 만납니다. → [LLM 심판](./llm-judge.md)
+- **자체 eval 세트와 자동 채점**: 에이전트 출력을 다른 LLM이 채점하게 할 때 심판의 편향이 문제가 됩니다. → [LLM 심판](./llm-judge.md)
 
 decode(모델이 token을 하나씩 이어 쓰는 구간)는 token을 확률 비율에 따라 고르기 때문에, temperature(그 고르기의 무작위성을 정하는 값)가 0보다 크면 같은 문제에서도 답이 달라집니다. → [프리필과 디코드](../inference/prefill-decode.md)
 

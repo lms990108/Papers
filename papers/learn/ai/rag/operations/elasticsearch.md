@@ -10,7 +10,7 @@ import SegmentLife from '@site/src/components/viz/ops/SegmentLife';
 
 Elasticsearch는 역색인(inverted index)으로 키워드 검색을 하는 검색 엔진이고, 8.x부터 벡터 검색(`dense_vector`, HNSW)도 같은 인덱스에서 합니다. OpenSearch는 같은 계보에서 갈라진 프로젝트로, 벡터는 `knn_vector` 필드와 k-NN 플러그인으로 다룹니다.
 
-RAG나 에이전트를 만들 때 이 문서의 내용을 이런 곳에서 만납니다.
+RAG나 에이전트를 만들 때 이 문서의 내용은 이런 상황에서 쓰입니다.
 
 - **디스크 경보**: 벡터를 색인하자 샤드 용량이 예상보다 훨씬 크게 늘고 watermark 경보가 뜹니다.
 - **knn 지연**: 데이터가 늘자 검색 지연이 갑자기 튑니다. 원인이 CPU가 아니라 RAM(page cache, OS가 읽은 파일 조각을 RAM에 남겨 두는 캐시)인 경우가 많습니다.

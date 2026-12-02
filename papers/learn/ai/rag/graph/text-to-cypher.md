@@ -9,7 +9,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 Text-to-Cypher는 자연어 질문을 Cypher(그래프 DB의 질의 언어)로 바꾸는 일이고 보통 LLM이 맡습니다. 에이전트에게 그래프 DB tool을 줄 때 이 변환이 가장 먼저 깨지는 곳입니다. 이 문서의 Cypher 문법은 Neo4j 기준입니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **그래프 DB tool**: 에이전트가 질문을 Cypher로 바꿔 실행하고 행을 돌려받습니다. → [지식 그래프](./knowledge-graph.md)
 - **GraphRAG의 로컬 질의**: 그래프에서 개체를 찾아 근거를 모을 때 질의를 쓰기도 합니다. → [GraphRAG](./graph-rag.md)
