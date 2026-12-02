@@ -1,5 +1,6 @@
 ---
 title: 경력기술서
+sidebar_label: Career
 ---
 
 ## 포티투마루 (2026.09 ~ 현재)
