@@ -16,7 +16,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 - **reranker나 hybrid search를 붙일 때**: 붙이기 전후를 같은 질문 모음으로 재서 비교합니다. → [고급 RAG](../rag/advanced-rag.md)
 - **임베딩 모델을 고를 때**: 모델 소개에 나오는 MTEB나 BEIR 점수가 이 지표입니다. → [벤치마크](./benchmarks.md)
 
-## 끝에서 끝 정확도만 보면
+## 배경
 
 RAG가 틀린 답을 냈을 때 원인은 둘 중 하나입니다. 검색이 정답이 담긴 청크를 못 가져왔거나, 가져왔는데 모델이 못 읽었습니다. 끝에서 끝 정확도만 보면 어느 쪽인지 알 수 없어서 고칠 곳이 청킹인지 prompt인지 모릅니다. 검색 단계만 따로 재야 합니다.
 

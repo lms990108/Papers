@@ -16,7 +16,7 @@ KV cache는 token마다 앞 token의 key와 value를 GPU 메모리에 저장해 
 - **prompt caching**: 요청 사이에서 이 저장을 다시 쓰는 기능입니다. → [프리필과 디코드](./prefill-decode.md)
 - **모델 선택**: 같은 크기의 모델이어도 구조에 따라 KV cache가 몇 배씩 달라집니다.
 
-## 요청과 token마다 캐시가 쌓이면
+## 문제점
 
 [프리필과 디코드](./prefill-decode.md)에서 본 것처럼(그 문서의 그림에서 캐시 있음과 없음을 두 줄로 나란히 볼 수 있습니다) KV cache가 없으면 token을 하나 만들 때마다 앞 token 전체를 다시 계산합니다. prompt 4,000 token에 출력 500 token이면 약 470배 차이였습니다. 그래서 모든 서빙 엔진이 KV cache를 씁니다.
 

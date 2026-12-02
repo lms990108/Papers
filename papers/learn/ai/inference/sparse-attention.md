@@ -18,7 +18,7 @@ import SparseMask from '@site/src/components/viz/inference/SparseMask';
 - **최신 추측 디코딩 논문**: indexer, top-k 선택, latent KV 같은 말이 전제로 나옵니다. 이 문서가 그 용어를 풀어 줍니다.
 - **자체 서빙**: 읽는 양이 줄어도 KV cache 메모리는 그대로라 용량 계획은 따로 해야 합니다. → [KV 캐시](./kv-cache.md)
 
-## token마다 앞을 전부 읽으면
+## 한계
 
 [어텐션](../nlp/attention.md)에서 본 것처럼 점수 표는 token 수 \(N\)의 제곱 칸이고 [셀프 어텐션](../nlp/self-attention.md)에서 본 것처럼 생성 모델은 뒤를 가려서 각 token이 자기와 앞만 읽습니다. 계산을 직접 해 봅시다. context가 \(N = 128{,}000\) token이면 점수 칸은 \(128{,}000^2\), 약 164억 개입니다. 뒤를 가리면 절반인 약 82억 개입니다.
 

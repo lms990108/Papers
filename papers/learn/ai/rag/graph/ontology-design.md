@@ -16,7 +16,7 @@ import OntologyCheck from '@site/src/components/viz/rag/r5/OntologyCheck';
 - **추출 결과 검증**: 모델이 낸 세 쌍이 약속을 지키는지 코드로 확인합니다. → [구조화 출력](../../agent/structured-output.md)
 - **질의 prompt**: [Text-to-Cypher](./text-to-cypher.md)에서 prompt에 넣는 스키마도 같은 약속입니다.
 
-## 같은 관계가 이름 셋으로 갈리면
+## 문제점
 
 [지식 그래프](./knowledge-graph.md)의 인사팀 예에서 이어 갑니다. 추출기에 "관계를 알아서 뽑아라"라고만 시키고 청크 수백 개를 돌렸더니 그래프에 이런 세 쌍이 쌓였다고 합시다.
 

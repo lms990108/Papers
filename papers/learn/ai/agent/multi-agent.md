@@ -17,7 +17,7 @@ import MultiAgentFlow from '@site/src/components/viz/agent/MultiAgentFlow';
 - **상담·접수 에이전트**: 문의를 분류해 환불, 배송, 기술 지원 전문 에이전트로 넘깁니다.
 - **프레임워크 설정**: LangGraph의 subagents와 handoffs, OpenAI Agents SDK의 handoffs와 agents as tools, Google ADK의 workflow agent가 이 구조를 부르는 이름입니다.
 
-## 에이전트 하나가 전부 읽으면
+## 한계
 
 경쟁사 세 곳의 가격 정책을 조사해 비교하는 에이전트를 만든다고 합시다. 에이전트 하나가 회사마다 검색하고 페이지를 읽습니다. 검색 결과가 한 건에 10,000 token이면 세 건을 읽는 동안 context에 30,000 token이 쌓입니다. 쌓인 결과는 다음 호출 때마다 다시 모델에 들어가고, 필요 없어진 내용이 끼어 있으면 모델이 중요한 부분을 놓치기 쉽습니다. 조사할 회사가 열 곳이 되면 context window가 모자라기도 합니다.
 

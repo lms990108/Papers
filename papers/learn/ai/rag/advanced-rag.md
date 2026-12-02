@@ -20,7 +20,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 에이전트 개발에서는 마지막 줄이 가장 가깝습니다. 모델에게 search tool을 주고 몇 번 호출할지 맡기는 구조가 agentic RAG입니다.
 
-## top-k 한 번으로는 정답을 놓친다
+## 문제점
 
 기본 RAG는 [검색](./retrieval.md)에서 임베딩으로 top-k를 한 번 뽑고, [그라운딩](./grounding.md)에서 그것을 붙여 한 번 답합니다. 이 구조가 틀리는 자리는 로그에서 정답 청크가 어디에 있었는지로 가를 수 있습니다.
 

@@ -18,7 +18,7 @@ parallelism은 모델이나 데이터를 여러 GPU에 나눠 두고, 나눈 뒤
 - **긴 문맥**: token 축으로 나누는 context parallelism이 있습니다.
 - **fine-tuning 인프라**: FSDP, ZeRO 같은 이름이 설정에 나옵니다. FSDP2와 DTensor는 → [PyTorch의 새 개념](./pytorch-new-concepts.md)
 
-## GPU 한 장에 안 들어가는 모델
+## 배경
 
 GPU 한 장의 메모리는 정해져 있습니다. 파라미터 700억 개 모델을 bfloat16(수 하나에 2바이트)으로 두면 가중치만 \(70 \times 10^9 \times 2 = 140\)GB이고, 80GB짜리 GPU 한 장에는 들어가지 않습니다. 서빙은 여기에 KV cache가 더해지고, 학습은 기울기와 optimizer state까지 필요합니다. [컨티뉴어스 배칭](./serving.md)의 캐시 메모리 한도는 장 하나의 메모리를 기준으로 한 이야기였고, 이 페이지는 그 한도를 장 여러 개로 넓힙니다.
 

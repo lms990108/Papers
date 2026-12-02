@@ -18,7 +18,7 @@ drafter는 speculative decoding에서 token을 먼저 제안하는 쪽이고, �
 - **긴 context의 에이전트 작업**: 짧은 benchmark에서 잰 속도 향상이 긴 context에서 그대로 나오지 않을 수 있습니다.
 - **동시 요청 한도**: drafter가 자기 KV cache를 가지면 그만큼 받을 수 있는 요청이 줄어듭니다. → [KV 캐시](./kv-cache.md)
 
-## draft를 하나씩 순서대로 만들면
+## 한계
 
 기본 구조에서 draft 시간은 \(k \times c\)로 계산했습니다(\(c\)는 draft 한 번이 큰 모델 한 step의 몇 배 걸리는지입니다). drafter가 token을 하나씩 순서대로 제안하면 \(k\)를 늘릴수록 draft 시간이 그대로 늘어납니다. \(c = 0.1\)이고 \(k = 10\)이면 draft만 큰 모델 한 step만큼 걸립니다. 반대로 drafter를 아주 작게 만들면 \(c\)는 줄지만 큰 모델과 예측이 어긋나서 \(\alpha\)(token 하나가 받아들여질 확률)가 떨어집니다.
 
