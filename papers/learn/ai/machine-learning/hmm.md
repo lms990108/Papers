@@ -1,6 +1,8 @@
 ---
 title: 은닉 마르코프 모델 (hidden Markov model, HMM)
 sidebar_position: 52
+sidebar_custom_props:
+  short: HMM
 mdx:
   format: mdx
 ---

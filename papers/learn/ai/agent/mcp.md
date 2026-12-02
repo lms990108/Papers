@@ -1,6 +1,8 @@
 ---
 title: 모델 컨텍스트 프로토콜 (MCP)
 sidebar_position: 1.6
+sidebar_custom_props:
+  short: MCP
 mdx:
   format: mdx
 ---

@@ -1,6 +1,8 @@
 ---
 title: 르넷-5 (LeNet-5)
 sidebar_position: 45
+sidebar_custom_props:
+  short: LeNet-5
 mdx:
   format: mdx
 ---

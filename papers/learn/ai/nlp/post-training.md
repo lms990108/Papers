@@ -1,6 +1,8 @@
 ---
 title: 포스트 트레이닝 (post-training)
 sidebar_position: 41
+sidebar_custom_props:
+  short: post-training
 mdx:
   format: mdx
 ---

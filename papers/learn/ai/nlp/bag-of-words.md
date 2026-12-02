@@ -1,6 +1,8 @@
 ---
 title: 단어 주머니 (bag of words)
 sidebar_position: 23
+sidebar_custom_props:
+  short: bag of words
 mdx:
   format: mdx
 ---

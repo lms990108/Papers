@@ -1,6 +1,8 @@
 ---
 title: 컨티뉴어스 배칭 (continuous batching)
 sidebar_position: 3
+sidebar_custom_props:
+  short: continuous batching
 mdx:
   format: mdx
 ---

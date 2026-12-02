@@ -1,6 +1,8 @@
 ---
 title: 비전 트랜스포머 (Vision Transformer, ViT)
 sidebar_position: 46
+sidebar_custom_props:
+  short: Vision Transformer
 mdx:
   format: mdx
 ---
