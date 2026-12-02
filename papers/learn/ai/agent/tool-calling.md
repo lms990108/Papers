@@ -227,6 +227,10 @@ Anthropic 문서는 오류 문구에 무엇이 틀렸고 다음에 무엇을 해
   {ask: '서로 독립인 도구 호출이 4개 필요합니다. 병렬 호출을 허용하면 최종 답까지 모델은 몇 번 불립니까?', opts: ['5번', '4번', '2번'], ans: 2, why: '첫 호출에서 4개를 한 번에 출력하고, harness가 4개를 실행해 결과 4개를 한 메시지로 돌려준 뒤, 두 번째 호출에서 답합니다. 병렬을 끄고 하나씩 부르면 4번의 호출과 답 1번으로 5번입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [What is Tool Calling? Connecting LLMs to Your Data](https://www.youtube.com/watch?v=h8gMhXYAv1k): IBM Technology, 약 5분, 영어
+
 <details>
 <summary>더 깊이: 확인하지 못한 것과 참고한 공식 문서</summary>
 

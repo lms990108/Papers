@@ -182,6 +182,11 @@ lead가 하위 에이전트 묶음이 끝나기를 동기적으로 기다리면 
   {ask: '상담 중에 결제 문제로 넘어가서, 결제 전문 에이전트가 이어서 사용자와 직접 대화해야 합니다. 어느 패턴이 맞습니까?', opts: ['handoff', 'orchestrator-worker', '병렬 팬아웃'], ans: 0, why: 'handoff는 제어권이 전문 에이전트로 넘어가 사용자와 직접 대화합니다. orchestrator-worker는 모든 호출이 주 에이전트를 거쳐서 직접 상호작용에는 맞지 않습니다. 병렬 팬아웃은 독립된 일을 동시에 돌려 합치는 방식입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [Multi Agent Systems Explained: How AI Agents & LLMs Work Together](https://www.youtube.com/watch?v=sWH0T4Zez6I): IBM Technology, 약 8분, 영어
+- [Multi-agent Systems Explained in 17 Minutes](https://www.youtube.com/watch?v=Mi5wOpAgixw): Shaw Talebi, 약 18분, 영어
+
 <details>
 <summary>더 깊이: 재전송까지 센 token, 확인한 범위, 참고 자료</summary>
 

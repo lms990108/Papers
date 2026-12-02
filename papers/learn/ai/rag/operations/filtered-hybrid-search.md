@@ -256,6 +256,11 @@ GET chunks/_search
   {ask: '에이전트가 검색 도구를 부릅니다. 사용자 권한에 맞는 결과만 쓰게 하려면 어떻게 합니까?', opts: ['검색 결과를 prompt에 넣고 LLM에게 볼 수 없는 문서는 무시하라고 지시한다', '도구가 받은 tenant_id와 acl_groups를 그대로 필터에 쓴다', '서버가 로그인 세션의 값으로 필터를 채워 검색 쿼리에 건다'], ans: 2, why: '검색 단계에서 걸러야 권한 없는 문서가 prompt에 들어가지 않습니다. LLM이나 에이전트가 넘긴 인자를 그대로 쓰면 조작될 수 있어 서버가 세션 값으로 덮어씁니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [10분 만에 이해하는 RAG 핵심 원리: 칭킹부터 하이브리드 검색까지 정리](https://www.youtube.com/watch?v=0RCkKrm8Hgw): 바이브랩스, 약 11분
+- [Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained](https://www.youtube.com/watch?v=r0Dciuq0knU): IBM Technology, 약 8분, 영어
+
 <details>
 <summary>더 깊이: 공식 문서에서 확인한 수치와 참고 문서</summary>
 

@@ -135,6 +135,11 @@ Anthropic도 2025년 11월 글에서 브라우저 에이전트의 방어 결과�
   {ask: '어떤 방어 기법이 공개된 공격 문장 모음에서 성공률 0%에 가깝게 나왔습니다. 이 결과로 알 수 있는 것은 무엇입니까?', opts: ['이 방어를 쓰면 prompt injection이 막힌다', '시험에 쓴 그 공격 문장들에는 통했다는 것뿐이다. 방어를 보고 전략을 바꾸는 적응형 공격에는 따로 시험해야 안다', '권한 설계와 사람 승인은 이제 필요 없다'], ans: 1, why: 'Nasr 외(2025)는 원래 거의 0%에 가깝게 보고된 12개 방어 대부분이 적응형 공격에서 성공률 90% 이상으로 뚫렸다고 보고했습니다. 고정 문장으로 잰 값은 적응형 공격자에 대한 보증이 아닙니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [What Is a Prompt Injection Attack?](https://www.youtube.com/watch?v=jrHRe9lSqqA): IBM Technology, 약 11분, 영어
+- [OWASP's Top 10 Ways to Attack LLMs: AI Vulnerabilities Exposed](https://www.youtube.com/watch?v=gUNXZMcd2jU): IBM Technology, 약 25분, 영어
+
 <details>
 <summary>더 깊이: 읽은 자료와 아직 열린 문제</summary>
 

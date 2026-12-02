@@ -175,6 +175,10 @@ recall을 목표에 맞추는 파라미터 조정은 [벡터 인덱스](../vecto
   {ask: 'HNSW 파일을 SSD에 mmap으로 두자 질의가 크게 느려졌습니다. 가장 알맞은 설명은 무엇입니까?', opts: ['다음에 읽을 노드가 현재 노드를 읽어야 정해져 읽기를 병렬로 낼 수 없고, 랜덤 읽기마다 수백 μs가 쌓인다', 'SSD는 벡터를 압축해서 저장하기 때문에 거리 계산이 부정확해진다', 'SSD에서는 HNSW의 M 값이 자동으로 작아진다'], ans: 0, why: 'DiskANN은 압축 벡터를 RAM에 두고, 이웃과 원본을 함께 저장하고, 병렬 읽기로 이 문제를 줄입니다. 나머지 보기는 실제로 일어나지 않는 일입니다.'},
 ]} />
 
+## 영상으로 보기
+
+- [Vector Database Search - Hierarchical Navigable Small Worlds (HNSW) Explained](https://www.youtube.com/watch?v=77QH0Y2PYKg): DataMListic, 약 8분, 영어
+
 <details>
 <summary>더 깊이: 계산 근거와 참고한 공식 문서</summary>
 
