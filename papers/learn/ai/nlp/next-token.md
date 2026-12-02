@@ -5,7 +5,7 @@ mdx:
   format: mdx
 ---
 
-import NextTokenTemperatureSampler from '@site/src/components/viz/nlp/g5/NextTokenTemperatureSampler';
+import NextTokenLoop from '@site/src/components/viz/nlp/g5/NextTokenLoop';
 import Quiz from '@site/src/components/viz/Quiz';
 
 다음 token 예측은 지금까지의 token으로 다음 token의 비율을 만들고, 하나를 골라 이어 붙이는 일을 되풀이하는 방식입니다. LLM이 글을 만드는 기본 방식입니다.
@@ -58,9 +58,9 @@ T=2     0.475
 
 예를 들어 \(T=2\)이면 점수가 (0, 0, 1, 0)이 되어 \(2.718 / 5.718 \approx 0.475\)입니다. \(T\)가 작으면 1등 칸으로 쏠리고, 크면 평평해집니다.
 
-아래 그림에서 temperature를 움직이고 뽑기를 눌러 실제로 어떤 token이 나오는지 보세요.
+아래 그림은 "오늘"에서 시작해 이 반복문을 세 바퀴 돌립니다. 한 바퀴는 점수, 비율, 하나 고르기, 이어 붙이기 네 단계이고, 맨 위 네 칸에서 지금 단계가 강조됩니다. 그 아래에서 점수가 비율이 되고, 0과 1 사이를 비율대로 나눈 칸에서 숫자 하나로 token을 고르고, 입력 맨 뒤에 붙는 것을 따라갈 수 있습니다. 둘째 바퀴가 위 계산의 날씨 자리와 같아서 좋다의 비율이 0.711입니다. 멈추는 장면까지 보이려고 사전에 `<끝>`을 한 칸 더했는데, 처음 두 바퀴에서는 점수가 −10이라 비율이 0에 가깝습니다. 재생하거나 다음 걸음으로 한 바퀴를 따라간 뒤, T 버튼을 바꿔 같은 점수에서 비율 막대가 어떻게 달라지는지 비교해 보세요. 뽑는 숫자는 고정해 두었으므로 T를 바꿔도 고른 token은 같고 칸의 폭만 달라집니다.
 
-<NextTokenTemperatureSampler />
+<NextTokenLoop />
 
 ## 정리
 

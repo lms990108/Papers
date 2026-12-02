@@ -7,7 +7,6 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import ChainIntuition from '@site/src/components/viz/dl/d2/ChainIntuition';
-import TwoLayerBackprop from '@site/src/components/viz/dl/d2/TwoLayerBackprop';
 import BackpropFlowAnim from '@site/src/components/viz/dl/d2/BackpropFlowAnim';
 
 역전파는 오차가 각 파라미터를 얼마나 밀고 있는지(기울기)를, 출력에서 입력 쪽으로 변화율을 곱하며 구하는 절차입니다. [신경망](./neural-network.md)을 학습시킬 때 [경사하강법](./gradient-descent.md)이 쓰는 기울기를 만들어 주는 부분입니다.
@@ -89,10 +88,6 @@ a = 0.5     h = tanh(0.5) = 0.4621     y = 0.4621     E = 0.2136
 <BackpropFlowAnim />
 
 볼 곳은 두 군데입니다. 하나는 저장 칸입니다. 역방향의 다섯 단계 중 네 단계가 저장해 둔 값(\(y\), \(h\), \(h\), \(x\))을 꺼내 썼습니다. 저장하지 않았다면 그때마다 순방향을 다시 계산해야 합니다. 다른 하나는 \(h\)입니다. \(h\)에는 정답이 없는데도 \(\partial E/\partial h\)가 채워졌습니다. 0.9242는 데이터가 준 답이 아니라 출력 오차가 뒤로 보낸 신호입니다.
-
-같은 계산을 이번에는 버튼으로 한 칸씩 직접 넘겨 가며 따라가 보세요. 이 그림은 칸마다 어떤 변화율이 곱해지는지에 집중해서 보여 줍니다. 파란 테두리는 순방향에서 저장해 둔 값을 다시 쓰는 칸입니다.
-
-<TwoLayerBackprop />
 
 구한 기울기로 [경사하강법](./gradient-descent.md)을 한 번 적용하면 learning rate 0.1에서 기울기를 뺀 값, 곧 \(w_1 = 0.5 - 0.1 \times 0.7269 = 0.4273\), \(w_2 = 1 - 0.1 \times 0.4271 = 0.9573\)이 되고 오차는 0.2136에서 0.1489로 내려갑니다.
 

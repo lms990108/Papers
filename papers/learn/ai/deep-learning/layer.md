@@ -8,7 +8,7 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
-import ActivationCurves from '@site/src/components/viz/dl/d1/ActivationCurves';
+import StackCollapse from '@site/src/components/viz/dl/d1/StackCollapse';
 
 층은 앞 단계에서 온 벡터에 가중치를 곱해 더하고, 그 합에 활성화 함수를 씌워 새 벡터를 만드는 한 단계입니다.
 
@@ -43,9 +43,11 @@ a = Wz + b, \quad h = f(a)
 
 함수가 직선이면 층을 쌓는 의미가 없어집니다. 입력 \(x\)에 2를 곱하고 3을 곱하는 두 층은 6을 곱하는 한 층과 같습니다. 가운데에 ReLU를 넣으면 \(x = -1\)에서 \(2 \times (-1) = -2\)가 0으로 잘리고, 3을 곱해도 0입니다. 직선이라면 -6이 나옵니다. 음수 쪽은 눌리고 양수 쪽은 6배가 되므로, 직선 하나로는 적을 수 없는 모양이 됩니다.
 
-활성화 함수의 모양은 아래 그림에서 확인합니다. tanh와 시그모이드는 S자 곡선이라 출력이 일정한 범위 안에 눌리고, ReLU는 음수만 자릅니다.
+아래 그림은 이 예를 입력 -2부터 2까지 따라갑니다. 위 흐름도에서 입력 하나가 층 1과 층 2를 지나며 값이 바뀌고, 아래 그래프의 파란 선이 입력별 출력이며 주황 점선은 6을 곱하는 한 층의 출력입니다. 활성화를 없음으로 두면 두 선이 겹칩니다. ReLU로 바꾼 뒤 입력을 음수 쪽으로 옮기면 파란 선이 0에서 꺾여 점선에서 떨어지는 것을 볼 수 있습니다.
 
-<ActivationCurves />
+<StackCollapse />
+
+활성화 함수는 모양이 여러 가지입니다. tanh와 시그모이드는 S자 곡선이라 출력이 일정한 범위 안에 눌리고, ReLU는 음수만 자릅니다.
 
 ## 정리
 

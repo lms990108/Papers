@@ -7,7 +7,7 @@ mdx:
   format: mdx
 ---
 
-import AttentionMasks from '@site/src/components/viz/nlp/g5/AttentionMasks';
+import MaskedFill from '@site/src/components/viz/nlp/MaskedFill';
 
 버트는 문장의 일부를 가리고 앞뒤를 모두 보며 그 칸을 맞히도록 학습한 트랜스포머입니다. 글을 이어 쓰는 모델이 아니라 글을 읽어 표현으로 바꾸는 모델이라, 지금 에이전트 개발에서 직접 호출할 일은 드뭅니다. 배경 지식으로 짧게 봅니다.
 
@@ -35,9 +35,9 @@ import AttentionMasks from '@site/src/components/viz/nlp/g5/AttentionMasks';
 E = -\log p(\text{정답})
 \]
 
-양쪽을 다 보는 블록으로 다음 단어를 맞히게 하면 정답이 입력에 이미 들어 있어서 베끼면 오차가 0입니다. 그래서 일부를 가리는 방식을 씁니다. 아래 그림에서 앞뒤를 모두 보는 표(왼쪽)와 앞만 보는 표(오른쪽)를 비교해 보세요. 표의 한 줄은 그 줄의 token이 각 token을 얼마나 읽는지를 나타내는 비율이고, '가림'은 읽지 못하게 막은 칸입니다. 왼쪽 표에서는 오늘 줄도 날씨와 좋다를 읽지만, 오른쪽 표에서는 그 칸이 가려집니다.
+양쪽을 다 보는 블록으로 다음 단어를 맞히게 하면 정답이 입력에 이미 들어 있어서 베끼면 오차가 0입니다. 그래서 일부를 가리는 방식을 씁니다. 어텐션 점수 표로 말하면 앞만 보는 모델은 각 token의 뒤쪽 칸을 막고([셀프 어텐션](./self-attention.md)의 "뒤를 가림"), 버트는 막지 않습니다. 아래 그림은 "오늘 [MASK] 좋다"의 가운데 칸을 맞히는 과정을 네 걸음으로 보여 줍니다. 파란 화살표는 [MASK] 칸이 읽는 token이고, 초록은 정답 날씨, 회색 점선은 읽지 못하는 token입니다. 끝까지 재생해 정답의 비율과 오차를 확인한 뒤 '앞만 보는 모델로 보기'를 눌러, 좋다를 읽지 못할 때 같은 정답의 오차가 얼마나 커지는지 비교해 보세요.
 
-<AttentionMasks />
+<MaskedFill />
 
 ## 정리
 

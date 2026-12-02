@@ -5,7 +5,6 @@ mdx:
   format: mdx
 ---
 
-import AttentionKinds from '@site/src/components/viz/nlp/g7/AttentionKinds';
 import AttentionMatrixAnim from '@site/src/components/viz/nlp/g4/AttentionMatrixAnim';
 import Quiz from '@site/src/components/viz/Quiz';
 
@@ -57,9 +56,7 @@ query와 key를 같은 위치끼리 곱해 더하면 2, 0, 2 같은 정수가 �
 
 볼 곳은 세 가지입니다. 첫째, 가리지 않은 표에서 날씨 줄의 비율은 0.198, 0.401, 0.401이고, value를 이 비율로 섞은 출력은 \(0.198 \times [1, 0] + 0.401 \times [0, 2] + 0.401 \times [1, 2] = [0.599, 1.604]\)입니다. 오늘은 [0.892, 1.108], 좋다는 [0.860, 1.432]입니다. 둘째, "뒤를 가림"을 고르면 소프트맥스 앞에 가리는 단계가 하나 더 생깁니다. 오른쪽 위의 칸이 지워져서 오늘 줄은 자기 하나만 남아 1.000이 되고, 날씨 줄은 0.330, 0.670이 되며 좋다 줄은 가릴 칸이 없어 그대로입니다. 이때 출력은 오늘 [1.000, 0.000], 날씨 [0.330, 1.340], 좋다 [0.860, 1.432]입니다. 셋째, 입체로 보면 점수 표가 query와 key의 칸 수(여기서는 2)만큼 겹쳐 \(3 \times 3 \times 2\) 상자가 되고, value를 섞는 단계에서도 같은 모양의 층이 쌓입니다. 두 경우 모두 평면에서 본 숫자와 같은 값이 나옵니다.
 
-아래 그림에서 self, cross, causal 세 경우를 눌러 비교해 보세요. cross는 query가 한 열에서, key와 value가 다른 열에서 오는 경우입니다(번역에서 출력 쪽이 입력 쪽을 읽을 때). 계산은 같고 query와 key, value가 어디서 오는지, 어느 칸을 가리는지만 다릅니다.
-
-<AttentionKinds />
+어텐션은 self, cross, causal 세 가지로 나뉘고 계산은 같습니다. 달라지는 것은 query와 key, value가 어디서 오는지와 어느 칸을 가리는지뿐입니다. self는 셋이 모두 같은 열에서 옵니다. cross는 query가 한 열에서, key와 value가 다른 열에서 오는 경우입니다(번역에서 출력 쪽이 입력 쪽을 읽을 때). causal은 self에 뒤쪽 칸을 가리는 것을 더한 경우입니다.
 
 ## 정리
 
