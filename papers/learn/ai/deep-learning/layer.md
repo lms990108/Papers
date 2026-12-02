@@ -12,7 +12,7 @@ import ActivationCurves from '@site/src/components/viz/dl/d1/ActivationCurves';
 
 모델 카드에서 "32 layers", "hidden size 4096" 같은 항목을 볼 때 이 개념을 만납니다. LLM의 기본 구조인 트랜스포머는 블록(어텐션 층과 피드포워드 층 한 쌍)을 수십 개 쌓은 것이고, hidden size는 층 하나가 다루는 벡터의 길이입니다. 층 수와 칸 수는 파라미터 수와 token 하나를 만드는 데 걸리는 시간을 정합니다.
 
-## 왜 필요한가
+## 곱하고 더하기만 겹치면
 
 [신경망](./neural-network.md)에서 본 대로 곱하고 더하는 단계 하나로는 풀 수 있는 문제가 좁습니다. [퍼셉트론](../machine-learning/perceptron.md)이 XOR을 못 푸는 것이 그 예입니다. 그래서 단계를 여러 번 겹쳐야 하는데, 곱하고 더하기만 겹치면 소용이 없습니다. 가중치 0.5인 단계 뒤에 \(-2\)인 단계를 붙이면 \(-1\)을 곱하는 한 단계와 같고, 백 단계를 쌓아도 한 단계로 합쳐집니다.
 

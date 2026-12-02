@@ -16,7 +16,7 @@ RoPE는 query와 key를 token의 위치에 비례하는 각도만큼 돌려서 �
 - **긴 context 논문**: "저주파 성분", "고주파 성분"이라는 말이 RoPE의 성질을 가리킵니다. 최신 희소 어텐션과 추측 디코딩 논문에도 나옵니다. → [희소 어텐션](../inference/sparse-attention.md)
 - **KV cache**: 저장된 key에는 위치에 따른 회전이 이미 들어 있을 수 있습니다. → [KV 캐시](../inference/kv-cache.md)
 
-## 왜 필요한가
+## 위치를 token 벡터에 더하면
 
 [어텐션](./attention.md)은 순서를 모릅니다. "개가 사람을 물었다"와 "사람이 개를 물었다"는 token이 같고 자리만 다릅니다. 어텐션은 token 쌍마다 query와 key의 내용만 곱하니, 자리를 알려 주지 않으면 두 문장이 같은 입력입니다([셀프 어텐션](./self-attention.md)의 순서 불변성). 그래서 위치 정보를 따로 넣어야 합니다.
 

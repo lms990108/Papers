@@ -17,7 +17,7 @@ import FilterModes from '@site/src/components/viz/ops/FilterModes';
 
 ANN 인덱스 자체의 메모리와 디스크 특성은 [ANN 알고리즘](./ann-algorithms.md)에서 다뤘습니다. hybrid의 개념과 RRF의 기본은 [고급 RAG](../advanced-rag.md)에 있어서, 이 문서는 구현과 운영(인덱스를 몇 개 두는지, 어디서 합치는지, 비용)을 봅니다.
 
-## 왜 필요한가
+## 검색한 뒤에 조건을 거르면
 
 ANN 인덱스는 "전체에서 가장 가까운 k개"를 빨리 찾도록 만들어졌습니다. 서비스에서는 조건이 붙습니다. 고객사 A의 문서만, 이 사용자가 읽을 수 있는 문서만, 최근 1년 문서만 찾아야 합니다.
 

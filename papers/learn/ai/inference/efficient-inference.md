@@ -17,7 +17,7 @@ import SpecDecodeAnim from '@site/src/components/viz/trends/SpecDecodeAnim';
 - **서빙 엔진 옵션**: vLLM 같은 엔진에서 draft 모델을 지정하면 speculative decoding이 켜집니다.
 - **API 가격표**: 모델 등급별 단가 차이는 쉬운 요청을 싼 모델로 보내는 라우팅의 근거이고, cached input 단가는 prompt caching이 적용된 입력의 가격입니다.
 
-## 왜 필요한가
+## 모델을 그대로 서비스에 올리면
 
 모델을 서비스에 올리면 메모리와 속도가 곧 문제가 됩니다. 70B 모델의 가중치는 fp16으로 140GB(아래 계산)라서 80GB GPU 한 장에 들어가지 않습니다. 속도는 decode가 token마다 가중치 전체를 읽기 때문에, 가중치가 클수록 token 사이 간격(TPOT)이 길어지고 그동안 GPU를 다른 요청이 쓰지 못합니다.
 

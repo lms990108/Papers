@@ -16,7 +16,7 @@ import FitDegree from '@site/src/components/viz/dl/d4/FitDegree';
 - **평가**: 같은 평가 세트를 보며 prompt를 계속 고치면 prompt가 그 평가 세트에 맞춰집니다. 같은 이유로 새 입력에서 성능이 떨어집니다. → [데이터 분리](../machine-learning/data-split.md)
 - **설정 항목**: weight decay(가중치가 커지지 않게 누름), dropout(학습 중 일부 칸을 무작위로 끔), early stopping(검증 loss가 오르기 전에 멈춤)이 정칙화 방법입니다.
 
-## 왜 필요한가
+## 학습 오차가 가장 낮은 모델을 고르면
 
 모델을 학습시키는 목적은 학습 데이터를 맞히는 것이 아니라 처음 보는 입력에서 맞히는 것입니다. 학습에 쓴 데이터에서 잰 오차가 학습 오차이고, 쓰지 않은 데이터에서 잰 오차가 시험 오차입니다. [역전파](./backpropagation.md)가 만든 기울기로 [경사하강법](./gradient-descent.md)을 돌리면 학습 오차는 내려갑니다. [기울기 소실](./gradient-vanishing.md)은 이 학습이 깊은 망에서도 되게 하는 문제였습니다. 그런데 학습 오차가 내려간다는 것만으로는 쓸 만한 모델이라는 보장이 없습니다.
 

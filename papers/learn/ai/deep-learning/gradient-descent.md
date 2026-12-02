@@ -14,7 +14,7 @@ import LossSurface3D from '@site/src/components/viz/dl/d2/LossSurface3D';
 
 모델을 fine-tuning하거나 학습 코드를 돌릴 때 설정 화면에서 만납니다. learning rate, epochs, batch size가 이 절차의 설정값이고, loss(오차를 이렇게도 부릅니다)가 내려가지 않거나 `NaN`이 뜨는 문제에서 가장 먼저 의심할 값이 learning rate입니다. API로 호출만 하는 경우에는 직접 쓰지 않습니다.
 
-## 왜 필요한가
+## 가중치를 이것저것 넣어 보면
 
 [신경망](./neural-network.md)을 만들면 가중치는 비어 있습니다. 채우는 기준은 [지도 학습](../machine-learning/supervised-learning.md)의 정답입니다. 예측이 정답과 얼마나 다른지를 수 하나로 적은 것이 오차(loss)이고, 가중치를 바꾸면 오차도 바뀝니다. 그러면 학습은 오차가 가장 작아지는 가중치 값을 찾는 문제가 됩니다.
 
