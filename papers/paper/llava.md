@@ -1,6 +1,8 @@
 ---
 title: Visual Instruction Tuning (LLaVA)
 sidebar_position: 5
+sidebar_custom_props:
+  summary: "이미지를 보고 지시를 따르게 하는 시각 지시 튜닝"
 mdx:
   format: mdx
 ---

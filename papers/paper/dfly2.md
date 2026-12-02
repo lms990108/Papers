@@ -1,6 +1,8 @@
 ---
 title: "DFly2: Turbocharging Long-Context Speculative Decoding by Sharing the Target's Sparsity"
 sidebar_position: 7
+sidebar_custom_props:
+  summary: "타깃의 희소성을 공유해 긴 context의 speculative decoding을 가속"
 mdx:
   format: mdx
 ---

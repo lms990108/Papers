@@ -163,6 +163,13 @@
   text-decoration: none;
 }
 
+.paperNote {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
 .foot {
   margin: 0;
   font-size: 13px;

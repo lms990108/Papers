@@ -73,6 +73,7 @@ export default function Home() {
           {papers.slice(0, RECENT_PAPERS).map((p) => (
             <li key={p.href}>
               <Link to={p.href} className={styles.paper}>{p.label}</Link>
+              {p.customProps?.summary ? <span className={styles.paperNote}>{p.customProps.summary}</span> : null}
             </li>
           ))}
         </ul>
