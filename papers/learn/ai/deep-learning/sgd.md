@@ -14,7 +14,7 @@ import SgdPaths from '@site/src/components/viz/dl/d2/SgdPaths';
 
 fine-tuning 설정의 batch size, epochs가 이 방법의 설정값입니다. epoch는 학습 데이터를 한 번씩 다 쓰는 일이고, epochs와 batch size가 정하는 것은 갱신 횟수입니다. 요즘 LLM 학습의 optimizer(파라미터를 고치는 규칙)는 대부분 Adam 계열이지만, mini-batch마다 갱신한다는 점은 같습니다.
 
-## 한 걸음에 데이터를 전부 읽으면
+## 한계
 
 [경사하강법](./gradient-descent.md)은 한 걸음마다 기울기를 구합니다. 그런데 학습의 오차는 학습 쌍 전체의 평균이라서, 한 걸음을 가려면 쌍을 전부 훑어야 합니다. 쌍이 100만 개이면 파라미터를 한 번 고치는 데 순방향과 [역전파](./backpropagation.md)를 100만 번씩 해야 합니다. 걸음이 1,000번 필요하면 10억 번입니다(예).
 

@@ -16,7 +16,7 @@ decoder block은 LLM을 이루는 층 하나입니다. 어텐션 한 번과 FFN 
 - **context window와 메모리**: 어텐션 계산이 층마다 들어 있어서 긴 prompt는 층 수만큼 곱해진 KV cache를 만듭니다. → [KV 캐시](../inference/kv-cache.md)
 - **한 token씩 생성하는 이유**: causal mask 때문에 각 자리는 앞 token만 봅니다. 그래서 생성은 앞에서부터 한 token씩 이어집니다.
 
-## 층을 그냥 쌓기만 하면
+## 문제점
 
 LLM은 token 열을 받아 자리마다 "여기 다음에 올 token을 맞히는 데 필요한 정보"를 담은 벡터를 만들어야 합니다. 이 변환은 한 번에 끝나지 않아서 같은 모양의 층을 수십 번 쌓아 벡터를 조금씩 고칩니다.
 

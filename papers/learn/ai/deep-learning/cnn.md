@@ -20,7 +20,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 - **OCR, 검출, 분류 모델**: 에이전트가 도구로 부르는 가벼운 이미지 모델에 지금도 많이 쓰입니다.
 - **이미지 모델 논문과 코드**: kernel, stride, padding, feature map이 그대로 나옵니다.
 
-## 이미지를 한 줄로 펴서 연결하면
+## 배경
 
 ### 컴퓨터에게 이미지는 숫자표입니다
 
