@@ -10,7 +10,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 벡터 인덱스는 질문 벡터와 가까운 벡터를 전부 비교하지 않고 빨리 찾게 해 주는 자료구조입니다. 대신 정확한 결과가 아니라 근사 결과를 돌려줍니다.
 
-RAG용 벡터 DB(Milvus, Qdrant, pgvector 등)를 고를 때 아래 설정을 만납니다.
+RAG용 벡터 DB(Milvus, Qdrant, pgvector 등)를 고를 때 아래 설정을 보게 됩니다.
 
 - **인덱스 종류**: 전수 비교(FLAT)와 HNSW 같은 근사 인덱스 중에서 고릅니다.
 - **HNSW 파라미터**: `M`, `efConstruction`, `ef` 값을 정합니다.

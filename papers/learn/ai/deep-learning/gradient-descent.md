@@ -12,7 +12,7 @@ import LossSurface3D from '@site/src/components/viz/dl/d2/LossSurface3D';
 
 경사하강법은 오차의 기울기를 구해, 오차가 줄어드는 쪽으로 파라미터를 조금씩 옮기는 학습 절차입니다.
 
-모델을 fine-tuning하거나 학습 코드를 돌릴 때 설정 화면에서 만납니다. learning rate, epochs, batch size가 이 절차의 설정값이고, loss(오차를 이렇게도 부릅니다)가 내려가지 않거나 `NaN`이 뜨는 문제에서 가장 먼저 의심할 값이 learning rate입니다. API로 호출만 하는 경우에는 직접 쓰지 않습니다.
+모델을 fine-tuning하거나 학습 코드를 돌릴 때 설정 화면에 나옵니다. learning rate, epochs, batch size가 이 절차의 설정값이고, loss(오차를 이렇게도 부릅니다)가 내려가지 않거나 `NaN`이 뜨는 문제에서 가장 먼저 의심할 값이 learning rate입니다. API로 호출만 하는 경우에는 직접 쓰지 않습니다.
 
 ## 한계
 

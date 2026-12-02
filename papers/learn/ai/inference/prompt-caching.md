@@ -10,7 +10,7 @@ import PrefixMatch from '@site/src/components/viz/inference/PrefixMatch';
 
 prompt caching은 요청 사이에서 prompt 앞부분의 [KV cache](./kv-cache.md)를 다시 쓰는 기능입니다. 앞부분이 token 단위로 완전히 같으면 그 구간의 prefill을 건너뛰고 뒤의 새 token만 계산합니다. 호스팅 API에서는 입력 단가와 첫 응답 지연이 줄고 직접 서빙하면 prefill에 쓰던 GPU 시간이 줄어 같은 장비로 더 많은 요청을 받습니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **요청 JSON**: Anthropic은 `cache_control`, OpenAI는 `prompt_cache_key`, Gemini는 `caches.create`와 `cached_content`입니다. 켜는 방법이 제공사마다 다릅니다.
 - **응답 usage**: `cache_read_input_tokens`, `cache_creation_input_tokens`, `cached_tokens`가 적중 여부를 알려 줍니다. 로그에 남기지 않으면 캐시가 깨져도 청구서를 받아야 압니다.

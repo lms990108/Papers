@@ -12,7 +12,7 @@ import McpFlow from '@site/src/components/viz/agent/McpFlow';
 
 MCP(Model Context Protocol)는 에이전트 앱이 도구와 데이터 소스에 붙는 방법을 정한 개방형 규격입니다. 2026년 12월 기준 정리이고, 프로토콜 버전은 2026-07-28(최신)과 그 이전 버전(2025-11-25 등)을 구분해서 씁니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **MCP 서버 붙이기**: 설정 파일의 `mcpServers`나 `claude mcp add` 같은 명령으로 외부 서버를 연결합니다.
 - **서버 만들기**: 사내 API를 MCP 서버로 감싸 여러 앱에서 같은 도구를 재사용합니다.

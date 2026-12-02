@@ -12,7 +12,7 @@ import SparseMask from '@site/src/components/viz/inference/SparseMask';
 
 희소 어텐션은 각 token이 과거 token을 전부 읽지 않고 일부만 골라 읽게 하는 어텐션입니다. 골라 읽는 일을 가벼운 계산(indexer)에 맡기고 본 어텐션은 고른 것에만 하는 방식이 DeepSeek Sparse Attention(DSA)입니다. 2026년 11월 기준 정리이고 모델 이름은 예시입니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **긴 입력의 단가**: DSA를 넣은 DeepSeek 모델은 긴 context에서 API 가격이 내려갔습니다. 아래 "서빙" 절에서 출처와 함께 봅니다.
 - **최신 추측 디코딩 논문**: indexer, top-k 선택, latent KV 같은 말이 전제로 나옵니다. 이 문서가 그 용어를 풀어 줍니다.

@@ -9,7 +9,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 그래프 자동 구축은 문서 청크에서 LLM이 개체와 관계를 뽑고, 같은 것을 가리키는 이름을 하나로 합쳐 [지식 그래프](./knowledge-graph.md)로 저장하는 과정입니다. 이름을 합치는 일이 entity resolution(개체 정규화)입니다.
 
-에이전트를 만들 때는 [GraphRAG](./graph-rag.md)나 Neo4j 같은 그래프 DB를 붙이는 순간 만납니다.
+에이전트를 만들 때는 [GraphRAG](./graph-rag.md)나 Neo4j 같은 그래프 DB를 붙이는 순간 필요해집니다.
 
 - **추출 prompt와 스키마**: 어떤 개체와 관계를 뽑게 할지 정합니다. 결과의 일관성이 여기서 갈립니다.
 - **정규화 단계**: 합치는 기준이 약하면 길이 끊기고, 강하면 다른 개체가 섞입니다.

@@ -10,7 +10,7 @@ import OntologyCheck from '@site/src/components/viz/rag/r5/OntologyCheck';
 
 온톨로지 설계는 추출을 시작하기 전에 그래프에 올 수 있는 개체와 관계의 종류, 그리고 그 사이의 제약을 정하는 일입니다. [지식 그래프](./knowledge-graph.md)에서 온톨로지를 "종류의 약속"이라고 불렀는데, 이 글은 그 약속을 어떻게 적는지 따라갑니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **추출 prompt와 스키마 인자**: [그래프 자동 구축](./graph-construction.md)의 `schema`, Graphiti의 `entity_types` 같은 입력이 곧 온톨로지입니다.
 - **추출 결과 검증**: 모델이 낸 세 쌍이 약속을 지키는지 코드로 확인합니다. → [구조화 출력](../../agent/structured-output.md)

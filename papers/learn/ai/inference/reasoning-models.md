@@ -19,7 +19,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 3. 2025년 1월 DeepSeek-R1 논문은 정답을 검산할 수 있는 보상을 주는 강화학습만으로도 긴 추론이 생긴다는 것을 보였습니다. 이 강화학습의 알고리즘 이름은 GRPO이고 [포스트 트레이닝](../nlp/post-training.md)의 "더 깊이"에 설명이 있습니다. 이 실험 모델은 R1-Zero입니다. 공개된 R1은 여기에 SFT(예시 풀이를 보여 주고 따라 쓰게 하는 학습) 단계를 더했습니다.
 4. 이후에는 한 모델이 일반 응답과 긴 생각을 모두 하는 모델이 흔해졌습니다. 이것을 hybrid reasoning이라 부릅니다. 생각의 길이는 effort(생각을 얼마나 하게 할지의 수준)나 budget(생각 token의 상한)으로 조절합니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **모델 선택과 설정**: 같은 모델에서도 생각을 켜고 끄거나, 생각 길이의 상한(budget)을 정하는 설정이 있습니다.
 - **비용과 지연**: 보이지 않는 생각 token도 출력 token으로 과금되고 시간을 씁니다. → [프리필과 디코드](../inference/prefill-decode.md)

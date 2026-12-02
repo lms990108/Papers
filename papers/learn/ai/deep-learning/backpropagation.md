@@ -12,7 +12,7 @@ import BackpropFlowAnim from '@site/src/components/viz/dl/d2/BackpropFlowAnim';
 
 역전파는 오차가 각 파라미터를 얼마나 밀고 있는지(기울기)를, 출력에서 입력 쪽으로 변화율을 곱하며 구하는 절차입니다. [신경망](./neural-network.md)을 학습시킬 때 [경사하강법](./gradient-descent.md)이 쓰는 기울기를 만들어 주는 부분입니다.
 
-API로 모델을 호출하는 에이전트는 역전파를 직접 쓰지 않습니다. fine-tuning이나 학습 코드(PyTorch의 `loss.backward()`)를 다룰 때 만납니다. 학습이 추론보다 메모리를 훨씬 많이 쓰는 이유도 여기에 있습니다. 역방향에서 쓰려고 순방향의 중간 값을 모두 저장해야 하기 때문입니다.
+API로 모델을 호출하는 에이전트는 역전파를 직접 쓰지 않습니다. fine-tuning이나 학습 코드(PyTorch의 `loss.backward()`)를 다룰 때 나옵니다. 학습이 추론보다 메모리를 훨씬 많이 쓰는 이유도 여기에 있습니다. 역방향에서 쓰려고 순방향의 중간 값을 모두 저장해야 하기 때문입니다.
 
 ## 한계
 

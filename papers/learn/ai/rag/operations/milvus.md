@@ -10,7 +10,7 @@ import MilvusLife from '@site/src/components/viz/ops/MilvusLife';
 
 Milvus는 벡터 검색 전용으로 만든 분산 데이터베이스입니다. 데이터는 오브젝트 스토리지(S3, MinIO)에 두고, 검색할 때는 QueryNode가 그 데이터를 메모리에 올려(load) 응답합니다. 그래서 용량 문제는 대부분 "QueryNode 메모리가 얼마나 필요한가"로 나타납니다.
 
-RAG나 에이전트를 만들 때 Milvus는 이런 곳에서 만납니다.
+RAG나 에이전트를 만들 때 Milvus는 이런 상황에서 쓰입니다.
 
 - **인덱스 선택**: `HNSW`, `IVF_SQ8`, `DISKANN` 중 무엇을 고르느냐가 메모리를 몇 배씩 바꿉니다.
 - **QueryNode OOM**: 컬렉션을 load하는 순간 메모리가 모자라 노드가 죽습니다.

@@ -8,7 +8,7 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import LlmLoopAnim from '@site/src/components/viz/nlp/LlmLoopAnim';
 
-LLM은 앞만 보는 [트랜스포머](./transformer.md) 블록을 크게 쌓고, 방대한 글의 모든 자리에서 다음 token을 맞히도록 학습한 모델입니다. 에이전트에서 판단과 생성을 맡는 부분이고, 만나는 곳이 가장 많습니다.
+LLM은 앞만 보는 [트랜스포머](./transformer.md) 블록을 크게 쌓고, 방대한 글의 모든 자리에서 다음 token을 맞히도록 학습한 모델입니다. 에이전트에서 판단과 생성을 맡는 부분이고, 쓰이는 곳이 가장 많습니다.
 
 - **API 호출**: messages, `max_tokens`, `temperature`를 넘기고 token으로 요금을 냅니다. → [다음 token](./next-token.md)
 - **context window**: 입력과 출력이 함께 쓰는 token 한도입니다. 에이전트 루프에서 가장 먼저 부딪힙니다.

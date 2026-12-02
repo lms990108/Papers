@@ -11,7 +11,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 tokenization은 문장을 조각(token)으로 자르고 조각마다 번호를 붙이는 규칙입니다. LLM은 글자나 단어가 아니라 token 단위로 읽고 씁니다.
 
-에이전트를 만들 때 이 규칙의 결과를 계속 만납니다.
+에이전트를 만들 때 이 규칙의 결과를 계속 보게 됩니다.
 
 - **비용과 한도**: 요금, `max_tokens`, context window(모델이 한 번에 다룰 수 있는 token 수의 한도)가 모두 token 수로 계산됩니다.
 - **RAG 청킹**: RAG는 검색한 문서 조각(청크)을 prompt에 붙여 답하게 하는 방식입니다. 문서를 token 수 기준으로 자르면 한 청크가 모델에 들어가는 크기를 맞출 수 있습니다. → [청킹](../rag/chunking.md)

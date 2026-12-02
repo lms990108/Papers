@@ -9,7 +9,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 임베딩 모델과 리랭커(reranker, 검색된 후보를 질문과 함께 다시 읽어 순서를 매기는 모델)를 서비스로 돌리는 일입니다. 색인할 때는 청크 1억 개를 빨리 처리하는 처리량이, 질의할 때는 사용자 한 명의 요청을 짧게 끝내는 지연이 중요하고 둘은 요구가 반대입니다.
 
-개발할 때 이런 곳에서 만납니다.
+개발할 때 이런 상황에서 쓰입니다.
 
 - **모델 선택**: 차원, 최대 입력 길이, 한국어 성능, 라이선스, API냐 자체 서빙이냐를 정합니다. 차원은 [용량 산정](./capacity-planning.md)의 디스크와 메모리에 곱해집니다.
 - **색인 처리량**: [색인 파이프라인](./ingestion-pipeline.md)에서 임베딩 단계가 가장 느리면 서빙 설정을 만집니다.
@@ -76,7 +76,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 | Triton Inference Server | 범용 서버. 모델별 설정으로 `dynamic_batching` 켬 | 여러 종류 모델을 한 서버에서 운영할 때 |
 | sentence-transformers | 라이브러리. `encode()`를 직접 호출 | 오프라인 batch 작업, 프로토타입 |
 
-TEI에서 만나는 설정(2026-12 README 기준)은 이렇습니다.
+TEI에 나오는 설정(2026-12 README 기준)은 이렇습니다.
 
 | 설정 | 기본값 | 의미 |
 | --- | --- | --- |

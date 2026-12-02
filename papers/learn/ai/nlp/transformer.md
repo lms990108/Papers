@@ -10,7 +10,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 트랜스포머는 [어텐션](./attention.md)과 token마다 따로 계산하는 층을, 더하기와 정규화로 감싼 블록을 여러 개 쌓은 구조입니다. 지금 쓰는 LLM과 임베딩 모델은 거의 이 구조입니다.
 
-에이전트를 만들 때는 구조 자체보다 구조가 정하는 숫자를 만납니다.
+에이전트를 만들 때는 구조 자체보다 구조가 정하는 숫자를 다루게 됩니다.
 
 - **모델 크기와 GPU 메모리**: 블록 수와 벡터 길이로 파라미터 수가 정해지고, 그 수가 가중치 메모리입니다.
 - **context window와 KV cache**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [KV 캐시](../inference/kv-cache.md), [프리필과 디코드](../inference/prefill-decode.md)

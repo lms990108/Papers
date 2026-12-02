@@ -10,7 +10,7 @@ import SpecDecodeAnim from '@site/src/components/viz/trends/SpecDecodeAnim';
 
 효율적 추론은 같은 품질의 답을 더 싼 비용과 더 낮은 지연으로 내려는 기법 묶음입니다. 출발점은 [프리필과 디코드](./prefill-decode.md)의 전제입니다. decode는 token 하나마다 가중치 전체를 읽는 memory-bound라서, 읽는 바이트를 줄이거나 한 번 읽을 때 얻는 token을 늘리면 빨라집니다. 앞의 것이 quantization(가중치를 낮은 비트로 저장)이고, 뒤의 것이 speculative decoding(작은 모델이 먼저 쓴 token을 큰 모델이 한꺼번에 검증)입니다. distillation은 큰 모델로 작은 모델을 가르쳐 처음부터 읽을 가중치를 줄입니다. 2026년 11월 기준 정리이고 모델 이름은 예시입니다.
 
-에이전트를 만들 때는 이런 곳에서 만납니다.
+에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **모델 파일명과 서빙 옵션**: `Q4_K_M`, `int8`, `fp8` 같은 표기는 quantization 방식을 가리킵니다. 학습 쪽 float8은 → [PyTorch의 새 개념](./pytorch-new-concepts.md)
 - **작은 모델 선택**: 7B~14B 모델이 특정 작업에서 큰 모델 수준을 낸다면 distillation이나 [post-training](../nlp/post-training.md)의 결과인 경우가 많습니다.
