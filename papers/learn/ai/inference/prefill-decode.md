@@ -15,7 +15,7 @@ LLM 서빙은 두 구간으로 나뉩니다. prompt의 token을 한꺼번에 읽
 - **prompt caching**: 앞부분이 같으면 prefill을 건너뜁니다. 에이전트 루프에서 효과가 큰 최적화입니다.
 - **KV cache 메모리**: 긴 context와 동시 요청이 많을수록 GPU 메모리를 먹습니다. → [KV 캐시](./kv-cache.md), [컨티뉴어스 배칭](./serving.md)
 
-## 왜 필요한가
+## token마다 처음부터 다시 계산하면
 
 LLM은 token을 하나씩 이어 쓰고([다음 token](../nlp/next-token.md)), 새 token 하나를 만들려면 그 앞의 모든 token을 읽어야 합니다. 그래서 서빙에는 성격이 다른 일이 둘 생깁니다. 하나는 사용자가 보낸 prompt를 읽는 일입니다. prompt의 token은 이미 다 주어져 있어서 한꺼번에 처리할 수 있습니다. 다른 하나는 답을 쓰는 일입니다. 다음 token은 앞 token을 고른 뒤에야 알 수 있어서 하나씩 순서대로 만들 수밖에 없습니다. 앞의 일이 prefill, 뒤의 일이 decode입니다. 시간이 걸리는 이유와 병목이 달라서 따로 봐야 합니다.
 

@@ -16,7 +16,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 - **context window와 KV cache**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [KV 캐시](../inference/kv-cache.md), [프리필과 디코드](../inference/prefill-decode.md)
 - **모델 종류**: 생성용 LLM, 임베딩 모델, 번역 모델이 같은 블록으로 다르게 조립됩니다.
 
-## 왜 필요한가
+## 순환 구조 없이 어텐션만 쌓으면
 
 2017년 이전의 번역 모델은 [순환 신경망](./rnn.md)이나 [장단기 메모리](./lstm.md) 위에 [어텐션](./attention.md)을 붙인 형태였습니다. 순환 구조는 자리를 순서대로 계산해야 해서, 1,000 token짜리 학습 문장 하나에 1,000단계가 직렬로 필요했습니다. 2017년 Vaswani 등의 논문 "Attention Is All You Need"는 순환 구조를 빼고 [셀프 어텐션](./self-attention.md)만으로 번역 모델을 만들었습니다. 셀프 어텐션은 한 층에서 모든 자리를 동시에 계산하므로 GPU를 충분히 쓸 수 있고, 그래서 더 큰 모델을 더 큰 글로 학습할 수 있었습니다.
 

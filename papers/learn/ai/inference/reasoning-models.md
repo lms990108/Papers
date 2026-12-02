@@ -26,7 +26,7 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 - **도구 호출 루프**: 에이전트가 도구를 부르고 결과를 읽는 일을 반복하는 구조입니다. 결과를 받은 뒤 다시 생각하게 할지 정합니다. → [에이전트 루프](../agent/agents-and-tools.md)
 - **eval 비용**: 점수가 같아도 쓴 token이 열 배 다를 수 있습니다. → [평가](../evaluation/generation-evaluation.md)
 
-## 왜 필요한가
+## 답부터 바로 내게 하면
 
 일반 LLM은 token 하나를 만들 때마다 같은 크기의 계산을 합니다. 그래서 답이 한 줄이면 그 답을 내는 데 쓸 수 있는 계산도 정해져 있습니다. 여러 단계를 거쳐야 풀리는 문제에 곧바로 답부터 내게 하면 중간 결과를 글로 남기지 못합니다. 모든 계산을 한 번에 처리해야 하므로 틀리기 쉽습니다.
 
