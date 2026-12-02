@@ -3,6 +3,7 @@ title: "LightRAG: Simple and Fast Retrieval-Augmented Generation"
 sidebar_position: 8
 sidebar_custom_props:
   summary: "단순하고 빠른 RAG"
+  year: 2024
 mdx:
   format: mdx
 ---

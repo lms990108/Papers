@@ -147,6 +147,10 @@
 }
 
 .papers li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+  align-items: baseline;
   margin: 0;
   padding: 8px 0;
   border-bottom: 1px solid var(--rule);
@@ -172,6 +176,13 @@
   margin-top: 2px;
   font-size: 13px;
   color: var(--ink-3);
+}
+
+.paperYear {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 996px) {

@@ -97,8 +97,11 @@ export default function Home() {
         <ul className={styles.papers}>
           {papers.slice(0, RECENT_PAPERS).map((p) => (
             <li key={p.href}>
-              <Link to={p.href} className={styles.paper}>{p.label}</Link>
-              {p.customProps?.summary ? <span className={styles.paperNote}>{p.customProps.summary}</span> : null}
+              <div>
+                <Link to={p.href} className={styles.paper}>{p.label}</Link>
+                {p.customProps?.summary ? <span className={styles.paperNote}>{p.customProps.summary}</span> : null}
+              </div>
+              {p.customProps?.year ? <span className={styles.paperYear}>{p.customProps.year}</span> : null}
             </li>
           ))}
         </ul>
