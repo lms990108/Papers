@@ -1,7 +1,7 @@
 ---
 slug: /
 sidebar_position: 1
-sidebar_label: 홈
+sidebar_label: Home
 title: Dustin's Papers
 hide_title: true
 hide_table_of_contents: true

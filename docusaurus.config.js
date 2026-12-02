@@ -10,7 +10,7 @@ function baseUrlFrom(value) {
 
 const config = {
   title: "Dustin's Papers",
-  tagline: '경력기술서, 논문리뷰, 학습공간',
+  tagline: 'Study, Papers, Career',
   url: process.env.DOCUSAURUS_URL || 'http://localhost:3000',
   baseUrl: baseUrlFrom(process.env.DOCUSAURUS_BASE_URL),
   onBrokenLinks: 'throw',
@@ -53,9 +53,9 @@ const config = {
     navbar: {
       title: "Dustin's Papers",
       items: [
-        {to: '/work', label: '경력기술서'},
-        {to: '/paper', label: '논문리뷰'},
-        {to: '/learn', label: '학습공간'},
+        {to: '/learn', label: 'Study'},
+        {to: '/paper', label: 'Papers'},
+        {to: '/work', label: 'Career'},
       ],
     },
     colorMode: {
