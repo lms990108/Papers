@@ -1,6 +1,8 @@
 ---
 title: Gradient-Based Learning Applied to Document Recognition
 sidebar_position: 1
+sidebar_custom_props:
+  summary: "문서 인식에 적용한 경사 기반 학습 (LeNet-5)"
 mdx:
   format: mdx
 ---

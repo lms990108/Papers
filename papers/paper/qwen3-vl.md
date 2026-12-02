@@ -1,6 +1,8 @@
 ---
 title: Qwen3-VL Technical Report
 sidebar_position: 6
+sidebar_custom_props:
+  summary: "Qwen3 비전-언어 모델 기술 보고서"
 mdx:
   format: mdx
 ---

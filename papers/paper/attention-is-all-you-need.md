@@ -1,6 +1,8 @@
 ---
 title: Attention Is All You Need
 sidebar_position: 2
+sidebar_custom_props:
+  summary: "어텐션만으로 만든 번역 모델, 트랜스포머의 출발점"
 mdx:
   format: mdx
 ---
