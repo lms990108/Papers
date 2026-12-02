@@ -3,6 +3,7 @@ title: Learning Transferable Visual Models From Natural Language Supervision (CL
 sidebar_position: 4
 sidebar_custom_props:
   summary: "자연어 설명으로 이미지와 글을 함께 학습한 모델"
+  year: 2021
 mdx:
   format: mdx
 ---

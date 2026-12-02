@@ -3,6 +3,7 @@ title: Matryoshka Representation Learning
 sidebar_position: 3
 sidebar_custom_props:
   summary: "앞쪽 차원만 잘라 써도 되는 마트료시카식 임베딩"
+  year: 2022
 mdx:
   format: mdx
 ---
