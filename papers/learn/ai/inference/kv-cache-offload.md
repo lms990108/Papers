@@ -83,38 +83,24 @@ CPU 메모리     수백 GB 수준(서버마다 다름)
 | 로컬 SSD | 수 TB | 초당 수 GB | 느림. 읽기가 몰리면 다른 일과 겹침 |
 | 원격 | 서버 수에 비례 | 네트워크가 정함 | 서버 사이에 공유되는 대신 네트워크와 별도 구성요소 필요 |
 
-이 구성을 구현한 것들은 이렇습니다. 버전과 설정 이름은 계속 바뀌므로 쓰기 전에 공식 문서를 확인해야 합니다.
+이 계층을 구현한 도구는 이렇습니다. 켜는 옵션 이름은 버전마다 자주 바뀌므로 쓰는 버전의 문서를 확인합니다.
 
-**vLLM의 KV offloading.** vLLM 공식 블로그(KV Offloading Connector 글)는 CPU 메모리를 GPU 밖의 두 번째 계층으로 쓰는 connector를 설명합니다. 쓰는 방법은 버전에 따라 다릅니다. 글에는 0.11.0 이후에서 `--kv_offloading_backend native --kv_offloading_size <GB>`로 켠다고 쓰여 있고, 이전 방식은 `--kv-transfer-config`에 `OffloadingConnector`를 넣는 것이라고 합니다. 한편 현재 vLLM 문서의 disaggregated prefilling 쪽에는 `OffloadingConnector`에 `cpu_bytes_to_use`와 `block_size`를 `kv_connector_extra_config`로 주는 예가 있습니다. 설치한 버전이 어느 철자를 받는지 `vllm serve --help`로 확인해야 합니다.
+- **vLLM KV offloading**: GPU 밖의 CPU 메모리를 둘째 계층으로 씁니다.
+- **LMCache**: CPU 메모리, 디스크, 원격 저장소까지 내립니다. 엔진과 따로 돌아서 엔진이 다시 시작돼도 캐시가 남습니다.
+- **SGLang HiCache**: SGLang의 prefix 트리를 GPU와 CPU 메모리, 디스크로 넓힙니다.
+- **NVIDIA Dynamo KVBM**: GPU, CPU 메모리, 디스크, 객체 저장소의 네 계층으로 내립니다.
 
-같은 글이 보고한 측정은 vLLM 팀이 H100 80GB에서 Llama-3.1-8B로 잰 것입니다. CPU에서 KV를 올리면 요청 하나의 TTFT가 prompt 길이에 따라 2배에서 22배 줄었고, 512 token 요청 10,000개를 GPU prefix cache를 끈 채 돌린 처리량은 CPU hit율이 오를수록 최대 9배까지 올랐습니다. 반대 경우도 있습니다. hit율이 0%인 조건에서 GPU 코어로 복사하는 구현은 처리량이 6% 낮았습니다. 전송이 모델 계산과 GPU를 나눠 쓰기 때문입니다. 글은 기본 구현이 DMA(`cudaMemcpyAsync`)로 복사해 이 부담을 줄인다고 설명합니다. 재사용이 적으면 offloading은 이득이 없거나 약간 손해라는 뜻입니다.
-
-**LMCache.** 공식 문서는 LMCache를 "KV Cache Management Layer for Scalable LLM Inference"라고 소개합니다. KV를 GPU 밖의 CPU 메모리, 로컬 저장소, 원격 백엔드(Redis/Valkey, Mooncake, S3 호환 객체 저장소 등)에 두고 요청·세션·엔진 인스턴스 사이에서 재사용하게 합니다. 엔진과 따로 도는 daemon으로 실행할 수 있어서 엔진이 죽어도 캐시가 남는다고 합니다. 문서가 vLLM과의 연동을 명시합니다. SGLang 지원은 확인한 페이지에서는 찾지 못했습니다.
-
-**SGLang HiCache.** SGLang 팀 블로그(2025-09)에 따르면 RadixAttention을 확장해 GPU와 CPU 메모리를 한 트리로 관리하고 디스크·원격 백엔드(3FS, Mooncake, NIXL, 로컬 파일)로 더 내릴 수 있습니다. 쓰는 방식을 고르는 정책이 있습니다. write-through는 대역폭이 되면 가장 효과가 좋고, write-through-selective는 자주 맞은 데이터만 아래 계층에 백업하며, write-back은 느린 계층마저 모자랄 때 쓴다고 합니다.
-
-**NVIDIA Dynamo의 KVBM.** Dynamo 문서에서 KV Block Manager(KVBM)는 GPU, 호스트 CPU, 디스크, S3 호환 객체 저장소의 네 계층으로 내립니다. 계층마다 GB 단위로 크기를 정하는 환경 변수가 있고(`DYN_KVBM_CPU_CACHE_GB`, `DYN_KVBM_DISK_CACHE_GB`), 문서는 CPU 캐시가 엔진의 GPU KV 캐시보다 커야 하며 너무 작으면 계속 교체되어 성능이 떨어질 수 있다고 경고합니다.
-
-엔진별 지원 범위와 조합(예: LMCache를 SGLang에서 쓸 수 있는지, 어느 버전부터 되는지)은 빠르게 바뀝니다. 위 항목 중 "문서에 있다"고 적은 것만 확인했고, 나머지는 버전 확인이 필요합니다.
+효과는 재사용이 얼마나 되느냐에 달려 있습니다. vLLM 팀이 H100에서 잰 결과로는 CPU에서 KV를 다시 올렸을 때 TTFT가 prompt 길이에 따라 2배에서 22배 줄었습니다. 반대로 재사용이 전혀 없는 조건에서는 복사가 GPU를 나눠 쓰는 만큼 처리량이 몇 퍼센트 떨어졌습니다. 같은 prefix로 돌아오는 요청이 적은 서비스라면 offloading은 이득이 없거나 약간 손해입니다.
 
 ## 제거 정책
 
 계층이 생겨도 각 계층의 크기는 유한하므로 무엇을 지울지가 문제입니다.
 
-**LRU가 기본입니다.** vLLM 공식 설계 문서(prefix caching)에 따르면 block은 free queue에 놓이고, 새 block이 필요하면 queue의 맨 앞(가장 오래 안 쓰인 것)을 지웁니다. 요청이 끝나 block을 돌려줄 때는 그 요청의 마지막 block부터 queue 뒤에 넣습니다. 마지막 block은 가장 많은 token에 걸린 내용이라 다시 맞을 가능성이 가장 낮기 때문입니다. 같은 prefix를 공유하는 앞쪽 block은 오래 남습니다. LMCache도 문서에서 LRU가 기본 정책이라고 밝히고, KVBM은 offload 대상을 거르는 정책(`presence_lfu` 등 자주 쓰인 block만 내리는 방식)을 두고 있습니다.
+기본은 LRU, 즉 가장 오래 안 쓴 것부터 지우는 방식입니다. 다만 지금 어떤 요청이 쓰고 있는 block은 지우지 않습니다. 그래서 여러 요청이 함께 쓰는 앞부분(system prompt, 도구 정의)은 오래 남고 아무도 쓰지 않는 캐시가 먼저 밀려납니다. 한 요청의 block 중에서는 뒷부분이 먼저 지워질 후보가 됩니다. 뒷부분일수록 긴 token 열 전체가 같아야 다시 맞기 때문에 재사용될 가능성이 낮습니다.
 
-**ref count가 있는 block은 못 지웁니다.** vLLM 문서의 block에는 `ref_cnt`가 있습니다. 지금 그 block을 쓰는 요청의 수입니다. 새 요청이 캐시된 block을 재사용하면 이 값이 올라가고 free queue에서 빠집니다. 요청이 끝나 값이 0이 되어야 다시 queue로 돌아가 지울 수 있게 됩니다. 이 때문에 긴 요청이 많이 도는 동안은 같은 prefix를 공유하는 block이 안전하고, 쉬는 세션의 block이 먼저 밀려납니다.
+작은 숫자 예입니다. 다른 block은 모두 쓰는 중이고 요청 A가 끝나 A의 block 1(앞부분)과 block 2(뒷부분)가 남아 있다고 합시다. block 1과 앞부분이 같은 요청 B가 오면 block 1은 B가 쓰는 동안 지워지지 않습니다. 이때 새 block이 필요해지면 block 2가 먼저 지워집니다.
 
-작은 숫자 예입니다. 다른 block은 모두 쓰는 중이고, 요청 A가 쓰던 block 1과 2가 캐시된 채 free queue에 있다고 합시다. 마지막 block부터 넣으므로 순서는 2가 앞, 1이 뒤입니다. block 1과 앞부분이 같은 요청 B가 오면 block 1의 `ref_cnt`가 1이 되어 queue를 떠납니다. 새 block이 필요해지면 queue 맨 앞의 block 2가 먼저 지워지고 block 1은 B가 쓰는 동안 지워지지 않습니다.
-
-**곧 돌아올 세션의 캐시를 남겨 두는 방법은 엔진마다 다릅니다.** 쉬는 에이전트 세션의 prefix는 LRU로는 가장 먼저 밀립니다. 이를 막는 도구를 확인한 범위에서 적습니다.
-
-- vLLM의 prefix caching 설계 문서에는 pinning이나 TTL에 해당하는 설명이 없습니다. 지우는 순서는 queue 위치와 ref count가 정합니다.
-- LMCache 개발자 문서는 항목을 evict되지 않게 persistent로 표시하는 pin/unpin 연산이 있다고 적습니다. TTL은 찾지 못했습니다.
-- NVIDIA Dynamo의 agent hints 문서는 요청에 `nvext.agent_hints.priority`를 실을 수 있다고 하고, 같은 문서의 표에서 priority 기반 cache eviction은 SGLang에서 지원, vLLM과 TensorRT-LLM은 "Planned"입니다. `speculative_prefill`을 켜면 한 턴이 끝난 뒤 다음 턴의 prefix를 미리 prefill해 캐시를 데워 두는 기능이 있다고 합니다.
-- 호스팅 API는 TTL이 규칙으로 정해져 있습니다(수 분 단위). → [prompt caching](./prompt-caching.md)
-
-정리하면 "세션을 N분 동안 남겨 둔다"는 일반적인 설정은 확인되지 않았고 엔진과 버전에 따라 pin, priority, 미리 데우기 중 어느 하나가 있을 수 있습니다. 쓰려는 엔진의 문서에서 확인해야 합니다.
+에이전트에게는 이 정책이 불리합니다. 도구를 기다리거나 사용자가 답을 읽는 동안 쉬는 세션은 아무도 쓰지 않는 캐시라서 가장 먼저 밀립니다. 곧 돌아올 세션을 남겨 두는 기능(고정, 우선순위, 다음 턴을 미리 prefill해 두기)은 일부 엔진과 도구에만 있고 이름도 제각각이라 쓰려는 엔진의 문서에서 확인해야 합니다. "세션 캐시를 N분 동안 남긴다"는 일반적인 설정은 확인하지 못했습니다. 호스팅 API는 이 수명이 규칙으로 정해져 있습니다(수 분 단위). → [prompt caching](./prompt-caching.md)
 
 ## prefill과 decode 분리 서빙
 
@@ -127,18 +113,13 @@ CPU 메모리     수백 GB 수준(서버마다 다름)
           계산 위주              메모리 읽기 위주
 ```
 
-**대표 자료.**
+이 구조는 DistServe와 Mooncake(Kimi 서빙 플랫폼) 논문에서 체계화되었고, vLLM(실험 기능), NVIDIA Dynamo, llm-d 같은 서빙 도구가 지원합니다. 논문들은 큰 처리량 향상을 보고하지만 각자의 조건에서 잰 값입니다. vLLM 문서는 분리 서빙이 TTFT와 token 간격을 따로 조정하고 지연을 안정시키는 데는 도움이 되지만 처리량은 개선하지 않는다고 적습니다.
 
-- **DistServe** (arXiv 2401.09670): prefill과 decoding을 다른 GPU에 두어 둘의 간섭을 없애고, TTFT와 TPOT 목표에 맞춰 각 단계의 자원과 병렬화를 따로 최적화합니다. 논문 초록은 최신 시스템 대비 최대 7.4배 많은 요청을 처리하거나 12.6배 엄격한 SLO를 맞추면서 90% 넘는 요청이 지연 제한 안에 들어온다고 보고합니다. 논문의 평가 조건에서 나온 수치입니다.
-- **Mooncake** (arXiv 2407.00079, Kimi 서빙 플랫폼): prefill과 decoding 클러스터를 나누고 GPU 서버의 놀고 있는 CPU 메모리·DRAM·SSD를 묶어 KV 풀로 씁니다. 초록은 시뮬레이션에서 최대 525% 처리량 증가, 실제 workload에서 75% 많은 요청 처리를 보고합니다. 525%는 시뮬레이션 값입니다.
-- **vLLM disaggregated prefilling**: 공식 문서에서 이 기능은 experimental이라고 표시되어 있습니다. KV는 connector가 prefill 인스턴스에서 decode 인스턴스로 옮깁니다. 문서는 prefill과 decode를 따로 튜닝해 TTFT와 ITL(token 간 지연)을 각각 조정할 수 있고 tail ITL을 안정시키는 데 도움이 되지만, 처리량은 개선하지 않는다고 명시합니다. 목록에 있는 connector에는 NixlConnector, MooncakeConnector, LMCacheConnectorV1, OffloadingConnector, MultiConnector 등이 있습니다.
-- **NVIDIA Dynamo, llm-d**: 둘 다 분리 서빙을 지원하는 서빙 프레임워크입니다. Dynamo 문서는 NIXL이라는 전송 라이브러리로 prefill 엔진의 GPU 메모리에서 decode 엔진의 GPU 메모리로 KV를 직접 옮기며 전송이 다른 요청의 GPU 계산을 막지 않는다고 설명합니다. 엔진 조합(vLLM, SGLang, TensorRT-LLM)별 지원은 버전 확인이 필요합니다.
+**전송 비용.** 나누면 새로 생기는 일이 KV 전송입니다. 위 모델(token당 128KiB)로 8,000 token 요청이면 KV가 약 1.05GB입니다. 네트워크 유효 속도를 초당 12.5GB로 가정하면 약 84ms, 초당 50GB로 가정하면 약 21ms입니다. prefill에 800ms(초당 10,000 token 가정)가 든 요청에 붙는 값입니다. 전송이 prefill보다 짧더라도 요청마다 붙는 비용이고 요청이 많으면 네트워크가 병목이 될 수 있습니다.
 
-**전송 비용.** 나누면 새로 생기는 일이 KV 전송입니다. 위 모델(token당 128KiB)로 8,000 token 요청이면 KV가 약 1.05GB입니다. 네트워크 유효 속도를 초당 12.5GB로 가정하면 약 84ms, 초당 50GB로 가정하면 약 21ms입니다. prefill에 800ms(초당 10,000 token 가정)가 든 요청에 붙는 값입니다. 전송이 prefill보다 짧더라도 요청마다 붙는 비용이고, 요청이 많으면 네트워크가 병목이 될 수 있습니다. Dynamo 문서는 NVLink나 InfiniBand 중 가능한 가장 빠른 경로를 쓴다고 하고, DistServe는 클러스터 대역폭을 보고 prefill과 decode의 배치를 정해 이 통신 부담을 줄이려 합니다.
+**언제 나누면 손해인가.** 분리 서빙은 자원을 새로 만드는 것이 아니라 옮기는 것입니다. 세 가지 경우를 봅니다. 동시 요청이 적으면 합쳐 둔 워커가 전송 비용 없이 더 낫기도 합니다. 지속적인 경합이 있으면 풀을 나눈 쪽이 지연을 떼어 놓는 데 유리합니다. decode 쪽 KV가 병목이면 prefill 서버를 늘려도 그 GPU의 메모리가 decode에 쓰이지 않아 전체 용량이 줄 수 있습니다. 가장 좋은 분할은 모델, 양자화, GPU, 요청 길이 분포에 따라 달라집니다.
 
-**언제 나누면 손해인가.** Dynamo 문서는 분리 서빙이 자원을 공짜로 만드는 것이 아니라 이동시키는 것이라고 하고 세 가지를 듭니다. 동시 요청이 적으면 합쳐 둔 워커가 전송 비용 없이 더 낫기도 합니다. 지속적인 경합이 있으면 풀을 나눈 쪽이 지연을 떼어 놓는 데 유리합니다. decode 쪽 KV가 병목이면 prefill 서버를 늘려도 그 GPU의 메모리가 decode에 쓰이지 않아 전체 용량이 줄 수 있습니다. 가장 좋은 분할은 모델, 양자화, GPU, 요청 길이 분포에 따라 달라진다고 합니다.
-
-KV 확장과 분리 서빙은 함께 쓰이기도 합니다. Mooncake는 분리 서빙에 KV 풀을 붙인 구조이고, vLLM 문서의 `MultiConnector`는 connector 여러 개를 순서대로 묶습니다.
+KV 확장과 분리 서빙은 함께 쓰이기도 합니다. Mooncake는 분리 서빙에 KV 풀을 붙인 구조입니다.
 
 ## 캐시를 보고 요청 보내기
 
@@ -158,22 +139,13 @@ KV 확장과 분리 서빙은 함께 쓰이기도 합니다. Mooncake는 분리 
 | 요청 이력 기반 추정 | 라우터가 지금까지 보낸 요청으로 서버별 트리를 짜서 가장 겹치는 곳으로 | 엔진이 상태를 알려 줄 필요가 없음 | 추정이라 엔진이 실제로 지운 것을 모름 |
 | 엔진 보고 기반 | 엔진이 캐시 생성·삭제를 이벤트로 알리고 라우터가 색인을 유지 | 실제 상태에 가장 가까움 | 이벤트 처리, 색인 크기, 엔진과 라우터가 같은 방식으로 token과 block을 나눠야 함 |
 
-엔진과 도구별로 확인한 내용입니다.
-
-- **SGLang Router**: 공식 문서에 cache-aware 정책이 있습니다. 서버(워커)마다 요청 이력으로 근사 radix 트리를 유지하고, 부하가 고르면 가장 많이 겹치는 서버로, 부하가 한쪽으로 쏠렸다고 판단되면 대기열이 가장 짧은 서버로 보냅니다. 쏠림은 절대 차이와 상대 배수 두 조건을 모두 넘을 때로 판단합니다. 임계값 기본값은 출처에 따라 다르게 나와서(문서 버전 차이로 보입니다) 쓰는 버전의 문서와 소스로 확인해야 합니다.
-- **NVIDIA Dynamo KV router**: 엔진이 KV block을 만들거나 지울 때 라우터에 이벤트를 보내 색인을 갱신합니다. 문서에 나온 비용 식은 `cost = prefill_load_scale * adjusted_prefill_blocks + potential_decode_blocks + active_request_blocks`이고 가장 낮은 워커를 고릅니다. 겹치는 prefix가 클수록 새로 prefill할 block이 줄어 비용이 낮아지고, 워커에 이미 걸린 prefill·decode 부하가 비용을 올립니다. 겹침만 보면 캐시가 많은 워커에 몰려 과부하가 되므로 부하 항으로 균형을 맞추고, `router_temperature`를 두면 항상 최저가 아니라 비용에 비례해 확률적으로 고릅니다. 문서는 겹침 점수를 줄이는 `overlap_score_credit_decay`도 소개합니다.
-- **llm-d**: 공식 문서는 "precise prefix cache aware" 경로를 이렇게 설명합니다. 엔진(vLLM, SGLang, TensorRT-LLM)이 캐시 변화를 이벤트로 내보내면 라우터가 서버별로 어떤 block을 가졌는지 거의 실시간으로 색인한 뒤 서버마다 가진 가장 긴 캐시된 prefix로 점수를 매깁니다. 점수는 부하를 보는 scorer와 합쳐집니다. Gateway API Inference Extension의 endpoint picker가 이 결정을 합니다. Red Hat의 2026-06 글은 기본 프로필이 prefix-cache와 queue 점수를 쓰고, 정확한 방식은 캐시 교체가 잦은 workload용이라고 적습니다.
+SGLang Router는 요청 이력으로 서버별 캐시를 추정하는 방식이고, NVIDIA Dynamo의 KV router와 llm-d는 엔진이 보내 주는 캐시 변화를 받아 색인하는 방식입니다.
 
 라우팅에는 공통으로 부하 편중 문제가 따릅니다. 같은 prefix를 쓰는 요청이 한 서버로 몰리면 그 서버가 느려집니다. 캐시가 있는 서버가 바쁘면 다른 서버가 다시 prefill하는 편이 빠를 수 있습니다. 그래서 위 도구들은 모두 겹침 점수와 부하를 합쳐 고릅니다. 비교할 값은 앞의 계산과 같은 형태입니다. 기다리는 시간과 다시 계산하는 시간 중 짧은 쪽입니다.
 
 ## 압축·변환 연구
 
-KV 자체를 줄이거나 prefix가 아닌 곳에서도 재사용하는 연구가 있습니다. 대부분 논문과 연구용 구현 단계입니다. 아래는 초록으로 확인한 범위입니다.
-
-- **CacheGen** (arXiv 2310.07240): KV를 압축된 비트스트림으로 만들어 네트워크로 보내는 방법입니다. 초록은 KV 크기를 3.5~4.3배, 가져오고 처리하는 지연을 3.2~3.7배 줄이면서 응답 품질에는 거의 영향이 없다고 보고합니다. 이 문서의 계산으로 보면 원격 계층의 전송 시간을 줄이는 방법입니다.
-- **CacheBlend** (arXiv 2405.16444): RAG에서 문서 조각의 KV를 미리 만들어 두고 prefix 위치가 아니어도 재사용합니다. 앞 문맥과의 어텐션 효과를 맞추려고 일부 token의 KV만 다시 계산합니다. 초록은 전부 다시 계산하는 것 대비 TTFT 2.2~3.3배, 처리량 2.8~5배 개선하면서 생성 품질은 유지된다고 보고합니다.
-
-둘 다 LMCache 프로젝트와 연결되어 있고 LMCache 문서가 기능으로 소개합니다. 그렇다고 기본 설정으로 안전하게 켜는 기능이라는 뜻은 아닙니다. 품질이 내 데이터에서도 유지되는지는 평가해 보아야 합니다. 운영에서 바로 쓰는 것은 앞의 offloading, 라우팅, (자체 평가를 거친) 분리 서빙입니다. 압축과 비prefix 재사용은 쓰기 전에 논문 조건과 내 workload를 대조해야 하는 연구 단계로 봅니다.
+KV 자체를 줄이거나 prefix가 아닌 곳에서도 재사용하는 연구가 있습니다. CacheGen은 KV를 압축해 네트워크로 보내 원격 계층의 전송 시간을 줄입니다. CacheBlend는 RAG의 문서 조각 KV를 미리 만들어 두었다가 prefix 위치가 아니어도 일부만 다시 계산해 재사용합니다. 둘 다 LMCache가 기능으로 제공하지만 연구 단계라서 품질이 내 데이터에서도 유지되는지 평가해야 합니다. 운영에서 바로 쓰는 것은 앞의 offloading, 라우팅, (자체 평가를 거친) 분리 서빙입니다.
 
 ## 지금 무엇을 해야 하나
 
@@ -196,10 +168,10 @@ API만 쓴다면 이 문서의 내용은 제공사가 처리합니다. [prompt c
    - token당 KV 크기와 전송 대역폭의 비율을 prefill 속도와 비교. 이 문서의 가정(128KiB, 초당 10,000 token)에서는 CPU 메모리가 약 19배, 100Gbps 네트워크가 약 9.5배, SSD가 약 3.8배
    - 모델이 클수록 유리하고 대역폭이 낮을수록 불리. 수치는 가정이므로 내 환경에서 측정
 2. 계층은 가까운 곳부터 채움
-   - GPU, CPU 메모리, 로컬 SSD, 원격. 엔진별 구현(vLLM connector, LMCache, SGLang HiCache, Dynamo KVBM)은 설정 이름이 버전마다 바뀜
+   - GPU, CPU 메모리, 로컬 SSD, 원격. 켜는 옵션 이름은 도구와 버전마다 다르니 문서로 확인
    - 재사용이 적으면 offloading은 이득이 없거나 손해
 3. 제거는 LRU가 기본이고 쓰는 중인 block은 지우지 못함
-   - 쉬는 에이전트 세션이 먼저 밀림. 붙잡는 기능(pin, priority, 미리 데우기)은 엔진마다 다르고 TTL은 확인되지 않음
+   - 쉬는 에이전트 세션이 먼저 밀림. 세션을 남겨 두는 기능(고정, 우선순위, 미리 prefill)은 엔진마다 다름
 4. 분리 서빙은 지연을 가르는 도구이고 처리량을 올리는 도구가 아님
    - KV 전송 비용이 요청마다 붙음. 동시 요청이 적으면 합친 구성이 나을 수 있음
 5. 서버가 여러 대이면 라우팅이 hit율을 정함
@@ -219,8 +191,8 @@ API만 쓴다면 이 문서의 내용은 제공사가 처리합니다. [prompt c
 확인한 문서(2026-12 기준)는 이렇습니다.
 
 - vLLM disaggregated prefilling: https://docs.vllm.ai/en/latest/features/disagg_prefill/ (experimental 표시, connector 목록, throughput을 개선하지 않는다는 문장)
-- vLLM prefix caching 설계: https://docs.vllm.ai/en/latest/design/prefix_caching/ (LRU, ref_cnt, free queue 순서, hash 구성, pinning/TTL 설명 없음)
-- vLLM KV Offloading Connector 블로그: https://vllm.ai/blog/kv-offloading-connector (플래그, H100 측정, 6% 손해 조건)
+- vLLM prefix caching 설계: https://docs.vllm.ai/en/latest/design/prefix_caching/ (LRU, 쓰는 중인 block 보호, 지우는 순서)
+- vLLM KV Offloading Connector 블로그: https://vllm.ai/blog/kv-offloading-connector (H100 측정, 재사용이 없을 때 6% 손해)
 - LMCache: https://docs.lmcache.ai/ , https://docs.lmcache.ai/developer_guide/architecture.html (계층, pin/unpin, LRU 기본)
 - SGLang HiCache 블로그: https://lmsys.org/blog/2025-09-10-sglang-hicache
 - SGLang Router: https://docs.sglang.ai/advanced_features/router.html (cache-aware 정책)
@@ -230,9 +202,7 @@ API만 쓴다면 이 문서의 내용은 제공사가 처리합니다. [prompt c
 
 확인하지 못한 것은 이렇습니다.
 
-- vLLM의 현재 offloading 플래그 철자(블로그와 문서가 다름), CPU 계층의 제거 정책
-- LMCache의 TTL 지원 여부와 SGLang 연동 범위, `lmcache` pin 호출의 정확한 API
-- SGLang router의 cache-aware 임계값 기본값(출처마다 다름)
+- vLLM CPU 계층의 제거 정책, LMCache의 TTL 지원 여부와 SGLang 연동 범위
 - Dynamo와 llm-d의 엔진별 지원 조합과 최소 버전
 - 이 문서의 모든 속도·크기 값(prefill 초당 10,000 token, PCIe 25GB/s, 네트워크 12.5GB/s, SSD 5GB/s, 고정 지연)은 계산을 따라가려고 둔 가정이고 측정값이 아닙니다. 논문과 블로그의 배수는 각자의 조건에서 나온 값입니다.
 
