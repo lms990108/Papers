@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 
 // prefill 뒤에 decode를 한 token씩 자동 재생하며, KV cache가 있을 때와 없을 때를 위아래 두 줄로 비교한다.
-// 칸 하나 = token 하나의 key 또는 value. 연산은 본문 '더 깊이'와 같은 단위로, token 하나에 32번(2 x 4x4 = 2 x 16)이다.
+// 칸 하나 = token 하나의 key 또는 value. 연산은 4x4 가중치 하나를 곱하는 단위로, token 하나에 32번(2 x 4x4 = 2 x 16)이다.
 // 값: prompt 4 token, decode 4번(5~8번째 token). 캐시 있음 step당 32번, 없음은 (4 + j) x 32번.
 //   누적(있음) = 128 + 32j = 160, 192, 224, 256 / 누적(없음) = 128 + sum 32(4 + i) = 288, 480, 704, 960
 //   token 하나가 캐시에 남기는 수는 key 4 + value 4 = 8, 캐시에 쌓인 수 = 8 x (캐시에 있는 token 수)
@@ -58,7 +58,7 @@ function noCacheState(f) {
 
 function describe(f, idx) {
   if (f.kind === 'prefill') {
-    return `준비: prompt ${M} token(${TOKENS.slice(0, M).join(' ')})을 prefill로 한꺼번에 읽었습니다. token마다 key 4개와 value 4개(수 8개)를 만들었고, 그림에서는 key 칸 하나와 value 칸 하나가 token 하나의 몫입니다. token 하나의 연산을 ${OPS}번으로 세면(본문 '더 깊이'의 4×4 가중치 예와 같은 단위) ${M} token은 ${M} × ${OPS} = ${f.opsWith}번입니다. 이 시점에는 두 줄이 같습니다. 이제 decode로 token을 하나씩 이어 씁니다.`;
+    return `준비: prompt ${M} token(${TOKENS.slice(0, M).join(' ')})을 prefill로 한꺼번에 읽었습니다. token마다 key 4개와 value 4개(수 8개)를 만들었고, 그림에서는 key 칸 하나와 value 칸 하나가 token 하나의 몫입니다. token 하나의 연산을 ${OPS}번으로 세면(4×4 가중치 16개에 곱셈과 덧셈을 한 번씩) ${M} token은 ${M} × ${OPS} = ${f.opsWith}번입니다. 이 시점에는 두 줄이 같습니다. 이제 decode로 token을 하나씩 이어 씁니다.`;
   }
   const ord = ORD[f.L - 1];
   const tok = TOKENS[f.L - 1];
@@ -67,7 +67,7 @@ function describe(f, idx) {
   }
   const base = `decode ${f.j}번째 계산: 캐시 있음 줄은 ${ord} token의 key와 value만 새로 계산하고(주황) 앞 ${f.L - 1} token은 캐시에서 읽습니다(파랑). 연산은 ${OPS}번이고 캐시에는 수 ${KV * f.L}개(${KV} × ${f.L})가 쌓였습니다. 캐시 없음 줄은 앞 ${f.L - 1} token까지 ${f.L} token 전부를 다시 계산합니다(주황). 연산은 ${f.L} × ${OPS} = ${f.opsWithout}번입니다.`;
   if (idx === LAST) {
-    return `${base} 정리: decode ${D}번이 끝났을 때 누적 연산은 캐시 있음 ${f.accWith}번, 캐시 없음 ${f.accWithout}번으로 ${(f.accWithout / f.accWith).toFixed(2)}배입니다. 길이가 길수록 차이가 커져서 본문 처음의 4,000 token 예에서는 약 470배가 됩니다. 대신 캐시는 token마다 수 ${KV}개를 메모리에 남깁니다. 메모리가 모자라 캐시를 지우면 아래 줄처럼 다시 계산해야 합니다(KV recomputation).`;
+    return `${base} 정리: decode ${D}번이 끝났을 때 누적 연산은 캐시 있음 ${f.accWith}번, 캐시 없음 ${f.accWithout}번으로 ${(f.accWithout / f.accWith).toFixed(2)}배입니다. 길이가 길수록 차이가 커져서 본문 위쪽의 4,000 token 예에서는 약 470배가 됩니다. 대신 캐시는 token마다 수 ${KV}개를 메모리에 남깁니다. 메모리가 모자라 캐시를 지우면 아래 줄처럼 다시 계산해야 합니다(KV recomputation).`;
   }
   return base;
 }
