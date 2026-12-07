@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // 재색인(blue-green) 한 번을 단계별로 재생한다. 임베딩 모델을 A에서 B로 바꾸는 경우를 가정한다.
 // 위쪽: 질의 쪽 (앱 -> 질의 임베딩 -> alias -> 인덱스), 아래쪽: 적재 쪽 (원본 텍스트 -> 재임베딩 -> v2).
@@ -75,13 +76,13 @@ const FAIL = [
 ];
 const stepsFor = (gate) => [...COMMON, ...(gate === 'pass' ? PASS : FAIL)];
 
-function Box({x, y, w, h, l1, l2, l3, c, fill, dashed, faded, c3}) {
+function Box({x, y, w, h, l1, l2, l3, c, fill, dashed, faded, c3, tip}) {
   const cx = x + w / 2;
   const n = [l1, l2, l3].filter(Boolean).length;
   const top = y + h / 2 - ((n - 1) * 17) / 2 + 4.5;
   return (
-    <g opacity={faded ? 0.55 : 1}>
-      <rect x={x} y={y} width={w} height={h} rx={8} fill={fill} stroke={c} strokeWidth={2} strokeDasharray={dashed ? '5 4' : undefined} />
+    <g opacity={faded ? 0.55 : 1} {...tip}>
+      <rect x={x} y={y} width={w} height={h} rx={8} fill={fill} stroke={c} strokeWidth={2} strokeDasharray={dashed ? '5 4' : undefined} pointerEvents="all" />
       {[l1, l2, l3].filter(Boolean).map((t, i) => (
         <text
           key={i}
@@ -94,14 +95,38 @@ function Box({x, y, w, h, l1, l2, l3, c, fill, dashed, faded, c3}) {
           {t}
         </text>
       ))}
+      {tip ? <TipMark x={cx} y={top} text={l1} bold /> : null}
     </g>
   );
 }
+
+// hover 풀이
+const TIP = {
+  queryLabel: '질의 쪽은 사용자 질문이 들어와 검색 결과가 나가는 길입니다. 재색인 중에도 이 길은 끊기지 않습니다.',
+  loadLabel: '적재 쪽은 새 인덱스를 채우는 길입니다. 사용자 질의와 따로 움직이고, 게이트를 통과하기 전에는 질의에 영향을 주지 않습니다.',
+  app: '검색을 요청하는 앱입니다. 인덱스 이름이 아니라 alias 이름 chunks만 알고 있어서, 뒤에서 인덱스가 바뀌어도 코드를 고치지 않습니다.',
+  embed: '사용자 질문을 벡터로 바꾸는 단계입니다. 인덱스 안의 벡터와 같은 모델로 만들어야 거리가 의미가 있습니다.',
+  alias: 'alias는 인덱스에 붙인 별명입니다. 앱은 chunks라고만 부르고, chunks가 어느 인덱스를 가리킬지는 운영자가 한 요청으로 바꿉니다.',
+  v1: 'chunks_v1은 지금까지 서비스하던 인덱스입니다. 모델 A로 만든 벡터가 들어 있습니다.',
+  v2: 'chunks_v2는 옆에 새로 만드는 인덱스입니다. 모델 B로 다시 만든 벡터를 채우고, 게이트를 통과하면 서비스를 넘겨받습니다.',
+  source: '청크의 원문을 보관해 둔 저장소입니다. 모델을 바꾸면 여기서 읽어 다시 임베딩합니다. 옛 벡터는 새 모델과 섞을 수 없어 쓰지 않습니다.',
+  reembed: '원문 전체를 모델 B로 다시 임베딩하는 단계입니다. 청크 1억 개면 속도에 따라 하루에서 며칠이 걸리는 작업이라 batch로 나눠 돌립니다.',
+  batch: 'batch 한 칸은 문서 1만 건쯤을 묶은 작업 단위입니다. 색인이 확인응답을 준 뒤에 done으로 칠하므로, 중간에 죽어도 칠해지지 않은 칸만 다시 합니다. 실제로는 1,000칸인 것을 10칸으로 줄여 그렸습니다.',
+};
+const tipAliasLine = (to, on) =>
+  on
+    ? `지금 질의가 가는 길입니다. alias chunks가 chunks_${to}를 가리킵니다.`
+    : `alias가 가리킬 수 있지만 지금은 가리키지 않는 길입니다.`;
+const tipLoadLine = (on) =>
+  on
+    ? '원문에서 새 인덱스로 벡터가 채워지고 있습니다.'
+    : '적재가 끝났거나 아직 시작하지 않아 지금은 흐르지 않는 길입니다.';
 
 export default function AliasSwap() {
   const [gate, setGate] = useState('pass');
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   const steps = stepsFor(gate);
   const last = steps.length - 1;
@@ -180,6 +205,8 @@ export default function AliasSwap() {
         <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>이전 걸음</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
+      <div className={s.tipWrap}>
+      <div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -192,13 +219,19 @@ export default function AliasSwap() {
           {arrow('as-k', GREEN)}
         </defs>
 
-        <text x={8} y={14} className={s.ts}>질의 쪽</text>
-        <text x={8} y={194} className={s.ts}>적재 쪽</text>
+        <g {...tipProps(TIP.queryLabel)}>
+          <text x={8} y={14} className={s.ts}>질의 쪽</text>
+          <TipMark x={8} y={14} text="질의 쪽" size={11.5} anchor="start" />
+        </g>
+        <g {...tipProps(TIP.loadLabel)}>
+          <text x={8} y={194} className={s.ts}>적재 쪽</text>
+          <TipMark x={8} y={194} text="적재 쪽" size={11.5} anchor="start" />
+        </g>
 
         {/* 질의 쪽 */}
-        <Box x={8} y={22} w={64} h={56} l1="앱" c={GREY} fill="transparent" />
-        <Box x={92} y={22} w={100} h={56} l1="질의 임베딩" l2={`모델 ${model}`} c={modelColor} fill={tint(modelColor)} c3={modelColor} />
-        <Box x={212} y={22} w={100} h={56} l1="alias" l2="chunks" c={ORANGE} fill={tint(ORANGE, 14)} />
+        <Box x={8} y={22} w={64} h={56} l1="앱" c={GREY} fill="transparent" tip={tipProps(TIP.app)} />
+        <Box x={92} y={22} w={100} h={56} l1="질의 임베딩" l2={`모델 ${model}`} c={modelColor} fill={tint(modelColor)} c3={modelColor} tip={tipProps(TIP.embed)} />
+        <Box x={212} y={22} w={100} h={56} l1="alias" l2="chunks" c={ORANGE} fill={tint(ORANGE, 14)} tip={tipProps(TIP.alias)} />
         <line x1={72} y1={50} x2={90} y2={50} stroke={ORANGE} strokeWidth={2} markerEnd="url(#as-o)" />
         <line x1={192} y1={50} x2={210} y2={50} stroke={ORANGE} strokeWidth={2} markerEnd="url(#as-o)" />
 
@@ -206,8 +239,14 @@ export default function AliasSwap() {
         {v2Exists && !failed ? (
           <path d="M312 50 H342 V150 H370" fill="none" stroke={target === 'v2' ? ORANGE : GREY} strokeWidth={target === 'v2' ? 3.5 : 1.5} strokeDasharray={target === 'v2' ? undefined : '4 4'} markerEnd={`url(#${target === 'v2' ? 'as-o' : 'as-g'})`} />
         ) : null}
+        {v2Exists && !failed ? (
+          <path d="M312 50 H342 V150 H370" fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" {...tipProps(tipAliasLine('v2', target === 'v2'))} />
+        ) : null}
         {!v1Gone ? (
           <line x1={312} y1={50} x2={370} y2={50} stroke={target === 'v1' ? ORANGE : GREY} strokeWidth={target === 'v1' ? 3.5 : 1.5} strokeDasharray={target === 'v1' ? undefined : '4 4'} markerEnd={`url(#${target === 'v1' ? 'as-o' : 'as-g'})`} />
+        ) : null}
+        {!v1Gone ? (
+          <line x1={312} y1={50} x2={370} y2={50} stroke="transparent" strokeWidth={14} pointerEvents="stroke" {...tipProps(tipAliasLine('v1', target === 'v1'))} />
         ) : null}
 
         <Box
@@ -223,6 +262,7 @@ export default function AliasSwap() {
           dashed={v1Gone}
           faded={swapped || v1Gone}
           c3={swapped && !v1Gone ? ORANGE : undefined}
+          tip={tipProps(TIP.v1)}
         />
 
         <Box
@@ -238,6 +278,7 @@ export default function AliasSwap() {
           dashed={!v2Exists || failed}
           faded={!v2Exists || failed}
           c3={v2Color}
+          tip={tipProps(TIP.v2)}
         />
 
         {/* 단계 설명 */}
@@ -248,15 +289,21 @@ export default function AliasSwap() {
         </text>
 
         {/* 적재 쪽 */}
-        <Box x={8} y={202} w={124} h={52} l1="원본 텍스트" l2="저장소" c={GREY} fill="transparent" />
-        <Box x={156} y={202} w={120} h={52} l1="전체 재임베딩" l2="모델 B" c={GREEN} fill={loading ? tint(GREEN, 18) : 'transparent'} faded={!loading} />
+        <Box x={8} y={202} w={124} h={52} l1="원본 텍스트" l2="저장소" c={GREY} fill="transparent" tip={tipProps(TIP.source)} />
+        <Box x={156} y={202} w={120} h={52} l1="전체 재임베딩" l2="모델 B" c={GREEN} fill={loading ? tint(GREEN, 18) : 'transparent'} faded={!loading} tip={tipProps(TIP.reembed)} />
         <line x1={132} y1={228} x2={154} y2={228} stroke={loading ? GREEN : GREY} strokeWidth={loading ? 3 : 1.5} markerEnd={`url(#${loading ? 'as-k' : 'as-g'})`} />
         {v2Exists ? (
           <path d="M276 228 H442 V184" fill="none" stroke={loading ? GREEN : GREY} strokeWidth={loading ? 3 : 1.5} markerEnd={`url(#${loading ? 'as-k' : 'as-g'})`} opacity={failed ? 0.4 : 1} />
         ) : null}
+        {v2Exists ? (
+          <path d="M276 228 H442 V184" fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" {...tipProps(tipLoadLine(loading))} />
+        ) : null}
 
         {/* batch 체크포인트 진행 막대 */}
-        <text x={8} y={278} className={s.ts}>v2 적재: batch 체크포인트(done)</text>
+        <g {...tipProps(TIP.batch)}>
+          <text x={8} y={278} className={s.ts}>v2 적재: batch 체크포인트(done)</text>
+          <TipMark x={8} y={278} text="batch 체크포인트" size={11.5} anchor="start" dy={3} />
+        </g>
         <text x={512} y={278} textAnchor="end" className={s.ts} style={{fontWeight: 700}}>{`${cur.done}/${BATCHES}`}</text>
         {segs.map((i) => (
           <rect
@@ -268,9 +315,13 @@ export default function AliasSwap() {
             rx={3}
             fill={i < cur.done ? (failed ? tint(RED, 40) : GREEN) : 'var(--ifm-color-emphasis-100)'}
             stroke={i < cur.done ? 'none' : 'var(--ifm-color-emphasis-300)'}
+            {...tipProps(i < cur.done ? `batch ${i + 1}: 색인이 확인응답을 줘서 done으로 기록된 칸입니다.` : `batch ${i + 1}: 아직 done이 아닌 칸입니다. 재시작하면 이런 칸만 다시 합니다.`)}
           />
         ))}
       </svg>
+      </div>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="alias chunks가 가리킴" value={swapped ? 'chunks_v2' : 'chunks_v1'} tone={swapped ? 'good' : undefined} />
         <Stat label="질의 임베딩 모델" value={`모델 ${model}`} />

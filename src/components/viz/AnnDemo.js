@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {useColorMode} from '@docusaurus/theme-common';
 import {Viz, Controls, Slider, Btn, Stats, Stat, styles as s} from './Viz';
+import {Tip} from './rag/r1/ragHtmlTip';
 import {makePoints, knnOrder, buildGraph, quantizePoints, search, exactTopK, d2} from './annSim';
 
 const N = 400;
@@ -145,8 +146,8 @@ export default function AnnDemo({mode = 'graph'}) {
       caption="그림을 누르거나 끌어서 질문 위치를 옮길 수 있습니다. 점 400개의 간이 모델이라 실제 HNSW와는 다르고, 실제로는 점이 수백만 개라서 방문 비율이 훨씬 작습니다."
     >
       <Controls>
-        <Slider label="M (연결 수)" min={2} max={8} value={M} onChange={setM} />
-        <Slider label="ef (후보 수)" min={10} max={80} step={5} value={ef} onChange={setEf} />
+        <Slider label={<Tip text="점 하나가 이어지는 이웃의 수입니다. 클수록 길이 많아 recall이 오르지만 메모리가 늘어납니다.">M (연결 수)</Tip>} min={2} max={8} value={M} onChange={setM} />
+        <Slider label={<Tip text="탐색 중 들고 다니는 가까운 후보의 수입니다. 클수록 정답을 덜 놓치지만 거리 계산이 늘어 느려집니다.">ef (후보 수)</Tip>} min={10} max={80} step={5} value={ef} onChange={setEf} />
         <Btn onClick={() => setQ(QUERIES[Math.floor(Math.random() * QUERIES.length)])}>무작위 질문</Btn>
       </Controls>
       {full ? (
@@ -177,18 +178,18 @@ export default function AnnDemo({mode = 'graph'}) {
         }}
       />
       <div className={s.legend}>
-        <span><i style={{background: '#2563eb'}} />정답 상위 10</span>
-        <span><i style={{background: 'transparent', border: '2px solid #7c3aed'}} />반환한 상위 10</span>
-        <span><i style={{background: 'transparent', border: '1.5px solid #0d9488'}} />후보 목록 (ef개)</span>
-        <span><i style={{background: '#f59e0b'}} />거리를 계산한 점</span>
-        <span><i style={{background: 'var(--ifm-font-color-base)', borderRadius: 2, transform: 'rotate(45deg)'}} />질문</span>
+        <span><Tip text="점을 전부 비교해 찾은, 질문과 가장 가까운 10개입니다. 인덱스의 결과가 이 점들을 얼마나 되찾았는지가 recall입니다."><i style={{background: '#2563eb'}} />정답 상위 10</Tip></span>
+        <span><Tip text="인덱스가 실제로 돌려준 상위 10개입니다. 파란 점과 겹칠수록 recall이 높습니다."><i style={{background: 'transparent', border: '2px solid #7c3aed'}} />반환한 상위 10</Tip></span>
+        <span><Tip text="탐색하면서 들고 다닌 가까운 후보 ef개입니다. 진짜 이웃이 이 목록에 없으면 놓친 것(누락)입니다."><i style={{background: 'transparent', border: '1.5px solid #0d9488'}} />후보 목록 (ef개)</Tip></span>
+        <span><Tip text="그래프를 따라가며 질문과의 거리를 실제로 계산한 점입니다. 전수 비교는 400개 전부를 계산하지만 그래프 탐색은 일부만 계산합니다."><i style={{background: '#f59e0b'}} />거리를 계산한 점</Tip></span>
+        <span><Tip text="질문 벡터의 위치입니다. 그림을 누르거나 끌어서 옮길 수 있습니다."><i style={{background: 'var(--ifm-font-color-base)', borderRadius: 2, transform: 'rotate(45deg)'}} />질문</Tip></span>
       </div>
       <Stats>
-        <Stat label="이 질문의 recall" value={`${Math.round((cur.hit / K) * 100)}%`} />
-        <Stat label="누락 (후보 밖의 정답)" value={cur.miss} tone={cur.miss ? 'bad' : undefined} />
-        <Stat label="순서 오류 (후보 안인데 밀림)" value={cur.order} tone={cur.order ? 'bad' : undefined} />
-        <Stat label="200개 질문 평균 recall" value={`${Math.round(avg.recall * 100)}%`} />
-        <Stat label="평균 거리 계산 횟수" value={`${Math.round(avg.visited)} / ${N}`} />
+        <Stat label={<Tip text="정답 상위 10 중에서 반환한 10개 안에 들어온 비율입니다. 10개 중 8개를 되찾았으면 80%입니다.">이 질문의 recall</Tip>} value={`${Math.round((cur.hit / K) * 100)}%`} />
+        <Stat label={<Tip text="진짜 이웃인데 후보 목록에도 들어오지 못한 개수입니다. 후보를 넓히는 ef를 올려야 줄어듭니다.">누락 (후보 밖의 정답)</Tip>} value={cur.miss} tone={cur.miss ? 'bad' : undefined} />
+        <Stat label={<Tip text="진짜 이웃이 후보 목록 안에는 있지만 반환한 상위 10에는 들지 못한 개수입니다. 양자화로 거리 계산이 거칠어질 때 늘어납니다.">순서 오류 (후보 안인데 밀림)</Tip>} value={cur.order} tone={cur.order ? 'bad' : undefined} />
+        <Stat label={<Tip align="right" text="질문 위치를 200곳으로 바꿔 recall을 평균한 값입니다. 질문 하나만 보면 우연에 좌우되므로 설정을 비교할 때는 이 값을 봅니다.">200개 질문 평균 recall</Tip>} value={`${Math.round(avg.recall * 100)}%`} />
+        <Stat label={<Tip align="right" text="질문 하나에 거리를 계산한 점의 평균 개수입니다. 전부 비교하면 400입니다.">평균 거리 계산 횟수</Tip>} value={`${Math.round(avg.visited)} / ${N}`} />
       </Stats>
       {full ? (
         <p className={s.note}>

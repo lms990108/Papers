@@ -6,6 +6,7 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 
 벡터 저장소를 고른다는 것은 "임베딩을 어디에 두고 어떤 구조로 검색할지"를 정하는 일입니다. 이 문서는 제품을 순위 매기지 않고, 병목(메모리·디스크·지연·운영 인력)을 기준으로 후보를 좁히는 방법을 다룹니다.
 
@@ -25,6 +26,10 @@ import Quiz from '@site/src/components/viz/Quiz';
 한 가지 먼저 밝힙니다. 이 문서에는 벤더가 발표한 QPS·지연·가격 숫자를 싣지 않습니다. 조건이 제각각이고 자주 바뀌기 때문입니다. 구조가 만드는 차이와 그 대가만 씁니다. 인덱스 알고리즘 자체는 [ANN 알고리즘](./ann-algorithms.md), 양자화는 [양자화 실무](./quantization.md), 기본 개념은 [벡터 인덱스](../vector-index.md)에서 다룹니다.
 
 ## 벡터 저장소의 네 부류
+
+먼저 네 부류가 앱과 어떻게 붙고 벡터와 인덱스를 어디에 두는지 그림으로 봅니다. 그다음 표에서 부류마다 대표 제품과 특징을 모읍니다.
+
+<VectorDbFourKinds />
 
 | 부류 | 대표 제품 | 한 줄 특징 |
 | --- | --- | --- |

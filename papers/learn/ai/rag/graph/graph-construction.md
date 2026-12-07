@@ -6,6 +6,8 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import GraphConstructionProblem from '@site/src/components/viz/rag/r5/GraphConstructionProblem';
+import GraphConstructionMerge from '@site/src/components/viz/rag/r5/GraphConstructionMerge';
 
 그래프 자동 구축은 문서 청크에서 LLM이 개체와 관계를 뽑고, 같은 것을 가리키는 이름을 하나로 합쳐 [지식 그래프](./knowledge-graph.md)로 저장하는 과정입니다. 이름을 합치는 일이 entity resolution(개체 정규화)입니다.
 
@@ -18,6 +20,12 @@ import Quiz from '@site/src/components/viz/Quiz';
 ## 문제점
 
 GraphRAG를 켜고 "김민수가 이끄는 팀이 관리하는 규정은 무엇인가요?"라고 물었는데 답이 비어 있다고 합시다. 검색 설정도, 그래프 DB도 문제가 없었습니다. 그래프를 열어 보니 한 청크에서는 팀 이름이 "인사팀", 다른 청크에서는 "HR팀", 또 다른 청크에서는 "인사부"로 뽑혀 노드 세 개가 되어 있었습니다. 김민수는 HR팀 노드에 붙어 있고 규정은 인사팀 노드에 붙어 있으니 두 홉 길이 이어지지 않습니다.
+
+청크는 문서를 잘라 놓은 조각이고, 노드는 그래프의 점(개체 하나)입니다. 아래 그림 위쪽은 청크 셋이고 LLM이 청크마다 따로 읽어 세 쌍을 뽑습니다. 가운데는 그 세 쌍이 쌓인 그래프, 아래쪽은 질문이 이 그래프에서 어디까지 가는지입니다.
+
+<GraphConstructionProblem />
+
+그림 가운데 줄처럼 같은 팀이 노드 셋으로 갈라지면, 사람은 셋을 같은 팀으로 읽어도 그래프에서는 서로 연결이 없습니다. 아래 질문은 김민수에서 HR팀까지 가서 멈춥니다.
 
 [지식 그래프](./knowledge-graph.md)에서는 세 쌍(트리플이라고도 부릅니다)이 이미 있다고 두고 질의했습니다. [GraphRAG](./graph-rag.md)는 그 세 쌍을 LLM이 만든다는 점까지만 다뤘습니다. 이 글은 그 사이의 단계를 따라갑니다. 어떤 종류의 개체와 관계를 둘지는 [온톨로지 설계](./ontology-design.md)에서, 추출 방법을 고르는 기준과 도구 지도는 [엔티티·관계 추출](./entity-extraction.md)에서 먼저 봅니다. 추출이 무엇을 내놓는지, 이름이 어디서 갈리는지, 결과가 쓸 만한지 어떻게 재는지입니다.
 
@@ -123,7 +131,9 @@ NVIDIA Technical Blog의 "Insights, Techniques, and Evaluation for LLM-Driven Kn
 
 정규화 전에는 노드가 8개입니다(인사팀, HR팀, 인사부, 김민수, 연차 규정, 휴직 규정, 복지 규정, 경영지원본부). 출발 노드의 도착이 다음 간선의 출발과 같은 두 홉 경로는 김민수 → HR팀 → 경영지원본부 하나뿐입니다. 김민수에서 두 홉으로 닿는 규정은 0개입니다.
 
-인사팀, HR팀, 인사부를 한 노드 "인사팀"으로 합치면 이렇게 바뀝니다. (인사팀, 보고한다, 경영지원본부)가 두 번 나와 간선 하나로 겹치고, 간선은 5개가 됩니다.
+인사팀, HR팀, 인사부를 한 노드 "인사팀"으로 합치면 이렇게 바뀝니다. (인사팀, 보고한다, 경영지원본부)가 두 번 나와 간선 하나로 겹치고, 간선은 5개가 됩니다. 아래 그림은 같은 트리플 6개로 합치기 전(위)과 합친 뒤(아래)를 그렸습니다.
+
+<GraphConstructionMerge />
 
 | | 노드 | 간선 | 두 홉 경로 | 김민수에서 두 홉으로 닿는 규정 |
 | --- | --- | --- | --- | --- |

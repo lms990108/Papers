@@ -1,5 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark, textWidth} from '../../SvgTip';
+import {Tip} from './ragHtmlTip';
 
 // 검색의 한 바퀴를 자동으로 재생한다.
 // 청크 임베딩(미리 만들어 둠) -> 질문 임베딩 -> 청크마다 코사인 -> 점수순 정렬 -> 위에서 k개 -> context에 붙임.
@@ -45,6 +47,24 @@ const LAST = 7;
 
 const STAGES = ['1 임베딩', '2 점수', '3 순위', '4 top-k', '5 context'];
 const STAGE_OF = [0, 0, 1, 1, 1, 2, 3, 4];
+const STAGE_TIPS = [
+  '청크와 질문을 벡터(숫자 묶음)로 바꾸는 단계입니다. 청크 쪽은 미리 만들어 두고, 질문은 질문마다 새로 만듭니다.',
+  '질문 벡터와 청크 벡터가 같은 방향을 가리키는 정도(코사인)를 청크마다 계산합니다.',
+  '점수가 큰 순서로 청크를 줄 세웁니다.',
+  '위에서 k개만 남깁니다. 정답 청크가 그 안에 들어와야 합니다.',
+  '남긴 청크와 질문을 prompt의 context 자리에 붙여 모델에 보냅니다.',
+];
+const ANGLE = {A: '0도', B: '90도', C: '45도'};
+const ZONE_TIPS = [
+  '청크 임베딩은 문서가 바뀔 때만 다시 만드는 값이라, 질문이 오기 전에 이미 색인에 들어 있습니다.',
+  '질문 임베딩은 같은 모델로 질문마다 새로 만듭니다. 검색 한 번에 새로 계산하는 벡터는 이것 하나입니다.',
+  '코사인은 내적(같은 자리끼리 곱해 더한 값)을 두 벡터 길이의 곱으로 나눈 값입니다. 방향이 같으면 1, 직각이면 0입니다.',
+  '코사인은 내적(같은 자리끼리 곱해 더한 값)을 두 벡터 길이의 곱으로 나눈 값입니다. 방향이 같으면 1, 직각이면 0입니다.',
+  '코사인은 내적(같은 자리끼리 곱해 더한 값)을 두 벡터 길이의 곱으로 나눈 값입니다. 방향이 같으면 1, 직각이면 0입니다.',
+  '점수가 큰 순서로 줄을 세운 결과입니다. 정답 청크의 순위가 곧 정답이 들어오는 최소 k입니다.',
+  'k개만 남기고 나머지 청크는 prompt에 붙지 않습니다. 남긴 청크 안에 정답이 있는지가 검색의 성패입니다.',
+  '남긴 청크와 질문이 prompt가 됩니다. 모델은 이 입력에 있는 내용만 근거로 답할 수 있습니다.',
+];
 
 // 평면 좌표
 const OY = 244;
@@ -68,6 +88,7 @@ export default function RetrievalFlowAnim() {
   const [ans, setAns] = useState('A');
   const [narrow, setNarrow] = useState(false);
   const wrap = useRef(null);
+  const {tipProps, tipLayer} = useSvgTip();
 
   useEffect(() => {
     const el = wrap.current;
@@ -201,6 +222,8 @@ export default function RetrievalFlowAnim() {
   const arc = curChunk ? arcFor(curChunk) : null;
 
   const rowTop = (slot) => LY + 24 + slot * 46;
+  // 글자나 영역 위에 얹는 투명한 hover 상자
+  const hov = (key, x, y, w, h, text) => <rect key={key} x={x} y={y} width={w} height={h} fill="transparent" pointerEvents="all" {...tipProps(text)} />;
 
   return (
     <Viz
@@ -215,15 +238,16 @@ export default function RetrievalFlowAnim() {
         <span className={s.ts}>{ph + 1} / {LAST + 1}</span>
       </Controls>
       <Controls>
-        <span className={s.ctl}>k</span>
+        <span className={s.ctl}><Tip text="위에서 몇 개의 청크를 남겨 prompt에 붙일지입니다. 누르면 그 설정으로 &quot;위에서 k개를 고르는&quot; 장면에서 멈춥니다.">k</Tip></span>
         {[1, 2, 3].map((n) => (
           <Btn key={`k-${n}`} on={k === n} onClick={() => chooseK(n)}>{`k = ${n}`}</Btn>
         ))}
-        <span className={s.ctl}>정답 청크</span>
+        <span className={s.ctl}><Tip text="질문의 답이 들어 있는 청크를 정하는 버튼입니다. 정답 청크의 순위가 곧 정답이 들어오는 최소 k입니다.">정답 청크</Tip></span>
         {CHUNKS.filter((c) => c.id !== 'B').map((c) => (
           <Btn key={`ans-${c.id}`} on={ans === c.id} onClick={() => chooseAns(c.id)}>{`${c.id} ${c.name}`}</Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
       <div ref={wrap}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -236,7 +260,7 @@ export default function RetrievalFlowAnim() {
         {STAGES.map((name, n) => {
           const on = STAGE_OF[ph] === n;
           return (
-            <g key={`stage-${n}`} transform={`translate(${3 + stageStep * n}, 6)`}>
+            <g key={`stage-${n}`} transform={`translate(${3 + stageStep * n}, 6)`} {...tipProps(STAGE_TIPS[n])}>
               <rect
                 width={stageW}
                 height={28}
@@ -256,6 +280,8 @@ export default function RetrievalFlowAnim() {
         {/* 왼쪽: 벡터 공간 */}
         <rect x={PX} y={46} width={PW} height={222} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
         <text x={14} y={62} className={s.ts}>2차원 벡터 공간</text>
+        {hov('plane-tip', 10, 50, 96, 16, '임베딩을 화살표(원점에서 점까지)로 그린 평면입니다. 실제 임베딩은 수백~수천 차원이지만 방향이 얼마나 같은지로 비교하는 원리는 같습니다. 가로축과 세로축은 설명용입니다.')}
+        <TipMark x={14} y={62} text="2차원 벡터 공간" size={11.5} anchor="start" />
         <line x1={OX} y1={OY} x2={OX + 156} y2={OY} style={{stroke: 'var(--ifm-color-emphasis-400)', strokeWidth: 1}} />
         <line x1={OX} y1={OY} x2={OX} y2={OY - 148} style={{stroke: 'var(--ifm-color-emphasis-400)', strokeWidth: 1}} />
 
@@ -278,6 +304,7 @@ export default function RetrievalFlowAnim() {
           <g>
             {arc.d ? <path d={arc.d} style={{fill: 'none', stroke: 'var(--vc)', strokeWidth: 2}} /> : null}
             <text x={arc.tx} y={arc.ty} className={s.ts} style={{fontWeight: 700, fill: 'var(--vc)'}}>{arc.label}</text>
+            {hov('arc-tip', arc.tx - 4, arc.ty - 14, 40, 20, `질문 q와 청크 ${curChunk}가 이루는 각도(${ANGLE[curChunk]})입니다. 각도가 작을수록 방향이 같고 코사인이 1에 가깝습니다.`)}
           </g>
         ) : null}
 
@@ -286,6 +313,7 @@ export default function RetrievalFlowAnim() {
           <line x1={OX} y1={OY} x2={OX + U} y2={OY} style={{stroke: 'var(--va)', strokeWidth: 3}} />
           <polygon points={`${OX + U},${OY} ${OX + U - 12},${OY - 6} ${OX + U - 12},${OY + 6}`} style={{fill: 'var(--va)', stroke: 'none', strokeWidth: 0}} />
           <text x={OX + 4} y={OY + 16} className={s.ts} style={{fontWeight: 700, fill: 'var(--va)'}}>질문 q {vtxt(Q)}</text>
+          {ph >= 1 ? hov('q-tip', OX, OY - 8, U + 6, 28, `질문 q의 벡터 ${vtxt(Q)}입니다. 가로축 방향을 가리킵니다. 질문마다 같은 임베딩 모델로 새로 만듭니다.`) : null}
         </g>
 
         {SCORED.map((c) => {
@@ -294,14 +322,16 @@ export default function RetrievalFlowAnim() {
           const lx = x + 9;
           const ly = c.id === 'A' ? y - 9 : y + 4;
           return (
-            <g key={`dot-${c.id}`}>
+            <g key={`dot-${c.id}`} {...tipProps(`청크 ${c.id}(${c.name})의 임베딩 ${vtxt(c.vec)}입니다. 질문 q와는 ${ANGLE[c.id]}를 이뤄 코사인이 ${num(c.cos)}입니다.`)}>
               <circle
                 cx={x}
                 cy={y}
                 r={cur ? 7 : 5.5}
                 style={{fill: 'var(--ifm-background-surface-color)', stroke: colorOf(c.id), strokeWidth: 3, transition: trBox}}
               />
+              <circle cx={x} cy={y} r={13} fill="transparent" pointerEvents="all" />
               <text x={lx} y={ly} className={s.ts} style={{fontWeight: 700}}>{`${c.id} ${vtxt(c.vec)}`}</text>
+              <TipMark x={lx} y={ly} text={`${c.id} ${vtxt(c.vec)}`} size={11.5} bold anchor="start" />
             </g>
           );
         })}
@@ -309,6 +339,8 @@ export default function RetrievalFlowAnim() {
         {/* 오른쪽: 청크 목록과 점수 */}
         <rect x={LX} y={LY} width={LW} height={222} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
         <text x={LX + 8} y={LY + 16} className={s.ts}>청크 임베딩과 질문의 코사인 점수</text>
+        {hov('list-tip', LX + 4, LY + 4, 190, 16, '청크마다 질문과의 코사인 점수를 계산해 채우는 표입니다. 점수가 큰 순서로 줄이 다시 정렬됩니다.')}
+        <TipMark x={LX + 8} y={LY + 16} text="청크 임베딩과 질문의 코사인 점수" size={11.5} anchor="start" />
 
         {SCORED.map((c, idx) => {
           const slot = ph >= RANK_PHASE ? RANK_OF[c.id] - 1 : idx;
@@ -345,6 +377,10 @@ export default function RetrievalFlowAnim() {
               <rect x={146} y={15} width={RW - 186} height={10} rx={3} style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'none', strokeWidth: 0}} />
               <rect x={146} y={15} width={Math.max(0, c.cos) * (RW - 186)} height={10} rx={3} style={{fill: sel ? 'var(--vok)' : 'var(--vb)', stroke: 'none', strokeWidth: 0, opacity: scored ? 1 : 0, transition: tr}} />
               <text x={RW - 6} y={25} textAnchor="end" className={s.t} style={{fontWeight: 700}}>{scored ? num(c.cos) : '–'}</text>
+              {ph >= RANK_PHASE ? hov(`h-rank-${c.id}`, 4, 14, 30, 20, `질문과의 점수가 ${RANK_OF[c.id]}번째로 큰 청크입니다.`) : null}
+              {hov(`h-name-${c.id}`, 34, 4, 48, 34, `청크 ${c.id}: ${c.name} 내용을 담은 조각입니다. 아래 숫자 쌍은 이 청크의 임베딩으로, 미리 만들어 둔 벡터입니다.`)}
+              {c.id === ans ? hov(`h-ans-${c.id}`, 84, 22, 34, 15, '질문의 답이 들어 있는 청크입니다. 위쪽 버튼으로 바꿀 수 있고, 이 청크의 순위가 곧 정답이 들어오는 최소 k입니다.') : null}
+              {scored ? hov(`h-score-${c.id}`, 144, 6, RW - 148, 30, `질문 q와 청크 ${c.id}의 코사인 점수입니다. 막대가 길수록 두 벡터가 같은 방향에 가깝습니다.`) : null}
             </g>
           );
         })}
@@ -361,6 +397,7 @@ export default function RetrievalFlowAnim() {
             {line}
           </text>
         ))}
+        {hov('zone-tip', LX + 4, LY + 168, LW - 8, 50, ZONE_TIPS[ph])}
 
         {/* 아래: context 상자 */}
         <rect
@@ -372,6 +409,8 @@ export default function RetrievalFlowAnim() {
           style={{fill: 'var(--ifm-background-surface-color)', stroke: ph >= CTX_PHASE ? 'var(--vok)' : 'var(--ifm-color-emphasis-300)', strokeWidth: ph >= CTX_PHASE ? 2 : 1, strokeDasharray: ph >= CTX_PHASE ? 'none' : '5 4', transition: trBox}}
         />
         <text x={14} y={CY0 + 16} className={s.ts}>context: prompt에 붙는 자리 (고른 청크 + 질문)</text>
+        {hov('ctx-tip', 10, CY0 + 4, textWidth('context: prompt에 붙는 자리 (고른 청크 + 질문)', 11.5) + 8, 16, 'prompt 안에서 검색 결과가 들어가는 자리입니다. 모델은 여기 있는 청크와 질문만 보고 답합니다.')}
+        <TipMark x={14} y={CY0 + 16} text="context: prompt에 붙는 자리 (고른 청크 + 질문)" size={11.5} anchor="start" />
         {RANKED.map((c) => {
           const pos = pillPos[c.id];
           const w = pillW(c);
@@ -381,19 +420,23 @@ export default function RetrievalFlowAnim() {
               <rect x={0} y={0} width={w} height={26} rx={6} style={{fill: 'color-mix(in srgb, var(--vok) 14%, var(--ifm-background-surface-color))', stroke: 'var(--vok)', strokeWidth: 1.5}} />
               <text x={8} y={18} className={s.t} style={{fontWeight: 700}}>{`${c.id} ${c.name}`}</text>
               {c.id === ans ? <text x={w - 8} y={18} textAnchor="end" className={s.ts} style={{fontWeight: 700, fill: 'var(--vc)'}}>정답</text> : null}
+              {on ? hov(`pill-tip-${c.id}`, 0, 0, w, 26, `고른 청크 ${c.id}(${c.name})입니다. 질문과 함께 prompt에 붙어 모델이 읽습니다.${c.id === ans ? ' 정답이 들어 있는 청크입니다.' : ''}`) : null}
             </g>
           );
         })}
         <g style={{transform: `translate(${qPos.x}px, ${CY0 + 24 + qPos.row * 32}px)`, opacity: ph >= CTX_PHASE ? 1 : 0, transition: trMove}}>
           <rect x={0} y={0} width={64} height={26} rx={6} style={{fill: 'color-mix(in srgb, var(--va) 14%, var(--ifm-background-surface-color))', stroke: 'var(--va)', strokeWidth: 1.5}} />
           <text x={8} y={18} className={s.t} style={{fontWeight: 700}}>질문 q</text>
+          {ph >= CTX_PHASE ? hov('qpill-tip', 0, 0, 64, 26, '사용자의 질문입니다. 고른 청크와 함께 prompt에 들어갑니다.') : null}
         </g>
       </svg>
       </div>
+      {tipLayer}
+      </div>
       <Stats>
-        <Stat label="정답이 들어오는 최소 k" value={ph >= RANK_PHASE ? `${minK}` : '-'} />
-        <Stat label="지금 k" value={`${k}`} />
-        <Stat label="정답이 들어왔나" value={ph >= PICK_PHASE ? (hit ? '들어옴' : '놓침') : '-'} tone={ph >= PICK_PHASE ? (hit ? 'good' : 'bad') : undefined} />
+        <Stat label={<Tip text="정답 청크의 순위와 같은 값입니다. k가 이 값 이상이어야 정답이 prompt에 들어옵니다.">정답이 들어오는 최소 k</Tip>} value={ph >= RANK_PHASE ? `${minK}` : '-'} />
+        <Stat label={<Tip text="위에서 몇 개를 남기는지입니다. 위쪽 버튼으로 바꿉니다.">지금 k</Tip>} value={`${k}`} />
+        <Stat label={<Tip text="남긴 k개 안에 정답 청크가 들어 있는지입니다.">정답이 들어왔나</Tip>} value={ph >= PICK_PHASE ? (hit ? '들어옴' : '놓침') : '-'} tone={ph >= PICK_PHASE ? (hit ? 'good' : 'bad') : undefined} />
       </Stats>
       <Note>{caps[ph]}</Note>
     </Viz>
