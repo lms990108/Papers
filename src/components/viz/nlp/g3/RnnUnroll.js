@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Note, fmt, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 본문의 계산 예 그대로: W_x = 단위행렬, W_h = 0.5 × 단위행렬, 처음 상태 [0, 0]
 const W = 0.5;
@@ -27,12 +28,25 @@ const L = (v, d = 3) => `[${fmt(v[0], d)}, ${fmt(v[1], d)}]`;
 // 표 안에서 벡터가 중간에 줄바꿈되지 않게 공백을 붙입니다.
 const Lnb = (v, d = 3) => L(v, d).replace(/ /g, ' ');
 
-function StateBox({cx, h, label, on, faded}) {
+// hover 설명
+const TIP_COL1 = '상태 h의 첫째 칸입니다. 칸 하나가 숫자 하나이고, 막대 높이가 그 값입니다.';
+const TIP_COL2 = '상태 h의 둘째 칸입니다. 첫째 칸과 따로 계산되어 따로 갱신됩니다.';
+const TIP_ARROW = '직전 상태에 0.5를 곱해 다음 자리로 넘기는 길입니다. 0.5는 본문 예에서 정한 가중치 W_h입니다.';
+const tipState = (i) => {
+  if (i === 0) return 'h0: 시작 상태입니다. 아직 아무 token도 읽지 않아 [0, 0]입니다.';
+  const h = ST[i].h;
+  return `h${i}: "${WORDS[i - 1].name}"까지 읽은 상태입니다. 첫째 칸 ${fmt(h[0], 3)}, 둘째 칸 ${fmt(h[1], 3)}이고, 이 값이 다음 자리로 넘어갑니다.`;
+};
+const tipWord = (i) => `읽는 순서 ${i + 1}번째 token "${WORDS[i].name}"의 벡터 ${L(WORDS[i].x, 0)}입니다. 직전 상태에 0.5를 곱한 값에 더해집니다.`;
+
+// tip: tipProps(...)가 돌려준 props. 있으면 칸 이름 밑에 점선이 붙는다.
+function StateBox({cx, h, label, on, faded, tip, tipCol1, tipCol2}) {
   const base = 118;
   return (
-    <g opacity={faded ? 0.25 : 1}>
-      <rect x={cx - HALF} y={30} width={HALF * 2} height={112} rx={8} fill="none" stroke={on ? 'var(--vb)' : 'var(--ifm-color-emphasis-400)'} strokeWidth={on ? 3 : 1.5} />
+    <g opacity={faded ? 0.25 : 1} {...tip}>
+      <rect x={cx - HALF} y={30} width={HALF * 2} height={112} rx={8} fill="none" stroke={on ? 'var(--vb)' : 'var(--ifm-color-emphasis-400)'} strokeWidth={on ? 3 : 1.5} pointerEvents="all" />
       <text x={cx} y={24} textAnchor="middle" className={s.ts}>{label}</text>
+      {tip ? <TipMark x={cx} y={24} text={label} size={11.5} /> : null}
       <line x1={cx - 32} y1={base} x2={cx + 32} y2={base} stroke="var(--vgrid)" />
       {h.map((v, i) => {
         const x = cx - 30 + i * 38;
@@ -44,8 +58,14 @@ function StateBox({cx, h, label, on, faded}) {
           </g>
         );
       })}
-      <text x={cx - 19} y={136} textAnchor="middle" className={s.ts}>첫째</text>
-      <text x={cx + 19} y={136} textAnchor="middle" className={s.ts}>둘째</text>
+      <g {...(tipCol1 || {})}>
+        <text x={cx - 19} y={136} textAnchor="middle" className={s.ts}>첫째</text>
+        {tipCol1 ? <TipMark x={cx - 19} y={136} text="첫째" size={11.5} dy={3} /> : null}
+      </g>
+      <g {...(tipCol2 || {})}>
+        <text x={cx + 19} y={136} textAnchor="middle" className={s.ts}>둘째</text>
+        {tipCol2 ? <TipMark x={cx + 19} y={136} text="둘째" size={11.5} dy={3} /> : null}
+      </g>
     </g>
   );
 }
@@ -53,6 +73,7 @@ function StateBox({cx, h, label, on, faded}) {
 export default function RnnUnroll() {
   // 첫 화면은 세 token을 모두 읽은 상태(본문 계산 예의 결과)입니다. 처음으로를 누르면 한 칸씩 따라갈 수 있습니다.
   const [t, setT] = useState(3);
+  const {tipProps, tipLayer} = useSvgTip();
 
   return (
     <Viz
@@ -65,6 +86,7 @@ export default function RnnUnroll() {
         <Btn onClick={() => setT(0)}>처음으로</Btn>
       </Controls>
 
+      <div className={s.tipWrap}>
       <svg viewBox="0 0 440 250" className={s.svg} role="img" aria-label="시작 상태 h0에서 세 token을 차례로 읽으며 상태가 바뀌는 펼친 그림">
         <defs>
           <marker id="rnnArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -72,19 +94,28 @@ export default function RnnUnroll() {
           </marker>
         </defs>
         {ST.map((x, i) => (
-          <StateBox key={i} cx={COLX[i]} h={x.h} label={i === 0 ? 'h0 (시작)' : `h${i}`} on={i === t} faded={i > t} />
+          <StateBox key={i} cx={COLX[i]} h={x.h} label={i === 0 ? 'h0 (시작)' : `h${i}`} on={i === t} faded={i > t} tip={tipProps(tipState(i))} tipCol1={tipProps(TIP_COL1)} tipCol2={tipProps(TIP_COL2)} />
         ))}
         {[1, 2, 3].map((i) => (
           <g key={i} opacity={i > t ? 0.25 : 1}>
-            <line x1={COLX[i - 1] + HALF + 2} y1={86} x2={COLX[i] - HALF - 4} y2={86} stroke="var(--ifm-color-emphasis-700)" markerEnd="url(#rnnArrow)" />
-            <text x={(COLX[i - 1] + COLX[i]) / 2} y={78} textAnchor="middle" className={s.ts}>×0.5</text>
+            <g {...tipProps(TIP_ARROW)}>
+              <line x1={COLX[i - 1] + HALF + 2} y1={86} x2={COLX[i] - HALF - 4} y2={86} stroke="var(--ifm-color-emphasis-700)" markerEnd="url(#rnnArrow)" />
+              <line x1={COLX[i - 1] + HALF + 2} y1={86} x2={COLX[i] - HALF - 4} y2={86} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
+              <text x={(COLX[i - 1] + COLX[i]) / 2} y={78} textAnchor="middle" className={s.ts}>×0.5</text>
+              <TipMark x={(COLX[i - 1] + COLX[i]) / 2} y={78} text="×0.5" size={11.5} dy={3} />
+            </g>
             <line x1={COLX[i]} y1={200} x2={COLX[i]} y2={150} stroke="var(--ifm-color-emphasis-700)" markerEnd="url(#rnnArrow)" />
-            <rect x={COLX[i] - HALF} y={202} width={HALF * 2} height={36} rx={6} fill="none" stroke="var(--vb)" strokeWidth={i === t ? 3 : 1.5} />
-            <text x={COLX[i]} y={218} textAnchor="middle" className={s.t}>{WORDS[i - 1].name}</text>
-            <text x={COLX[i]} y={232} textAnchor="middle" className={s.ts}>{L(WORDS[i - 1].x, 0)}</text>
+            <g {...tipProps(tipWord(i - 1))}>
+              <rect x={COLX[i] - HALF} y={202} width={HALF * 2} height={36} rx={6} fill="none" stroke="var(--vb)" strokeWidth={i === t ? 3 : 1.5} pointerEvents="all" />
+              <text x={COLX[i]} y={218} textAnchor="middle" className={s.t}>{WORDS[i - 1].name}</text>
+              <text x={COLX[i]} y={232} textAnchor="middle" className={s.ts}>{L(WORDS[i - 1].x, 0)}</text>
+              <TipMark x={COLX[i]} y={218} text={WORDS[i - 1].name} />
+            </g>
           </g>
         ))}
       </svg>
+      {tipLayer}
+      </div>
 
       <table className={s.grid}>
         <thead>

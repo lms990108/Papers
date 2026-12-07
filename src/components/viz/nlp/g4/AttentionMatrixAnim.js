@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Viz, Controls, Btn, Note, fmt, styles as s} from '../../Viz';
 import {dot, trim} from './util';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // query, key, value가 표 안에서 곱해지고 섞여 출력이 되는 과정을 자동으로 재생한다.
 // 2D 표가 기본이고, '입체로 보기'를 누르면 같은 계산을 겹쳐 쌓은 표(n×n×d 상자)로 보여 준다.
@@ -173,6 +174,7 @@ function Cell2D({x, y, w, h, fill, stroke, sw, dashed, still}) {
 }
 
 function Table2D({cfg, m, ph, focus, setFocus, still}) {
+  const {tipProps, tipLayer} = useSvgTip();
   const n = m.n;
   const st = ph.st;
   const YX = MX0 + MW * n + 12;
@@ -183,7 +185,33 @@ function Table2D({cfg, m, ph, focus, setFocus, still}) {
   const titles = {qkv: `${n}×${n} 점수 표 (비어 있음)`, dot: 'query · key', scale: '점수 ÷ √2', mask: '뒤 칸 가림', soft: '비율 (행 합 1)', mix: '비율 (행 합 1)'};
   const fade = (on, delay) => ({opacity: on ? 1 : 0, transition: still ? 'none' : `opacity 450ms ease ${on ? delay : 0}ms`});
 
+  // hover 설명
+  const wqSame = cfg.wq[0] === 1 && cfg.wq[1] === 1;
+  const wvSame = cfg.wv[0] === 1 && cfg.wv[1] === 1;
+  const TIP_KEY = 'key: 각 token이 "나는 무엇인가"를 알리는 벡터입니다. query와 같은 위치끼리 곱해 점수를 만듭니다.';
+  const TIP_VALUE = 'value: 각 token이 건네줄 내용입니다. 점수로 만든 비율대로 섞여 출력이 됩니다.';
+  const TIP_QUERY = 'query: 각 token이 "무엇을 찾는가"를 담은 벡터입니다. 왼쪽 열의 한 줄이 token 하나의 query입니다.';
+  const TIP_OUT = `y: 비율대로 value를 섞은 출력 벡터입니다. 입력과 같은 수인 ${n}개의 벡터가 token마다 하나씩 나옵니다.`;
+  const tipTitle = {
+    qkv: `${n}×${n} 점수 표입니다. 줄은 읽는 token(query), 열은 읽히는 token(key)이고 지금은 비어 있습니다.`,
+    dot: 'query와 key를 같은 위치끼리 곱해 더한 점수입니다. 두 벡터가 닮을수록 큽니다.',
+    scale: '점수를 √2(벡터 칸 수 2의 제곱근)로 나눠 값이 너무 커지지 않게 눌렀습니다.',
+    mask: '뒤 token을 가립니다. 각 token은 자기와 앞만 읽을 수 있어서 오른쪽 위 칸이 지워집니다.',
+    soft: '점수를 소프트맥스로 바꾼 비율입니다. 한 줄의 합이 1이고 값이 클수록 칸 색이 진합니다.',
+  }[st === 'mix' ? 'soft' : st];
+  const tipScore = (i, j, a) => {
+    const nm = cfg.toks[i].t;
+    const tk = cfg.toks[j].t;
+    const hidden = m.hid(i, j);
+    if (st === 'qkv') return `'${nm}' 줄, '${tk}' 칸: ${nm}의 query와 ${tk}의 key를 곱해 채울 칸입니다. 지금은 비어 있습니다.`;
+    if (st === 'dot') return `${nm} query ${vec(m.Q[i])} · ${tk} key ${vec(m.K[j])} = ${trim(m.raw[i][j])}`;
+    if (st === 'scale') return `${trim(m.raw[i][j])} ÷ √2 = ${f3(m.sc[i][j])}`;
+    if (st === 'mask') return hidden ? `'${nm}' 줄에서 '${tk}' 칸은 뒤 token이라 가려졌습니다. 소프트맥스에서 빠집니다.` : `'${nm}' 줄의 '${tk}' 칸은 가려지지 않아 점수 ${f3(m.sc[i][j])}가 그대로입니다.`;
+    return hidden ? `'${nm}' 줄에서 '${tk}' 칸은 가려져서 비율이 없습니다(0으로 칩니다).` : `'${nm}' 줄, '${tk}' 칸: ${nm}의 새 벡터를 만들 때 ${tk}의 value를 ${f3(a)}만큼 섞습니다. 한 줄의 합은 1입니다.`;
+  };
+
   return (
+    <div className={s.tipWrap}>
     <svg
       viewBox={`0 0 ${W} ${H}`}
       className={s.svg}
@@ -192,25 +220,53 @@ function Table2D({cfg, m, ph, focus, setFocus, still}) {
       aria-label={`query와 key를 곱해 ${n}×${n} 점수 표를 채우고, 소프트맥스로 비율을 만든 뒤, value를 비율로 섞어 출력 ${n}개를 만드는 표`}
     >
       {/* 열 머리: token 이름, key, value */}
-      <text x={MX0 - 8} y={39} textAnchor="end" className={s.ts} style={{fill: CK, fontWeight: 700}}>key</text>
-      <text x={MX0 - 8} y={69} textAnchor="end" className={s.ts} style={{fill: CV, fontWeight: 700}}>value</text>
+      <g {...tipProps(TIP_KEY)}>
+        <rect x={MX0 - 50} y={26} width={46} height={18} fill="transparent" pointerEvents="all" />
+        <text x={MX0 - 8} y={39} textAnchor="end" className={s.ts} style={{fill: CK, fontWeight: 700}}>key</text>
+        <TipMark x={MX0 - 8} y={39} text="key" size={11.5} bold anchor="end" dy={2.5} />
+      </g>
+      <g {...tipProps(TIP_VALUE)}>
+        <rect x={MX0 - 50} y={56} width={46} height={18} fill="transparent" pointerEvents="all" />
+        <text x={MX0 - 8} y={69} textAnchor="end" className={s.ts} style={{fill: CV, fontWeight: 700}}>value</text>
+        <TipMark x={MX0 - 8} y={69} text="value" size={11.5} bold anchor="end" dy={2.5} />
+      </g>
       {cfg.toks.map((tk, j) => {
         const cx = MX0 + MW * j + MW / 2;
         return (
           <g key={tk.t}>
-            <text x={cx} y={15} textAnchor="middle" className={s.t} style={{fontWeight: 600}}>{tk.t}</text>
-            <Cell2D x={cx - 27} y={22} w={54} h={24} fill={tint(CK, st === 'dot' ? 32 : 12)} stroke={CK} sw={st === 'dot' ? 3 : 1.5} dashed={false} still={still} />
-            <text x={cx} y={38} textAnchor="middle" className={s.t}>{vec(m.K[j])}</text>
-            <Cell2D x={cx - 27} y={52} w={54} h={24} fill={tint(CV, st === 'mix' ? 32 : 12)} stroke={CV} sw={st === 'mix' ? 3 : 1.5} dashed={false} still={still} />
-            <text x={cx} y={68} textAnchor="middle" className={s.t}>{vec(m.V[j])}</text>
+            <g {...tipProps(`'${tk.t}' token의 열입니다. 이 열의 key와 value는 ${tk.t}가 다른 token에게 내놓는 값입니다.`)}>
+              <rect x={cx - 27} y={2} width={54} height={18} fill="transparent" pointerEvents="all" />
+              <text x={cx} y={15} textAnchor="middle" className={s.t} style={{fontWeight: 600}}>{tk.t}</text>
+              <TipMark x={cx} y={15} text={tk.t} bold />
+            </g>
+            <g {...tipProps(`'${tk.t}'의 key ${vec(m.K[j])}입니다. 이 예에서는 입력과 같습니다.`)}>
+              <Cell2D x={cx - 27} y={22} w={54} h={24} fill={tint(CK, st === 'dot' ? 32 : 12)} stroke={CK} sw={st === 'dot' ? 3 : 1.5} dashed={false} still={still} />
+              <text x={cx} y={38} textAnchor="middle" className={s.t}>{vec(m.K[j])}</text>
+            </g>
+            <g {...tipProps(`'${tk.t}'의 value ${vec(m.V[j])}입니다. ${wvSame ? '이 예에서는 입력과 같습니다.' : `입력 ${vec(tk.x)}의 둘째 칸을 2배로 키운 설명용 값입니다.`}`)}>
+              <Cell2D x={cx - 27} y={52} w={54} h={24} fill={tint(CV, st === 'mix' ? 32 : 12)} stroke={CV} sw={st === 'mix' ? 3 : 1.5} dashed={false} still={still} />
+              <text x={cx} y={68} textAnchor="middle" className={s.t}>{vec(m.V[j])}</text>
+            </g>
           </g>
         );
       })}
 
       {/* 소제목 */}
-      <text x={QX + QW / 2} y={96} textAnchor="middle" className={s.ts} style={{fill: CQ, fontWeight: 700}}>query</text>
-      <text x={MX0 + (MW * n) / 2} y={96} textAnchor="middle" className={s.ts} style={{fontWeight: 700}}>{titles[st]}</text>
-      <text x={YX + YW / 2} y={96} textAnchor="middle" className={s.ts} style={{fill: CY, fontWeight: 700}}>출력 y</text>
+      <g {...tipProps(TIP_QUERY)}>
+        <rect x={QX} y={84} width={QW} height={16} fill="transparent" pointerEvents="all" />
+        <text x={QX + QW / 2} y={96} textAnchor="middle" className={s.ts} style={{fill: CQ, fontWeight: 700}}>query</text>
+        <TipMark x={QX + QW / 2} y={96} text="query" size={11.5} bold dy={2.5} />
+      </g>
+      <g {...tipProps(tipTitle)}>
+        <rect x={MX0} y={84} width={MW * n} height={16} fill="transparent" pointerEvents="all" />
+        <text x={MX0 + (MW * n) / 2} y={96} textAnchor="middle" className={s.ts} style={{fontWeight: 700}}>{titles[st]}</text>
+        <TipMark x={MX0 + (MW * n) / 2} y={96} text={titles[st]} size={11.5} bold dy={2.5} />
+      </g>
+      <g {...tipProps(TIP_OUT)}>
+        <rect x={YX} y={84} width={YW} height={16} fill="transparent" pointerEvents="all" />
+        <text x={YX + YW / 2} y={96} textAnchor="middle" className={s.ts} style={{fill: CY, fontWeight: 700}}>출력 y</text>
+        <TipMark x={YX + YW / 2} y={96} text="출력 y" size={11.5} bold dy={2.5} />
+      </g>
 
       {/* 줄: token 하나가 한 줄 */}
       {cfg.toks.map((tk, i) => {
@@ -219,9 +275,17 @@ function Table2D({cfg, m, ph, focus, setFocus, still}) {
         return (
           <g key={tk.t}>
             <rect x={QX - 4} y={top + 1} width={YX + YW + 4 - (QX - 4)} height={PITCH - 2} rx={6} fill={on ? 'color-mix(in srgb, var(--ifm-font-color-base) 7%, var(--ifm-background-surface-color))' : 'none'} stroke={on ? LINE : 'none'} />
-            <text x={42} y={top + 22} textAnchor="end" className={s.t} style={{fontWeight: on ? 700 : 400}}>{tk.t}</text>
-            <Cell2D x={QX} y={top + 3} w={QW} h={28} fill={tint(CQ, st === 'dot' && on ? 32 : 12)} stroke={CQ} sw={st === 'dot' && on ? 3 : 1.5} dashed={false} still={still} />
-            <text x={QX + QW / 2} y={top + 22} textAnchor="middle" className={s.t}>{vec(m.Q[i])}</text>
+            {/* 줄 전체를 눌러 풀어 볼 행을 고른다(설명이 달린 칸이 위에 놓이므로 맨 아래에 둔다) */}
+            <rect x={QX - 4} y={top + 1} width={YX + YW + 4 - (QX - 4)} height={PITCH - 2} fill="transparent" style={{cursor: 'pointer'}} onClick={() => setFocus(i)} />
+            <g {...tipProps(`'${tk.t}' 줄입니다. ${tk.t} token이 query가 되어 모든 token의 key와 견주고, 이 줄에서 ${tk.t}의 점수와 비율, 새 벡터가 나옵니다.`)} onClick={() => setFocus(i)}>
+              <rect x={0} y={top + 3} width={QX - 6} height={28} fill="transparent" pointerEvents="all" />
+              <text x={42} y={top + 22} textAnchor="end" className={s.t} style={{fontWeight: on ? 700 : 400}}>{tk.t}</text>
+              <TipMark x={42} y={top + 22} text={tk.t} bold={on} anchor="end" />
+            </g>
+            <g {...tipProps(`'${tk.t}'의 query ${vec(m.Q[i])}입니다. ${tk.t}가 찾는 것을 담았고, ${wqSame ? '이 예에서는 입력과 같습니다.' : `입력 ${vec(tk.x)}의 첫 칸을 2배로 키운 설명용 값입니다.`}`)} onClick={() => setFocus(i)}>
+              <Cell2D x={QX} y={top + 3} w={QW} h={28} fill={tint(CQ, st === 'dot' && on ? 32 : 12)} stroke={CQ} sw={st === 'dot' && on ? 3 : 1.5} dashed={false} still={still} />
+              <text x={QX + QW / 2} y={top + 22} textAnchor="middle" className={s.t}>{vec(m.Q[i])}</text>
+            </g>
 
             {m.A[i].map((a, j) => {
               const hidden = m.hid(i, j);
@@ -234,7 +298,7 @@ function Table2D({cfg, m, ph, focus, setFocus, still}) {
               const d = (i * n + j) * 70;
               const txt = {dot: trim(m.raw[i][j]), scale: trim(m.sc[i][j]), mask: hidden ? '가림' : trim(m.sc[i][j]), soft: hidden ? '-' : f3(a)};
               return (
-                <g key={tk.t + j}>
+                <g key={tk.t + j} {...tipProps(tipScore(i, j, a))} onClick={() => setFocus(i)}>
                   <Cell2D x={MX0 + MW * j + 2} y={top + 3} w={MW - 4} h={28} fill={fill} stroke={st === 'qkv' ? MUTED : LINE} sw={1} dashed={st === 'qkv'} still={still} />
                   {Object.keys(txt).map((key) => (
                     <text key={key} x={cx} y={top + 22} textAnchor="middle" className={s.t} style={{...fade(keyOf === key, d), fontWeight: on ? 700 : 400, fill: gone ? MUTED : BASE}}>
@@ -245,15 +309,16 @@ function Table2D({cfg, m, ph, focus, setFocus, still}) {
               );
             })}
 
-            <Cell2D x={YX} y={top + 3} w={YW} h={28} fill={st === 'mix' ? tint(CY, on ? 34 : 18) : SURF} stroke={CY} sw={st === 'mix' && on ? 3 : 1.5} dashed={st !== 'mix'} still={still} />
-            <text x={YX + YW / 2} y={top + 22} textAnchor="middle" className={s.t} style={{...fade(st === 'mix', i * 160), fontSize: 12, fontWeight: 700}}>{vec(m.Y[i], f3)}</text>
-
-            {/* 줄 전체를 눌러 풀어 볼 행을 고른다 */}
-            <rect x={QX - 4} y={top + 1} width={YX + YW + 4 - (QX - 4)} height={PITCH - 2} fill="transparent" style={{cursor: 'pointer'}} onClick={() => setFocus(i)} />
+            <g {...tipProps(st === 'mix' ? `'${tk.t}' 줄의 비율로 value를 섞은 출력 ${vec(m.Y[i], f3)}입니다.` : `아직 비어 있습니다. 비율로 value를 섞으면 '${tk.t}'의 출력이 여기에 채워집니다.`)} onClick={() => setFocus(i)}>
+              <Cell2D x={YX} y={top + 3} w={YW} h={28} fill={st === 'mix' ? tint(CY, on ? 34 : 18) : SURF} stroke={CY} sw={st === 'mix' && on ? 3 : 1.5} dashed={st !== 'mix'} still={still} />
+              <text x={YX + YW / 2} y={top + 22} textAnchor="middle" className={s.t} style={{...fade(st === 'mix', i * 160), fontSize: 12, fontWeight: 700}}>{vec(m.Y[i], f3)}</text>
+            </g>
           </g>
         );
       })}
     </svg>
+    {tipLayer}
+    </div>
   );
 }
 
