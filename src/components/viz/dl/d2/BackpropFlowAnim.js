@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 import {net, tr} from './lib';
 
 // 본문 두 단계 망(입력 1, w₁ = 0.5, w₂ = 1, 정답 0)의 순방향 -> 역방향을 자동으로 재생한다.
@@ -38,10 +39,11 @@ const RUN = [
 ];
 const ROW_Y = {f: FY, s: SY, g: GY};
 
-function Box({x, y, title, val, on, cur, color, still}) {
+function Box({x, y, title, val, on, cur, color, still, tip}) {
   const stroke = cur ? color : on ? BASE : 'var(--ifm-color-emphasis-400)';
+  const st = {opacity: on ? 1 : 0.3, transition: still ? 'none' : 'opacity 500ms ease'};
   return (
-    <g style={{opacity: on ? 1 : 0.3, transition: still ? 'none' : 'opacity 500ms ease'}}>
+    <g {...tip} style={tip ? {...st, cursor: 'help'} : st}>
       <rect
         x={x - BW / 2}
         y={y}
@@ -51,6 +53,7 @@ function Box({x, y, title, val, on, cur, color, still}) {
         fill={cur ? `color-mix(in srgb, ${color} 14%, ${SURFACE})` : 'none'}
         stroke={stroke}
         strokeWidth={cur ? 3 : 1.5}
+        pointerEvents="all"
       />
       <text x={x} y={y + 17} textAnchor="middle" className={s.ts} style={{fill: color === VB ? VB : undefined}}>
         {title}
@@ -62,13 +65,15 @@ function Box({x, y, title, val, on, cur, color, still}) {
   );
 }
 
-function HArrow({x1, x2, y, color, on, cur, top, bottom, left, still}) {
+function HArrow({x1, x2, y, color, on, cur, top, bottom, left, still, tip: tipP}) {
   const dir = left ? -1 : 1;
   const tip = left ? x1 : x2;
   const tail = left ? x2 : x1;
   const mid = (x1 + x2) / 2;
+  const st = {opacity: on ? 1 : 0.3, transition: still ? 'none' : 'opacity 500ms ease'};
   return (
-    <g style={{opacity: on ? 1 : 0.3, transition: still ? 'none' : 'opacity 500ms ease'}}>
+    <g {...tipP} style={tipP ? {...st, cursor: 'help'} : st}>
+      <rect x={Math.min(x1, x2)} y={y - 18} width={Math.abs(x2 - x1)} height={36} fill="transparent" pointerEvents="all" />
       <line x1={tail} y1={y} x2={tip - dir} y2={y} stroke={color} strokeWidth={cur ? 2.5 : 1.5} />
       <polygon points={`${tip},${y} ${tip - dir * 8},${y - 4} ${tip - dir * 8},${y + 4}`} fill={color} />
       <text x={mid} y={y - 6} textAnchor="middle" className={s.ts} style={{fill: color, fontWeight: cur ? 700 : 500}}>
@@ -82,6 +87,7 @@ function HArrow({x1, x2, y, color, on, cur, top, bottom, left, still}) {
 }
 
 export default function BackpropFlowAnim() {
+  const {tipProps, tipLayer} = useSvgTip();
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
@@ -107,15 +113,44 @@ export default function BackpropFlowAnim() {
   const f = (v) => tr(v, 4); // 끝의 0을 지운 소수 넷째 자리
   const rA = 1 - n.h * n.h; // tanh의 변화율 1 - h²
 
+  // hover 풀이
+  const TIP = {
+    x: `입력 x = ${f(X)}입니다. 학습 데이터가 주는 값이라 고치지 않습니다.`,
+    a: `a = w₁ × x = ${f(W1)} × ${f(X)} = ${f(n.a)}입니다. 입력에 첫 가중치를 곱한 값입니다.`,
+    h: `h = tanh(a) = ${f(n.h)}입니다. tanh는 값을 −1과 1 사이로 누르는 함수입니다. 중간 값이라 데이터에 정답이 없습니다.`,
+    y: `출력 y = w₂ × h = ${f(n.y)}입니다. 모델의 예측입니다.`,
+    E: `오차 E = (y − t)² = ${f(n.E)}입니다. 정답 t = ${f(T)}과의 차이를 제곱한 값입니다.`,
+    fa: `x에 w₁ = ${f(W1)}을 곱하는 칸입니다. 이 칸의 변화율 ∂a/∂w₁은 x = ${f(X)}입니다.`,
+    fh: 'a를 tanh에 통과시키는 칸입니다. 이 칸의 변화율 ∂h/∂a는 1 − h²입니다.',
+    fy: `h에 w₂ = ${f(W2)}를 곱하는 칸입니다. 이 칸의 변화율 ∂y/∂w₂는 h, ∂y/∂h는 w₂입니다.`,
+    fE: `예측과 정답의 차이를 제곱하는 칸입니다. 이 칸의 변화율 ∂E/∂y는 2(y − t)입니다. t는 정답 ${f(T)}입니다.`,
+    sx: '순방향에서 만든 x를 저장해 둔 칸입니다. 역방향에서 w₁의 기울기를 구할 때(∂a/∂w₁ = x) 꺼내 씁니다.',
+    sh: '순방향에서 만든 h를 저장해 둔 칸입니다. w₂의 기울기(∂y/∂w₂ = h)와 tanh의 변화율(1 − h²)을 구할 때 두 번 꺼내 씁니다.',
+    sy: '순방향에서 만든 y를 저장해 둔 칸입니다. 오차의 변화율 2(y − t)를 구할 때 꺼내 씁니다.',
+    bE: '역방향의 시작 신호입니다. 오차가 오차에 미치는 영향이라 1입니다.',
+    by: `∂E/∂y는 y를 조금 올릴 때 E가 변하는 비율입니다. 시작 신호 1에 2(y − t) = ${f(n.dy)}를 곱해 얻습니다. 데이터가 준 답이 아니라 출력 오차가 뒤로 보낸 신호입니다.`,
+    bh: `∂E/∂h = ${f(n.dy)} × w₂ = ${f(n.dh)}입니다. h에는 정답이 없는데도 출력 오차가 보낸 신호로 채워집니다.`,
+    ba: `∂E/∂a = ${f(n.dh)} × (1 − h²) = ${f(n.da)}입니다. tanh의 변화율이 곱해집니다.`,
+    ry: `E에서 y로 넘어올 때 곱하는 변화율 2(y − t) = ${f(n.dy)}입니다. 저장해 둔 y가 필요합니다.`,
+    rh: `y에서 h로 넘어올 때 곱하는 변화율 w₂ = ${f(W2)}입니다. 파라미터라 저장 칸 없이 그대로 씁니다.`,
+    ra: `h에서 a로 넘어올 때 곱하는 변화율 1 − h² = ${f(rA)}입니다. 저장해 둔 h로 만듭니다.`,
+    g2: `∂E/∂w₂ = ${f(n.dw2)}는 w₂를 조금 올릴 때 E가 변하는 비율, 곧 w₂의 기울기입니다. 경사하강법이 w₂를 고칠 때 씁니다.`,
+    g1: `∂E/∂w₁ = ${f(n.dw1)}는 w₁의 기울기입니다. 오차가 y, h, a를 거쳐 w₁까지 이어 곱한 값입니다.`,
+    lg2: `∂E/∂y에 저장해 둔 h를 곱해 w₂의 기울기를 얻습니다. ∂y/∂w₂ = h = ${f(n.h)}입니다.`,
+    lg1: `∂E/∂a에 저장해 둔 x를 곱해 w₁의 기울기를 얻습니다. ∂a/∂w₁ = x = ${f(X)}입니다.`,
+    nox: '입력 x는 데이터가 주는 값이라 고칠 대상이 아닙니다. 그래서 x에 대한 기울기는 구하지 않습니다.',
+    run: '지금 계산하고 있는 칸을 가리키는 점입니다. 파랑은 순방향, 주황은 역방향을 뜻합니다.',
+  };
+
   const k = Math.min(Math.max(i, 0), LAST);
   const have = (key) => k >= PH[key];
   const cur = (key) => k === PH[key];
 
   // 저장 칸: 순방향에서 만들어질 때 저장되고, 역방향에서 쓰이며, 끝나면 버린다.
   const tags = [
-    {key: 'x', label: `x = ${f(X)}`, savedAt: 1, usedAt: [PH.dw1]},
-    {key: 'h', label: `h = ${f(n.h)}`, savedAt: PH.h, usedAt: [PH.dw2, PH.da]},
-    {key: 'y', label: `y = ${f(n.y)}`, savedAt: PH.y, usedAt: [PH.dy]},
+    {key: 'x', label: `x = ${f(X)}`, savedAt: 1, usedAt: [PH.dw1], tip: TIP.sx},
+    {key: 'h', label: `h = ${f(n.h)}`, savedAt: PH.h, usedAt: [PH.dw2, PH.da], tip: TIP.sh},
+    {key: 'y', label: `y = ${f(n.y)}`, savedAt: PH.y, usedAt: [PH.dy], tip: TIP.sy},
   ];
 
   const notes = [
@@ -153,6 +188,7 @@ export default function BackpropFlowAnim() {
         <Btn onClick={() => { setPlaying(false); setI(Math.min(LAST, k + 1)); }}>다음</Btn>
         <span className={s.ts}>{k + 1} / {LAST + 1}</span>
       </Controls>
+      <div className={s.tipWrap}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -161,17 +197,17 @@ export default function BackpropFlowAnim() {
       >
         <text x={4} y={14} className={s.ts}>순방향 → 값을 만들고 저장합니다</text>
 
-        <Box x={CX.x} y={FY} title="입력 x" val={f(X)} on cur={k === 0} color={VA} still={still} />
-        <Box x={CX.a} y={FY} title="a" val={f(n.a)} on={have('a')} cur={cur('a')} color={VA} still={still} />
-        <Box x={CX.h} y={FY} title="h" val={f(n.h)} on={have('h')} cur={cur('h')} color={VA} still={still} />
-        <Box x={CX.y} y={FY} title="출력 y" val={f(n.y)} on={have('y')} cur={cur('y')} color={VA} still={still} />
-        <Box x={CX.E} y={FY} title="오차 E" val={f(n.E)} on={have('E')} cur={cur('E')} color={VA} still={still} />
+        <Box x={CX.x} y={FY} title="입력 x" val={f(X)} on cur={k === 0} color={VA} still={still} tip={tipProps(TIP.x)} />
+        <Box x={CX.a} y={FY} title="a" val={f(n.a)} on={have('a')} cur={cur('a')} color={VA} still={still} tip={tipProps(TIP.a)} />
+        <Box x={CX.h} y={FY} title="h" val={f(n.h)} on={have('h')} cur={cur('h')} color={VA} still={still} tip={tipProps(TIP.h)} />
+        <Box x={CX.y} y={FY} title="출력 y" val={f(n.y)} on={have('y')} cur={cur('y')} color={VA} still={still} tip={tipProps(TIP.y)} />
+        <Box x={CX.E} y={FY} title="오차 E" val={f(n.E)} on={have('E')} cur={cur('E')} color={VA} still={still} tip={tipProps(TIP.E)} />
         {[
-          ['x', 'a', '× w₁', f(W1), 'a'],
-          ['a', 'h', 'tanh', '', 'h'],
-          ['h', 'y', '× w₂', f(W2), 'y'],
-          ['y', 'E', '(y−t)²', `t = ${f(T)}`, 'E'],
-        ].map(([p, q, lab, sub, key]) => (
+          ['x', 'a', '× w₁', f(W1), 'a', TIP.fa],
+          ['a', 'h', 'tanh', '', 'h', TIP.fh],
+          ['h', 'y', '× w₂', f(W2), 'y', TIP.fy],
+          ['y', 'E', '(y−t)²', `t = ${f(T)}`, 'E', TIP.fE],
+        ].map(([p, q, lab, sub, key, tp]) => (
           <HArrow
             key={key}
             x1={CX[p] + BW / 2 + 3}
@@ -183,6 +219,7 @@ export default function BackpropFlowAnim() {
             top={lab}
             bottom={sub}
             still={still}
+            tip={tipProps(tp)}
           />
         ))}
 
@@ -192,7 +229,7 @@ export default function BackpropFlowAnim() {
           const gone = k === PH.end;
           const op = !saved ? 0 : gone ? 0.25 : 1;
           return (
-            <g key={tg.key} style={{opacity: op, transition: fade}}>
+            <g key={tg.key} {...(saved ? tipProps(tg.tip) : {})} style={{opacity: op, transition: fade, cursor: saved ? 'help' : undefined}}>
               <line x1={CX[tg.key]} y1={FY + BH} x2={CX[tg.key]} y2={TY} stroke={VA} strokeWidth={1.5} strokeDasharray="3 3" />
               <rect
                 x={CX[tg.key] - TW / 2}
@@ -203,6 +240,7 @@ export default function BackpropFlowAnim() {
                 fill={used ? `color-mix(in srgb, ${VA} 22%, ${SURFACE})` : SURFACE}
                 stroke={VA}
                 strokeWidth={used ? 3 : 1.5}
+                pointerEvents="all"
               />
               <text x={CX[tg.key]} y={TY + 17} textAnchor="middle" className={s.t} style={{fontWeight: used ? 700 : 500}}>
                 {tg.label}
@@ -222,37 +260,44 @@ export default function BackpropFlowAnim() {
           ← 역방향: 새 신호 = 뒤에서 온 신호 × 이 칸의 변화율
         </text>
 
-        <Box x={CX.E} y={SY} title="∂E/∂E" val="1" on={have('dy')} cur={cur('dy')} color={VB} still={still} />
-        <Box x={CX.y} y={SY} title="∂E/∂y" val={f(n.dy)} on={have('dy')} cur={cur('dy')} color={VB} still={still} />
-        <Box x={CX.h} y={SY} title="∂E/∂h" val={f(n.dh)} on={have('dh')} cur={cur('dh')} color={VB} still={still} />
-        <Box x={CX.a} y={SY} title="∂E/∂a" val={f(n.da)} on={have('da')} cur={cur('da')} color={VB} still={still} />
+        <Box x={CX.E} y={SY} title="∂E/∂E" val="1" on={have('dy')} cur={cur('dy')} color={VB} still={still} tip={tipProps(TIP.bE)} />
+        <Box x={CX.y} y={SY} title="∂E/∂y" val={f(n.dy)} on={have('dy')} cur={cur('dy')} color={VB} still={still} tip={tipProps(TIP.by)} />
+        <Box x={CX.h} y={SY} title="∂E/∂h" val={f(n.dh)} on={have('dh')} cur={cur('dh')} color={VB} still={still} tip={tipProps(TIP.bh)} />
+        <Box x={CX.a} y={SY} title="∂E/∂a" val={f(n.da)} on={have('da')} cur={cur('da')} color={VB} still={still} tip={tipProps(TIP.ba)} />
 
-        <HArrow left x1={CX.y + BW / 2 + 3} x2={CX.E - BW / 2 - 3} y={sMid} color={VB} on={have('dy')} cur={cur('dy')} top={`× ${f(n.dy)}`} bottom="2(y−t)" still={still} />
-        <HArrow left x1={CX.h + BW / 2 + 3} x2={CX.y - BW / 2 - 3} y={sMid} color={VB} on={have('dh')} cur={cur('dh')} top={`× ${f(W2)}`} bottom="w₂" still={still} />
-        <HArrow left x1={CX.a + BW / 2 + 3} x2={CX.h - BW / 2 - 3} y={sMid} color={VB} on={have('da')} cur={cur('da')} top={`× ${f(rA)}`} bottom="1 − h²" still={still} />
+        <HArrow left x1={CX.y + BW / 2 + 3} x2={CX.E - BW / 2 - 3} y={sMid} color={VB} on={have('dy')} cur={cur('dy')} top={`× ${f(n.dy)}`} bottom="2(y−t)" still={still} tip={tipProps(TIP.ry)} />
+        <HArrow left x1={CX.h + BW / 2 + 3} x2={CX.y - BW / 2 - 3} y={sMid} color={VB} on={have('dh')} cur={cur('dh')} top={`× ${f(W2)}`} bottom="w₂" still={still} tip={tipProps(TIP.rh)} />
+        <HArrow left x1={CX.a + BW / 2 + 3} x2={CX.h - BW / 2 - 3} y={sMid} color={VB} on={have('da')} cur={cur('da')} top={`× ${f(rA)}`} bottom="1 − h²" still={still} tip={tipProps(TIP.ra)} />
 
         {[
-          ['y', 'dw2', '∂E/∂w₂', `× h = × ${f(n.h)}`, f(n.dw2)],
-          ['a', 'dw1', '∂E/∂w₁', `× x = × ${f(X)}`, f(n.dw1)],
-        ].map(([c, key, title, lab, val]) => (
+          ['y', 'dw2', '∂E/∂w₂', `× h = × ${f(n.h)}`, f(n.dw2), TIP.g2, TIP.lg2],
+          ['a', 'dw1', '∂E/∂w₁', `× x = × ${f(X)}`, f(n.dw1), TIP.g1, TIP.lg1],
+        ].map(([c, key, title, lab, val, tpBox, tpLab]) => (
           <g key={key}>
-            <g style={{opacity: have(key) ? 1 : 0.3, transition: fade}}>
+            <g {...tipProps(tpLab)} style={{opacity: have(key) ? 1 : 0.3, transition: fade, cursor: 'help'}}>
+              <rect x={CX[c] - 8} y={SY + BH + 2} width={118} height={GY - SY - BH - 4} fill="transparent" pointerEvents="all" />
               <line x1={CX[c]} y1={SY + BH + 2} x2={CX[c]} y2={GY - 3} stroke={VB} strokeWidth={cur(key) ? 2.5 : 1.5} />
               <polygon points={`${CX[c]},${GY} ${CX[c] - 4},${GY - 8} ${CX[c] + 4},${GY - 8}`} fill={VB} />
               <text x={CX[c] + 14} y={(SY + BH + GY) / 2 + 4} className={s.ts} style={{fill: VB, fontWeight: cur(key) ? 700 : 500}}>
                 {have(key) ? lab : '× ?'}
               </text>
             </g>
-            <Box x={CX[c]} y={GY} title={title} val={val} on={have(key)} cur={cur(key)} color={VB} still={still} />
+            <Box x={CX[c]} y={GY} title={title} val={val} on={have(key)} cur={cur(key)} color={VB} still={still} tip={tipProps(tpBox)} />
           </g>
         ))}
-        <text x={CX.x} y={SY + 20} textAnchor="middle" className={s.ts}>입력 x의</text>
-        <text x={CX.x} y={SY + 36} textAnchor="middle" className={s.ts}>기울기는 불필요</text>
+        <g {...tipProps(TIP.nox)}>
+          <rect x={CX.x - 46} y={SY + 6} width={92} height={40} fill="transparent" pointerEvents="all" />
+          <text x={CX.x} y={SY + 20} textAnchor="middle" className={s.ts}>입력 x의</text>
+          <text x={CX.x} y={SY + 36} textAnchor="middle" className={s.ts}>기울기는 불필요</text>
+          <TipMark x={CX.x} y={SY + 36} text="기울기는 불필요" size={11.5} />
+        </g>
 
-        <g style={{transform: `translate(${rx}px, ${ry}px)`, transition: spring}}>
+        <g {...tipProps(TIP.run)} style={{transform: `translate(${rx}px, ${ry}px)`, transition: spring, cursor: 'help'}}>
           <circle r={7} fill={back ? VB : VA} stroke={SURFACE} strokeWidth={2} style={{transition: still ? 'none' : 'fill 400ms ease'}} />
         </g>
       </svg>
+      {tipLayer}
+      </div>
       <Note>{notes[k]}</Note>
     </Viz>
   );

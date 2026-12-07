@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // neural-network.md의 두 단계 계산을 입력에서 출력까지 한 칸씩 자동 재생한다.
 // 입력 x = (1, 1), W₁ = [[0.5, -0.2], [0.1, 0.4]] (본문 '계산' 절), W₂ = [[1, 1], [0.5, -1]] (본문 '더 깊이'의 같은 값).
@@ -55,10 +56,10 @@ function compute(useAct) {
   return {a, h, y, M, merged, same};
 }
 
-function Box({cx, y, title, val, on, cur, color, still}) {
+function Box({cx, y, title, val, on, cur, color, still, tip, tp}) {
   const stroke = cur ? color : on ? BASE : 'var(--ifm-color-emphasis-400)';
   return (
-    <g style={{opacity: on ? 1 : 0.3, transition: still ? 'none' : 'opacity 500ms ease'}}>
+    <g {...(tip && tp ? tp(tip) : {})} style={{cursor: tip ? 'help' : undefined, opacity: on ? 1 : 0.3, transition: still ? 'none' : 'opacity 500ms ease'}}>
       <rect
         x={cx - BW / 2}
         y={y}
@@ -68,10 +69,12 @@ function Box({cx, y, title, val, on, cur, color, still}) {
         fill={cur ? `color-mix(in srgb, ${color} 14%, ${SURFACE})` : 'none'}
         stroke={stroke}
         strokeWidth={cur ? 3 : 1.5}
+        pointerEvents="all"
       />
       <text x={cx} y={y + 17} textAnchor="middle" className={s.ts} style={{fill: color}}>
         {title}
       </text>
+      {tip ? <TipMark x={cx} y={y + 17} text={title} size={11.5} dy={3} /> : null}
       <text x={cx} y={y + 36} textAnchor="middle" className={s.t} style={{fontWeight: 600}}>
         {on ? val : '?'}
       </text>
@@ -80,14 +83,15 @@ function Box({cx, y, title, val, on, cur, color, still}) {
 }
 
 // 연결선 하나. state: 'off'(아직), 'done'(지나감), 'act'(지금)
-function Edge({x1, y1, x2, y2, state, color, label, labelSide, diagonal}) {
+function Edge({x1, y1, x2, y2, state, color, label, labelSide, diagonal, tip, tp}) {
   const stroke = state === 'act' ? color : state === 'done' ? 'var(--ifm-color-emphasis-500)' : 'var(--ifm-color-emphasis-300)';
   const width = state === 'act' ? 2.5 : state === 'done' ? 1.5 : 1;
   const mx = (x1 + x2) / 2;
   const my = diagonal ? (y1 + y2) / 2 : y1 + (labelSide === 'below' ? 12 : -12);
   return (
-    <g>
+    <g {...(tip && tp ? tp(tip) : {})}>
       <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={stroke} strokeWidth={width} />
+      {tip ? <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={12} pointerEvents="stroke" /> : null}
       {state === 'act' ? (
         <g>
           <rect x={mx - 21} y={my - 9} width={42} height={18} rx={9} fill={SURFACE} stroke={color} strokeWidth={1.5} />
@@ -105,6 +109,7 @@ export default function ForwardPassAnim() {
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
   const [useAct, setUseAct] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   useEffect(() => {
     let reduce = false;
@@ -147,6 +152,7 @@ export default function ForwardPassAnim() {
         label: m(W1[t][src]),
         labelSide: t === 0 ? 'above' : 'below',
         diagonal: src !== t,
+        tip: `x${SUB[src]}에서 a${SUB[t]}로 가는 선입니다. x${SUB[src]}에 ${m(W1[t][src])}를 곱해 a${SUB[t]}에 더합니다.`,
       });
     });
     edges.push({
@@ -160,6 +166,9 @@ export default function ForwardPassAnim() {
       label: actName,
       labelSide: 'above',
       diagonal: false,
+      tip: useAct
+        ? `a${SUB[t]}에 tanh를 씌워 h${SUB[t]}를 만드는 활성화 단계입니다. 값을 −1과 1 사이로 누릅니다.`
+        : `활성화 함수가 없어서 a${SUB[t]}를 그대로 h${SUB[t]}로 넘깁니다.`,
     });
     [0, 1].forEach((src) => {
       const st = k === yStep[t] ? 'act' : k > yStep[t] ? 'done' : 'off';
@@ -174,6 +183,7 @@ export default function ForwardPassAnim() {
         label: m(W2[t][src]),
         labelSide: t === 0 ? 'above' : 'below',
         diagonal: src !== t,
+        tip: `h${SUB[src]}에서 y${SUB[t]}로 가는 선입니다. h${SUB[src]}에 ${m(W2[t][src])}를 곱해 y${SUB[t]}에 더합니다.`,
       });
     });
   });
@@ -197,16 +207,26 @@ export default function ForwardPassAnim() {
   const compare = k === LAST;
   const verdictColor = c.same ? VOK : VBAD;
 
+  const TIP_X = (i) => `x${SUB[i]}: 입력 칸입니다. 값은 ${m(X[i])}이고 첫 단계의 두 칸에 모두 곱해져 들어갑니다.`;
+  const TIP_A = (i) => `a${SUB[i]}: 입력에 가중치 줄 ${i + 1}을 곱해 더한 점수입니다. 활성화를 거치기 전 값입니다.`;
+  const TIP_H = (i) => `h${SUB[i]}: a${SUB[i]}가 활성화를 거친 값입니다. ${useAct ? 'tanh로 눌린 값입니다.' : '활성화가 없어서 a와 같습니다.'}`;
+  const TIP_Y = (i) => `y${SUB[i]}: 둘째 단계가 내는 출력 칸입니다. h에 가중치 줄 ${i + 1}을 곱해 더한 값입니다.`;
   const nodes = [
-    {key: 'x0', col: 'x', r: 0, title: 'x₁', val: m(X[0]), on: true, cur: k === 0, color: VA},
-    {key: 'x1', col: 'x', r: 1, title: 'x₂', val: m(X[1]), on: true, cur: k === 0, color: VA},
-    {key: 'a0', col: 'a', r: 0, title: 'a₁', val: m(c.a[0]), on: k >= 1, cur: k === 1, color: VA},
-    {key: 'a1', col: 'a', r: 1, title: 'a₂', val: m(c.a[1]), on: k >= 2, cur: k === 2, color: VA},
-    {key: 'h0', col: 'h', r: 0, title: 'h₁', val: m(c.h[0]), on: k >= 3, cur: k === 3, color: VB},
-    {key: 'h1', col: 'h', r: 1, title: 'h₂', val: m(c.h[1]), on: k >= 3, cur: k === 3, color: VB},
-    {key: 'y0', col: 'y', r: 0, title: 'y₁', val: m(c.y[0]), on: k >= 4, cur: k === 4, color: VA},
-    {key: 'y1', col: 'y', r: 1, title: 'y₂', val: m(c.y[1]), on: k >= 5, cur: k === 5, color: VA},
+    {key: 'x0', col: 'x', r: 0, title: 'x₁', val: m(X[0]), on: true, cur: k === 0, color: VA, tip: TIP_X(0)},
+    {key: 'x1', col: 'x', r: 1, title: 'x₂', val: m(X[1]), on: true, cur: k === 0, color: VA, tip: TIP_X(1)},
+    {key: 'a0', col: 'a', r: 0, title: 'a₁', val: m(c.a[0]), on: k >= 1, cur: k === 1, color: VA, tip: TIP_A(0)},
+    {key: 'a1', col: 'a', r: 1, title: 'a₂', val: m(c.a[1]), on: k >= 2, cur: k === 2, color: VA, tip: TIP_A(1)},
+    {key: 'h0', col: 'h', r: 0, title: 'h₁', val: m(c.h[0]), on: k >= 3, cur: k === 3, color: VB, tip: TIP_H(0)},
+    {key: 'h1', col: 'h', r: 1, title: 'h₂', val: m(c.h[1]), on: k >= 3, cur: k === 3, color: VB, tip: TIP_H(1)},
+    {key: 'y0', col: 'y', r: 0, title: 'y₁', val: m(c.y[0]), on: k >= 4, cur: k === 4, color: VA, tip: TIP_Y(0)},
+    {key: 'y1', col: 'y', r: 1, title: 'y₂', val: m(c.y[1]), on: k >= 5, cur: k === 5, color: VA, tip: TIP_Y(1)},
   ];
+  const COL_TIPS = {
+    x: '입력 열입니다. 수 두 개가 들어갑니다.',
+    a: '첫 단계의 결과 열입니다. 입력에 가중치 줄 W₁을 곱해 더한 점수가 나옵니다.',
+    h: '활성화를 거친 값의 열입니다. 활성화 없음이면 앞 열을 그대로 가져옵니다.',
+    y: '둘째 단계의 결과 열입니다. h에 가중치 줄 W₂를 곱해 더한 값이 출력 y입니다.',
+  };
 
   return (
     <Viz
@@ -221,6 +241,7 @@ export default function ForwardPassAnim() {
         <Btn on={useAct} onClick={() => setUseAct(true)}>tanh 있음</Btn>
         <span className={s.ts}>{k + 1} / {LAST + 1}</span>
       </Controls>
+      <div className={s.tipWrap}>
       <div style={{overflowX: 'auto'}}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -229,13 +250,15 @@ export default function ForwardPassAnim() {
           role="img"
           aria-label="입력 두 개가 가중치를 곱해 더해져 두 개의 점수가 되고, 활성화 함수를 거쳐 다시 곱하고 더해져 출력 두 개가 되는 순방향 계산"
         >
-          <text x={CX.x} y={16} textAnchor="middle" className={s.ts}>입력</text>
-          <text x={CX.a} y={16} textAnchor="middle" className={s.ts}>곱하고 더함</text>
-          <text x={CX.h} y={16} textAnchor="middle" className={s.ts}>활성화 뒤</text>
-          <text x={CX.y} y={16} textAnchor="middle" className={s.ts}>곱하고 더함</text>
+          {[['x', '입력'], ['a', '곱하고 더함'], ['h', '활성화 뒤'], ['y', '곱하고 더함']].map(([col, label]) => (
+            <g key={`col-${col}`} {...tipProps(COL_TIPS[col])}>
+              <text x={CX[col]} y={16} textAnchor="middle" className={s.ts}>{label}</text>
+              <TipMark x={CX[col]} y={16} text={label} size={11.5} dy={3} />
+            </g>
+          ))}
 
           {sorted.map(({key, ...e}) => (
-            <Edge key={key} {...e} />
+            <Edge key={key} tp={tipProps} {...e} />
           ))}
 
           {nodes.map((nd) => (
@@ -249,9 +272,13 @@ export default function ForwardPassAnim() {
               cur={nd.cur}
               color={nd.color}
               still={still}
+              tip={nd.tip}
+              tp={tipProps}
             />
           ))}
         </svg>
+      </div>
+      {tipLayer}
       </div>
       {compare ? (
         <div

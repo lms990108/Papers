@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 한 칸의 밝기 x 하나가 잡음에서 데이터로 걸어가는 과정을 위에서 아래로 그린다. (가로: 값 x, 세로: 걸음)
 // 정답은 0(오른쪽 고양이)과 1(왼쪽 고양이) 두 가지다. prompt가 있으면 0만 정답이다.
@@ -110,6 +111,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   useEffect(() => {
     let reduce = false;
@@ -177,6 +179,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
           ))}
         </div>
       ) : null}
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} style={{maxWidth: 520}} role="img" aria-label={cfg.aria}>
         <style>{'@keyframes dsDraw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}'}</style>
         {/* 걸음마다 한 줄 */}
@@ -188,17 +191,41 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
         <line x1={px(1)} y1={T} x2={px(1)} y2={B} stroke="var(--vok)" strokeWidth={2} strokeDasharray="5 4" />
         {m === 'steps' ? <line x1={px(0.5)} y1={T} x2={px(0.5)} y2={B} stroke="var(--vbad)" strokeWidth={1.5} strokeDasharray="2 4" /> : null}
         {/* 시작/도착 라벨 */}
-        <text x={L - 8} y={T - 2} textAnchor="end" className={s.ts}>시작</text>
-        <text x={L - 8} y={T + 12} textAnchor="end" className={s.ts}>(잡음)</text>
-        <text x={L - 8} y={B - 2} textAnchor="end" className={s.ts}>도착</text>
-        <text x={L - 8} y={B + 12} textAnchor="end" className={s.ts}>(데이터)</text>
+        <g {...tipProps('맨 위 줄은 걸음을 시작하기 전입니다. 무작위로 뽑은 값(잡음)에서 출발합니다.')}>
+          <rect x={0} y={T - 14} width={L - 4} height={30} fill="none" pointerEvents="all" />
+          <text x={L - 8} y={T - 2} textAnchor="end" className={s.ts}>시작</text>
+          <text x={L - 8} y={T + 12} textAnchor="end" className={s.ts}>(잡음)</text>
+          <TipMark x={L - 8} y={T - 2} text="시작" size={11.5} anchor="end" />
+          <TipMark x={L - 8} y={T + 12} text="(잡음)" size={11.5} anchor="end" />
+        </g>
+        <g {...tipProps(`맨 아래 줄은 마지막 걸음이 끝난 뒤입니다. 걸음이 ${N}번이라 위에서 ${N}줄 내려온 자리이고, 데이터(이미지의 한 칸 값)에 도착하는 곳입니다.`)}>
+          <rect x={0} y={B - 14} width={L - 4} height={30} fill="none" pointerEvents="all" />
+          <text x={L - 8} y={B - 2} textAnchor="end" className={s.ts}>도착</text>
+          <text x={L - 8} y={B + 12} textAnchor="end" className={s.ts}>(데이터)</text>
+          <TipMark x={L - 8} y={B - 2} text="도착" size={11.5} anchor="end" />
+          <TipMark x={L - 8} y={B + 12} text="(데이터)" size={11.5} anchor="end" />
+        </g>
         {/* 가로 눈금 */}
         {[0, 0.5, 1].map((v) => (
           <text key={`tick${v}`} x={px(v)} y={B + 18} textAnchor="middle" className={s.ts}>{v}</text>
         ))}
-        <text x={px(0)} y={B + 34} textAnchor="middle" className={s.ts} style={{fill: 'var(--vok)', fontWeight: 700}}>{m === 'guidance' ? 'prompt의 정답' : '정답'}</text>
-        <text x={px(1)} y={B + 34} textAnchor="middle" className={s.ts} style={{fill: 'var(--vok)', fontWeight: 700}}>{m === 'guidance' ? '다른 정답' : '정답'}</text>
-        {m === 'steps' ? <text x={px(0.5)} y={B + 34} textAnchor="middle" className={s.ts} style={{fill: 'var(--vbad)', fontWeight: 700}}>평균(흐릿)</text> : null}
+        <g {...tipProps(m === 'guidance' ? 'prompt가 "오른쪽 고양이"일 때 맞는 정답입니다. 한 칸의 값으로 줄이면 0입니다.' : '정답 두 개 가운데 하나입니다. 값 0은 오른쪽 고양이이고 1은 왼쪽 고양이입니다. prompt가 없어서 둘 다 맞습니다.')}>
+          <rect x={px(0) - 38} y={B + 20} width={76} height={18} fill="none" pointerEvents="all" />
+          <text x={px(0)} y={B + 34} textAnchor="middle" className={s.ts} style={{fill: 'var(--vok)', fontWeight: 700}}>{m === 'guidance' ? 'prompt의 정답' : '정답'}</text>
+          <TipMark x={px(0)} y={B + 34} text={m === 'guidance' ? 'prompt의 정답' : '정답'} size={11.5} bold />
+        </g>
+        <g {...tipProps(m === 'guidance' ? 'prompt가 가리키지 않는 다른 정답(왼쪽 고양이)입니다. 값은 1입니다. 세기 0 경로는 prompt를 무시해서 이쪽으로 갑니다.' : '정답 두 개 가운데 하나입니다. 값 1은 왼쪽 고양이이고 0은 오른쪽 고양이입니다. prompt가 없어서 둘 다 맞습니다.')}>
+          <rect x={px(1) - 38} y={B + 20} width={76} height={18} fill="none" pointerEvents="all" />
+          <text x={px(1)} y={B + 34} textAnchor="middle" className={s.ts} style={{fill: 'var(--vok)', fontWeight: 700}}>{m === 'guidance' ? '다른 정답' : '정답'}</text>
+          <TipMark x={px(1)} y={B + 34} text={m === 'guidance' ? '다른 정답' : '정답'} size={11.5} bold />
+        </g>
+        {m === 'steps' ? (
+          <g {...tipProps('두 정답 0과 1의 평균 0.5입니다. 한 걸음으로 건너뛰면 이 값에 떨어져 두 고양이가 겹친 흐릿한 그림이 됩니다.')}>
+            <rect x={px(0.5) - 38} y={B + 20} width={76} height={18} fill="none" pointerEvents="all" />
+            <text x={px(0.5)} y={B + 34} textAnchor="middle" className={s.ts} style={{fill: 'var(--vbad)', fontWeight: 700}}>평균(흐릿)</text>
+            <TipMark x={px(0.5)} y={B + 34} text="평균(흐릿)" size={11.5} bold />
+          </g>
+        ) : null}
 
         {/* 경로: 지난 구간은 선과 점, 이번 걸음은 그려지는 선 */}
         {paths.map((p) => {
@@ -226,13 +253,17 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
                   style={still ? {} : {strokeDasharray: len + 0.5, strokeDashoffset: 0, '--len': len + 0.5, animation: `dsDraw ${ms}ms ease-out`}}
                 />
               ) : null}
-              <g style={{transform: `translate(${here[0]}px, ${here[1]}px)`, transition: still ? 'none' : `transform ${ms}ms ease-out`}}>
-                <circle r={p.r} fill={p.color} stroke="var(--ifm-background-surface-color)" strokeWidth={2} />
+              <g {...tipProps(m === 'steps' ? `지금 값 x = ${dec(xs[cur])}인 점입니다. 걸음마다 한 줄씩 내려가며 값이 바뀝니다.` : `${GUIDE_NAME[p.key.slice(1)]} 경로의 지금 값 ${dec(xs[cur])}입니다. 세 경로가 같은 걸음마다 함께 내려옵니다.`)}>
+                <g style={{transform: `translate(${here[0]}px, ${here[1]}px)`, transition: still ? 'none' : `transform ${ms}ms ease-out`}}>
+                  <circle r={p.r} fill={p.color} stroke="var(--ifm-background-surface-color)" strokeWidth={2} />
+                </g>
               </g>
             </g>
           );
         })}
       </svg>
+      {tipLayer}
+      </div>
       {m === 'steps' ? (
         <Stats>
           <Stat label="걸음" value={`${cur} / ${last}`} />

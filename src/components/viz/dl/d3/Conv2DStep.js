@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip} from '../../SvgTip';
 import {conv2d, chunk, trim} from './util';
 
 // 본문 예와 같은 첫 화면: 왼쪽 어둡고 오른쪽 밝은 입력 + 세로 모서리 kernel, 창은 두 번째 자리(결과 0, 3).
@@ -26,6 +27,13 @@ export default function Conv2DStep() {
 
   const toggle = (i) => () => setImg(img.map((v, k) => (k === i ? 1 - v : v)));
 
+  // hover 풀이: SVG 칸은 tipProps를 그대로, HTML 칸은 점선 밑줄을 더해 설명이 있음을 보인다.
+  const {tipProps, tipLayer} = useSvgTip();
+  const htmlTip = (text, style) => {
+    const tp = tipProps(text);
+    return {...tp, style: {...tp.style, textDecoration: 'underline dotted', textUnderlineOffset: 3, ...style}};
+  };
+
   return (
     <Viz
       title="3×3 kernel이 5×5 입력 위를 훑는 모습"
@@ -38,15 +46,20 @@ export default function Conv2DStep() {
         <Btn onClick={() => setImg(EDGE)}>입력 되돌리기</Btn>
       </Controls>
 
+      <div className={s.tipWrap}>
       <div className={s.two}>
         <div>
-          <div className={s.title}>입력 ({N}×{N})</div>
+          <div className={s.title}><span {...htmlTip('숫자표로 본 이미지입니다. 0은 어두운 칸, 1은 밝은 칸이고, 왼쪽 세 열이 어둡고 오른쪽 두 열이 밝습니다.')}>입력 ({N}×{N})</span></div>
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className={s.svg} style={{maxWidth: 320}} role="img" aria-label={`입력 ${N}×${N}에 3×3 창이 ${r + 1}행 ${c + 1}열 자리에 놓인 그림`}>
             {z.map((row, i) =>
               row.map((v, j) => {
                 const idx = i * N + j;
+                const inWin = i >= r && i < r + K && j >= c && j < c + K;
+                const tipText = inWin
+                  ? `창 안의 칸입니다. 이 칸의 값 ${v}에 kernel의 같은 위치 값 ${trim(ker[(i - r) * K + (j - c)])}을 곱합니다.`
+                  : '창 밖의 칸입니다. 이번 자리의 계산에는 쓰이지 않습니다.';
                 return (
-                  <g key={`${i}-${j}`} onClick={toggle(idx)} onKeyDown={(e) => e.key === 'Enter' && toggle(idx)()} role="button" tabIndex={0} aria-label={`입력 ${i + 1}행 ${j + 1}열 ${v}`} style={{cursor: 'pointer'}}>
+                  <g key={`${i}-${j}`} {...tipProps(tipText)} onClick={toggle(idx)} onKeyDown={(e) => e.key === 'Enter' && toggle(idx)()} role="button" tabIndex={0} aria-label={`입력 ${i + 1}행 ${j + 1}열 ${v}`} style={{cursor: 'pointer'}}>
                     <rect x={2 + j * CS} y={2 + i * CS} width={CS} height={CS} fill={v ? 'color-mix(in srgb, var(--va) 30%, transparent)' : 'none'} stroke="var(--ifm-color-emphasis-400)" />
                     <text x={2 + j * CS + CS / 2} y={2 + i * CS + CS / 2 + 5} textAnchor="middle" className={s.t}>{v}</text>
                   </g>
@@ -57,19 +70,19 @@ export default function Conv2DStep() {
           </svg>
         </div>
         <div>
-          <div className={s.title}>kernel</div>
+          <div className={s.title}><span {...htmlTip('입력 위에 대 보는 작은 도장입니다. 숫자 9개를 창 안 같은 위치의 입력 값에 곱해서 더합니다. −1은 빼고 +1은 더한다는 뜻입니다.')}>kernel</span></div>
           <table className={s.grid} style={{maxWidth: 200}}>
             <tbody>
               {[0, 1, 2].map((i) => (
                 <tr key={i}>
                   {[0, 1, 2].map((j) => (
-                    <td key={j}>{ker[i * K + j]}</td>
+                    <td key={j} {...htmlTip(`kernel의 ${i + 1}행 ${j + 1}열 값 ${trim(ker[i * K + j])}입니다. 창 안 ${i + 1}행 ${j + 1}열 칸의 입력에 곱합니다.`, {textDecoration: 'none'})}>{ker[i * K + j]}</td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className={s.title}>결과 ({o}×{o}) — 창이 지나간 칸만 채워집니다</div>
+          <div className={s.title}><span {...htmlTip('창을 놓은 자리마다 곱해서 더한 값을 적은 표(feature map)입니다. 5칸 위에 3칸 창이 놓일 자리는 3곳이라 가로세로 3×3입니다.')}>결과 ({o}×{o})</span> — 창이 지나간 칸만 채워집니다</div>
           <table className={s.grid} style={{maxWidth: 260}}>
             <tbody>
               {out.map((row, i) => (
@@ -77,7 +90,7 @@ export default function Conv2DStep() {
                   {row.map((v, j) => {
                     const idx = i * o + j;
                     return (
-                      <td key={j} className={idx === st ? s.cellOn : undefined} style={{opacity: idx <= st ? 1 : 0.3}}>{idx <= st ? trim(v) : '·'}</td>
+                      <td key={j} className={idx === st ? s.cellOn : undefined} {...htmlTip(idx <= st ? `창을 ${i + 1}행 ${j + 1}열 자리에 놓았을 때의 값 ${trim(v)}입니다. 곱한 9개를 모두 더한 결과입니다.` : '아직 창이 가 보지 않은 자리입니다. 다음 자리 버튼을 누르면 채워집니다.', {textDecoration: 'none', opacity: idx <= st ? 1 : 0.3})}>{idx <= st ? trim(v) : '·'}</td>
                     );
                   })}
                 </tr>
@@ -85,6 +98,8 @@ export default function Conv2DStep() {
             </tbody>
           </table>
         </div>
+      </div>
+      {tipLayer}
       </div>
 
       <Stats>
