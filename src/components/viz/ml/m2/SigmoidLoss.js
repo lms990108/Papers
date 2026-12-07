@@ -1,5 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Note, styles as s} from '../../Viz';
+import {useSvgTip} from '../../SvgTip';
+import TipLabel from './TipLabel';
 import {sigmoid, nll} from './mlCore';
 
 // 점수 s를 가로축으로 놓고, 같은 s에서 (위) 시그모이드가 만드는 비율 p와 (아래) 오차 −log(정답 칸의 비율)를 읽는다.
@@ -61,6 +63,7 @@ function remark(sc, neg, loss) {
 }
 
 export default function SigmoidLoss() {
+  const {tipProps, tipLayer} = useSvgTip();
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [neg, setNeg] = useState(false);
@@ -102,6 +105,7 @@ export default function SigmoidLoss() {
         <Btn onClick={() => { setPlaying(false); setStep(Math.min(MAXSTEP, step + 1)); }}>다음</Btn>
         <Btn on={neg} onClick={() => setNeg(!neg)}>정답이 부정이면</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <div style={{overflowX: 'auto'}}>
         <svg
           viewBox={`0 0 ${VW} ${VH}`}
@@ -110,8 +114,8 @@ export default function SigmoidLoss() {
           role="img"
           aria-label={`점수 ${sc}에서 비율 p는 ${f3(p)}이고, 정답이 ${ansName}일 때 정답 칸의 비율은 ${f3(q)}, 오차는 ${f3(loss)}입니다.`}
         >
-          <text x={L} y={P_TOP - 12} className={s.t} style={{fontWeight: 700}}>① 점수 → 비율 p = 1 / (1 + e^−s)</text>
-          <text x={L} y={E_TOP - 12} className={s.t} style={{fontWeight: 700}}>② 비율 → 오차 −log(정답 칸의 비율)</text>
+          <TipLabel x={L} y={P_TOP - 12} anchor="start" bold text="① 점수 → 비율 p = 1 / (1 + e^−s)" tip={tipProps('위쪽 그림입니다. 시그모이드가 점수 s를 0과 1 사이의 비율 p로 바꿉니다. 긍정 칸의 비율이 p이고 부정 칸의 비율은 1 − p입니다.')} />
+          <TipLabel x={L} y={E_TOP - 12} anchor="start" bold text="② 비율 → 오차 −log(정답 칸의 비율)" tip={tipProps('아래쪽 그림입니다. 정답 칸의 비율에 −log를 취한 값이 오차(cross entropy)입니다. 비율이 1이면 0이고, 0에 가까울수록 커집니다.')} />
 
           {/* 칸과 격자 */}
           <rect x={L} y={P_TOP} width={R - L} height={P_BOT - P_TOP} fill="none" stroke="var(--ifm-color-emphasis-400)" />
@@ -132,23 +136,29 @@ export default function SigmoidLoss() {
             <g key={`x${v}`}>
               <line x1={sx(v)} y1={P_TOP} x2={sx(v)} y2={P_BOT} stroke="var(--vgrid)" />
               <line x1={sx(v)} y1={E_TOP} x2={sx(v)} y2={E_BOT} stroke="var(--vgrid)" />
-              <text
+              <TipLabel
                 x={sx(v)}
                 y={E_BOT + 16}
-                className={s.ts}
-                textAnchor="middle"
-                style={i === step ? {fill: 'var(--ifm-font-color-base)', fontWeight: 700} : undefined}
-              >
-                {mn(v)}
-              </text>
+                size={11.5}
+                text={mn(v)}
+                bold={i === step}
+                style={i === step ? {fill: 'var(--ifm-font-color-base)'} : undefined}
+                tip={tipProps(`점수 s = ${mn(v)}입니다. 본문 표의 한 열이고 비율 p는 ${f3(sigmoid(v))}입니다.`)}
+              />
             </g>
           ))}
-          <text x={R} y={E_BOT + 34} className={s.ts} textAnchor="end">점수 s</text>
+          <TipLabel x={R} y={E_BOT + 34} anchor="end" size={11.5} text="점수 s" tip={tipProps('가로축입니다. 입력에 가중치를 곱해 더한 점수 s입니다. 음수이면 부정 쪽, 양수이면 긍정 쪽이고 0이 경계입니다.')} />
 
           {/* 곡선 */}
           <polyline points={E_LINE[neg ? 'pos' : 'neg']} fill="none" stroke="var(--vb)" strokeOpacity={0.45} strokeWidth={2} strokeDasharray="4 4" />
           <polyline points={P_LINE} fill="none" stroke="var(--va)" strokeWidth={3} />
           <polyline points={E_LINE[neg ? 'neg' : 'pos']} fill="none" stroke="var(--vb)" strokeWidth={3} />
+          <g {...tipProps('시그모이드 곡선입니다. 점수가 아무리 커도 비율은 1을 넘지 않고, 점수 0에서 정확히 0.5입니다. 점수 −4에서 0.018, 4에서 0.982입니다.')}>
+            <polyline points={P_LINE} fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
+          </g>
+          <g {...tipProps(`정답이 ${ansName}일 때의 오차 곡선입니다. 정답 쪽을 확신할수록 0에 붙고, 반대쪽을 확신하면 가파르게 올라 크게 틀린 확신에 큰 벌을 줍니다.`)}>
+            <polyline points={E_LINE[neg ? 'neg' : 'pos']} fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
+          </g>
 
           {/* 본문 표의 여섯 점수 위치 */}
           {SCORES.map((v, i) =>
@@ -167,13 +177,11 @@ export default function SigmoidLoss() {
           <circle cx={x} cy={E_BOT} r={5} fill="var(--ifm-font-color-base)" />
           <circle cx={x} cy={dotP} r={6.5} fill="var(--va)" stroke="var(--ifm-background-surface-color)" strokeWidth={2} />
           <circle cx={x} cy={dotE} r={6.5} fill="var(--vb)" stroke="var(--ifm-background-surface-color)" strokeWidth={2} />
-          <text x={x + labelOff(pa)} y={dotP - 12} className={s.t} textAnchor={pa} style={{...halo, fontWeight: 700}}>
-            p = {f3(p)}
-          </text>
-          <text x={x + labelOff(pa)} y={dotE - 12} className={s.t} textAnchor={pa} style={{...halo, fontWeight: 700}}>
-            오차 {f3(loss)}
-          </text>
+          <TipLabel x={x + labelOff(pa)} y={dotP - 12} anchor={pa} bold text={`p = ${f3(p)}`} style={halo} tip={tipProps(`점수 ${mn(sc)}의 비율입니다. 긍정 칸의 비율이 ${f3(p)}, 부정 칸의 비율이 ${f3(1 - p)}입니다.`)} />
+          <TipLabel x={x + labelOff(pa)} y={dotE - 12} anchor={pa} bold text={`오차 ${f3(loss)}`} style={halo} tip={tipProps(`정답이 ${ansName}이라 정답 칸의 비율은 ${f3(q)}이고, 오차는 −log ${f3(q)} = ${f3(loss)}입니다.`)} />
         </svg>
+      </div>
+      {tipLayer}
       </div>
       <div className={s.legend}>
         <span><i style={{background: 'var(--va)'}} />비율 p (점수를 0~1로 바꾼 값)</span>

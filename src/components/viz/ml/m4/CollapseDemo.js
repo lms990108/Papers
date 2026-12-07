@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Viz, Controls, Slider, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 const DATA = [
   {x: -1.2, y: 0},
@@ -68,49 +69,89 @@ export function simulate(disc) {
 const VW = 440;
 const px = (v) => VW / 2 + v * 80;
 
+const TIP_TITLE = {
+  bad: '정답 벌점만 줄이는 쪽입니다. 정답 클래스의 벌점 하나만 오차로 쓰기 때문에 오답에서 멀어질 이유가 없고, 입력을 지워 모든 점이 한곳으로 모여도 오차가 0이 됩니다.',
+  good: '정답 벌점에 모든 클래스를 합친 항 log(e^(-d₃) + e^(-d₈))을 같이 쓰는 쪽입니다. 오답에 가까워지면 이 항이 커지므로 오차를 줄이려면 오답에서도 멀어져야 합니다.',
+};
+
 function Axis({P, title, tone}) {
   const col = tone === 'bad' ? 'var(--vbad)' : 'var(--vok)';
+  const {tipProps, tipLayer} = useSvgTip();
   return (
+    <div className={s.tipWrap}>
     <svg viewBox={`0 0 ${VW} 112`} className={s.svg} role="img" aria-label={`${title}: 입력을 a배 한 위치와 두 기준점 p0, p1`}>
-      <text x="8" y="16" className={s.t} fontWeight="600" style={{fill: col}}>{title}</text>
+      <g {...tipProps(TIP_TITLE[tone])}>
+        <text x="8" y="16" className={s.t} fontWeight="600" style={{fill: col}}>{title}</text>
+        <TipMark x={8} y={16} text={title} bold anchor="start" />
+      </g>
       <line x1="20" x2={VW - 20} y1="62" y2="62" stroke="var(--ifm-color-emphasis-400)" />
       <line x1={px(0)} x2={px(0)} y1="52" y2="72" stroke="var(--ifm-color-emphasis-400)" />
       {DATA.map((d, i) => (
-        <g key={i}>
+        <g key={i} {...tipProps(`${d.y ? 8 : 3} 그림의 입력 ${d.x}에 a = ${fmt(P[0], 2)}를 곱한 위치(${fmt(P[0] * d.x, 2)})입니다. 앞층이 입력을 얼마나 키우거나 줄이는지 a가 정합니다. a가 0에 가까우면 모든 점이 가운데로 모입니다.`)}>
           <circle cx={px(P[0] * d.x)} cy={62 - (i % 2) * 14} r="8" fill="var(--ifm-background-surface-color)" stroke={d.y ? 'var(--vb)' : 'var(--va)'} strokeWidth="2" />
-          <text x={px(P[0] * d.x)} y={66 - (i % 2) * 14} textAnchor="middle" className={s.t} fontSize="11">{d.y ? 8 : 3}</text>
+          <text x={px(P[0] * d.x)} y={66 - (i % 2) * 14} textAnchor="middle" className={s.t} fontSize="11" style={{pointerEvents: 'none'}}>{d.y ? 8 : 3}</text>
         </g>
       ))}
       {[1, 2].map((k) => (
-        <g key={k}>
+        <g key={k} {...tipProps(k === 1 ? `3의 기준점입니다(지금 ${fmt(P[1], 2)}). 입력을 a배 한 위치가 이 점에 가까울수록 3의 벌점 d₃(거리의 제곱)가 작습니다.` : `8의 기준점입니다(지금 ${fmt(P[2], 2)}). 입력을 a배 한 위치가 이 점에 가까울수록 8의 벌점 d₈이 작습니다.`)}>
           <polygon points={`${px(P[k])},78 ${px(P[k]) - 7},92 ${px(P[k]) + 7},92`} fill={k === 1 ? 'var(--va)' : 'var(--vb)'} />
           <text x={px(P[k]) + (k === 1 ? -9 : 9)} y="106" textAnchor={k === 1 ? 'end' : 'start'} className={s.ts}>{k === 1 ? 'p0(3)' : 'p1(8)'}</text>
+          <TipMark x={px(P[k]) + (k === 1 ? -9 : 9)} y={106} text={k === 1 ? 'p0(3)' : 'p1(8)'} size={11.5} anchor={k === 1 ? 'end' : 'start'} />
         </g>
       ))}
     </svg>
+    {tipLayer}
+    </div>
   );
 }
 
 function Curve({runs, step}) {
   const W = VW;
   const H = 130;
+  const {tipProps, tipLayer} = useSvgTip();
   const top = Math.max(1, ...runs.map((r) => Math.max(...r.gaps)));
   const X = (i) => 40 + (i / STEPS) * (W - 60);
   const Y = (v) => H - 22 - (v / top) * (H - 40);
   const mk = (r) => r.gaps.filter((_, i) => i % 15 === 0 || i === STEPS).map((v, i) => `${i ? 'L' : 'M'}${X(i * 15).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const tipBad = `정답 벌점만 줄인 쪽의 곡선입니다. 두 거리의 차가 ${fmt(runs[0].gaps[step], 2)}이고 걸음이 늘수록 0에 가까워집니다. 3과 8을 거의 가르지 못한다는 뜻입니다.`;
+  const tipGood = `정답 벌점에 전체 벌점을 같이 쓴 쪽의 곡선입니다. 두 거리의 차가 ${fmt(runs[1].gaps[step], 2)}이고 걸음이 늘수록 커집니다. 3과 8이 벌어진다는 뜻입니다.`;
   return (
+    <div className={s.tipWrap}>
     <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="걸음 수에 따른 정답 거리와 오답 거리의 차">
       <line x1="40" x2={W - 20} y1={H - 22} y2={H - 22} stroke="var(--ifm-color-emphasis-400)" />
-      <text x="6" y="14" className={s.ts}>두 거리의 차</text>
-      <text x={W - 20} y={H - 5} textAnchor="end" className={s.ts}>걸음 수 (0 ~ 3000)</text>
-      <path d={mk(runs[0])} fill="none" stroke="var(--vbad)" strokeWidth="2.4" />
-      <path d={mk(runs[1])} fill="none" stroke="var(--vok)" strokeWidth="2.4" />
-      <line x1={X(step)} x2={X(step)} y1="10" y2={H - 22} stroke="var(--ifm-color-emphasis-500)" strokeDasharray="3 3" />
+      <g {...tipProps('두 거리의 차입니다. 입력에서 정답 클래스의 기준점까지의 거리와 오답 클래스의 기준점까지의 거리의 차를 4개 점에서 평균 낸 값입니다. 클수록 3과 8을 잘 가른 것입니다.')}>
+        <text x="6" y="14" className={s.ts}>두 거리의 차</text>
+        <TipMark x={6} y={14} text="두 거리의 차" size={11.5} anchor="start" />
+      </g>
+      <g {...tipProps('가로축은 경사하강법의 걸음 수입니다. 오차를 줄이는 방향으로 한 걸음씩 값을 고치며 0부터 3000까지 갑니다.')}>
+        <text x={W - 20} y={H - 5} textAnchor="end" className={s.ts}>걸음 수 (0 ~ 3000)</text>
+        <TipMark x={W - 20} y={H - 5} text="걸음 수 (0 ~ 3000)" size={11.5} anchor="end" />
+      </g>
+      <g {...tipProps(tipBad)}>
+        <path d={mk(runs[0])} fill="none" stroke="var(--vbad)" strokeWidth="2.4" />
+        <path d={mk(runs[0])} fill="none" stroke="transparent" strokeWidth="12" pointerEvents="stroke" />
+      </g>
+      <g {...tipProps(tipGood)}>
+        <path d={mk(runs[1])} fill="none" stroke="var(--vok)" strokeWidth="2.4" />
+        <path d={mk(runs[1])} fill="none" stroke="transparent" strokeWidth="12" pointerEvents="stroke" />
+      </g>
+      <g {...tipProps(`지금 보고 있는 걸음(${step}걸음)입니다. 슬라이더나 재생에 따라 움직이고, 위 두 그림도 이 걸음의 값을 보여 줍니다.`)}>
+        <line x1={X(step)} x2={X(step)} y1="10" y2={H - 22} stroke="var(--ifm-color-emphasis-500)" strokeDasharray="3 3" />
+        <line x1={X(step)} x2={X(step)} y1="10" y2={H - 22} stroke="transparent" strokeWidth="12" pointerEvents="stroke" />
+      </g>
       <circle cx={X(step)} cy={Y(runs[0].gaps[step])} r="4" fill="var(--vbad)" />
       <circle cx={X(step)} cy={Y(runs[1].gaps[step])} r="4" fill="var(--vok)" />
-      <text x="200" y={H - 30} className={s.ts} style={{fill: 'var(--vbad)'}}>정답 벌점만</text>
-      <text x="170" y="44" className={s.ts} style={{fill: 'var(--vok)'}}>정답 - 전체</text>
+      <g {...tipProps(tipBad)}>
+        <text x="200" y={H - 30} className={s.ts} style={{fill: 'var(--vbad)'}}>정답 벌점만</text>
+        <TipMark x={200} y={H - 30} text="정답 벌점만" size={11.5} anchor="start" />
+      </g>
+      <g {...tipProps(tipGood)}>
+        <text x="170" y="44" className={s.ts} style={{fill: 'var(--vok)'}}>정답 - 전체</text>
+        <TipMark x={170} y={44} text="정답 - 전체" size={11.5} anchor="start" />
+      </g>
     </svg>
+    {tipLayer}
+    </div>
   );
 }
 

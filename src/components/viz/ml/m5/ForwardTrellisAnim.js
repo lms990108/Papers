@@ -1,6 +1,8 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 import {W_STATES, W_OBS, weatherA, weatherEmit, weatherStart} from './util';
+import {eul, euro} from './hmmWeatherCommon';
 
 // 전방 알고리즘: 날씨 격자(시각 3개 x 상태 2개)를 한 칸씩 자동으로 채운다.
 // 칸마다 "모으기"(이전 시각의 모든 칸에서 온 후보를 합침)와 "방출 곱하기" 두 단계를 보여 준다.
@@ -13,6 +15,7 @@ import {W_STATES, W_OBS, weatherA, weatherEmit, weatherStart} from './util';
 //   호 위 후보 값 글자: 같은 행끼리 잇는 호는 호의 중간(x=열 사이 한가운데) 위쪽(윗줄) 또는 아래쪽(아랫줄)에,
 //   행이 바뀌는 호는 출발 노드 쪽 28% 지점에 둔다. 한 번에 보이는 호 글자는 도착 칸 하나의 두 개뿐이라 겹치지 않는다.
 //   마지막 단계의 묶음 테두리: x 366~470, y 44~204, 그 아래 y=220에 합 글자.
+//   viewBox는 x 10부터 460 폭(내용은 x 16~470). hover 풀이가 잘리지 않도록 폭을 470 미만으로 둔다.
 
 const CX = [62, 240, 418];
 const CY = [78, 170];
@@ -126,6 +129,7 @@ export default function ForwardTrellisAnim() {
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
   const [mode, setMode] = useState('sum');
+  const {tipProps, tipLayer} = useSvgTip();
   const last = STEPS.length - 1;
 
   useEffect(() => {
@@ -197,7 +201,7 @@ export default function ForwardTrellisAnim() {
         const straight = r === st;
         const lx = straight ? x1 + GAP / 2 : x1 + GAP * 0.28;
         const ly = straight ? y1 + (r === 0 ? -7 : 17) : y1 + (y2 - y1) * 0.28 + 4;
-        edges.push({key: `e${t}${r}${st}`, x1, y1, x2, y2, stroke, width, dash, opacity, showLabel, lx, ly, text: fp(cand[t][st][r]), kept: useSum || chosen});
+        edges.push({key: `e${t}${r}${st}`, t, r, st, x1, y1, x2, y2, stroke, width, dash, opacity, showLabel, lx, ly, text: fp(cand[t][st][r]), kept: useSum || chosen});
       }
     }
   }
@@ -235,6 +239,20 @@ export default function ForwardTrellisAnim() {
     }
   }
 
+  const edgeTip = (e) => {
+    const m = A[e.r][e.st];
+    const base = `시각 ${e.t}의 ${ST[e.r]}에서 시각 ${e.t + 1}의 ${ST[e.st]}${euro(ST[e.st])} 가는 길입니다. 앞 칸의 ${fp(V[e.t - 1][e.r])}에 전이 확률 ${fp(m)}을 곱해, 후보는 ${fp(cand[e.t][e.st][e.r])}입니다.`;
+    return base + (useSum ? ' 전방은 두 후보를 모두 더합니다.' : e.kept ? ' 비터비는 두 후보 중 큰 쪽이라 남깁니다.' : ' 비터비는 두 후보 중 작은 쪽이라 버립니다.');
+  };
+  const nodeTip = (n) => {
+    const stt = status(n.t, n.st, idx);
+    const nm = ST[n.st];
+    if (stt === 'empty') return `시각 ${n.t + 1}의 ${nm} 칸입니다. 아직 채우지 않았고, 앞 시각의 칸이 채워져야 계산할 수 있습니다.`;
+    if (stt === 'gather') return `시각 ${n.t + 1}의 ${nm} 칸에서 들어오는 두 후보를 ${useSum ? '더한' : '비교해 큰 것만 남긴'} 값 ${n.val}입니다. 아직 방출 확률을 곱하기 전입니다.`;
+    if (n.t === 0) return `시각 1의 ${nm} 칸입니다. 시작 확률 ${fp(weatherStart(n.st))}에 ${OBS[0]}${eul(OBS[0])} 할 방출 확률 ${fp(weatherEmit(n.st, 0))}을 곱해 ${n.val}입니다.`;
+    return `시각 ${n.t + 1}의 ${nm} 칸입니다. ${useSum ? '이 칸에 도착하는 모든 경로의 확률을 더한' : '이 칸에 도착하는 경로 중 가장 큰'} 값 ${n.val}에 ${OBS[n.t]}의 방출 확률을 곱해 둔 값입니다.`;
+  };
+
   const total = MODES.sum.V[2][0] + MODES.sum.V[2][1];
   const maxLast = Math.max(MODES.max.V[2][0], MODES.max.V[2][1]);
 
@@ -266,34 +284,55 @@ export default function ForwardTrellisAnim() {
           </>
         )}
       </div>
-      <svg viewBox="0 0 480 232" className={s.svg} style={{maxWidth: 480, margin: '0 auto', display: 'block'}} role="img" aria-label="맑음과 비 두 상태, 시각 세 개의 격자. 칸마다 앞 시각의 두 칸에서 온 후보를 더하거나 최댓값만 남긴 뒤 방출 확률을 곱해 채웁니다.">
+      <div className={s.tipWrap}>
+      <svg viewBox="10 0 460 232" className={s.svg} style={{maxWidth: 460, margin: '0 auto', display: 'block'}} role="img" aria-label="맑음과 비 두 상태, 시각 세 개의 격자. 칸마다 앞 시각의 두 칸에서 온 후보를 더하거나 최댓값만 남긴 뒤 방출 확률을 곱해 채웁니다.">
         {CX.map((x, t) => (
-          <text key={`h${t}`} x={x} y={22} textAnchor="middle" className={s.ts}>시각 {t + 1} · {OBS[t]}</text>
+          <g key={`h${t}`} {...tipProps(`시각 ${t + 1}에 본 것은 ${OBS[t]}입니다. 이 시각의 칸은 날씨가 맑음인 경우와 비인 경우, 둘입니다.`)}>
+            <rect x={x - 56} y={8} width={112} height={18} fill="none" pointerEvents="all" />
+            <text x={x} y={22} textAnchor="middle" className={s.ts}>시각 {t + 1} · {OBS[t]}</text>
+            <TipMark x={x} y={22} text={`시각 ${t + 1} · ${OBS[t]}`} size={11.5} />
+          </g>
         ))}
         {isFinal ? (
           useSum ? (
             <g>
               <rect x={CX[2] - HW - 6} y={44} width={HW * 2 + 12} height={160} rx={10} fill="none" stroke="var(--va)" strokeWidth={2} strokeDasharray="5 3" />
-              <text x={CX[2]} y={222} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>합 {fp(total)}</text>
+              <g {...tipProps(`시각 3의 두 칸 ${fp(V[2][0])}와 ${fp(V[2][1])}을 더한 값입니다. 관측 (${OBS.join(', ')})이 나올 확률이고, 여덟 날씨열의 확률을 모두 더한 값과 같습니다.`)}>
+                <rect x={CX[2] - 60} y={208} width={120} height={20} fill="none" pointerEvents="all" />
+                <text x={CX[2]} y={222} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>합 {fp(total)}</text>
+                <TipMark x={CX[2]} y={222} text={`합 ${fp(total)}`} bold />
+              </g>
             </g>
           ) : (
-            <text x={CX[2]} y={222} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>최댓값 {fp(maxLast)}</text>
+            <g {...tipProps(`시각 3의 두 칸 ${fp(V[2][0])}와 ${fp(V[2][1])} 중 큰 값입니다. 가장 그럴듯한 날씨열 하나의 확률이고, 합 ${fp(total)}의 약 ${Math.round((maxLast / total) * 100)}%입니다.`)}>
+              <rect x={CX[2] - 60} y={208} width={120} height={20} fill="none" pointerEvents="all" />
+              <text x={CX[2]} y={222} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>최댓값 {fp(maxLast)}</text>
+              <TipMark x={CX[2]} y={222} text={`최댓값 ${fp(maxLast)}`} bold />
+            </g>
           )
         ) : null}
         {edges.map((e) => (
-          <line key={e.key} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={e.stroke} strokeWidth={e.width} strokeDasharray={e.dash} opacity={e.opacity} style={{transition: trans}} />
+          <g key={e.key} {...tipProps(edgeTip(e))}>
+            <line x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={e.stroke} strokeWidth={e.width} strokeDasharray={e.dash} opacity={e.opacity} style={{transition: trans}} />
+            <line x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke="transparent" strokeWidth={12} pointerEvents="stroke" />
+          </g>
         ))}
         {edges.filter((e) => e.showLabel).map((e) => (
-          <text key={`l${e.key}`} x={e.lx} y={e.ly} textAnchor="middle" className={s.ts} style={{...halo, fontWeight: 700, fill: e.kept ? 'var(--ifm-font-color-base)' : 'var(--ifm-color-emphasis-700)'}}>{e.text}</text>
+          <g key={`l${e.key}`} {...tipProps(edgeTip(e))}>
+            <text x={e.lx} y={e.ly} textAnchor="middle" className={s.ts} style={{...halo, fontWeight: 700, fill: e.kept ? 'var(--ifm-font-color-base)' : 'var(--ifm-color-emphasis-700)'}}>{e.text}</text>
+          </g>
         ))}
         {nodes.map((n) => (
-          <g key={n.key} style={{opacity: n.opacity, transition: trans}}>
-            <rect x={CX[n.t] - HW} y={CY[n.st] - HH} width={HW * 2} height={HH * 2} rx={8} fill={n.fill} stroke={n.stroke} strokeWidth={n.sw} strokeDasharray={n.dash} />
+          <g key={n.key} {...tipProps(nodeTip(n))} style={{cursor: 'help', opacity: n.opacity, transition: trans}}>
+            <rect x={CX[n.t] - HW} y={CY[n.st] - HH} width={HW * 2} height={HH * 2} rx={8} fill={n.fill} stroke={n.stroke} strokeWidth={n.sw} strokeDasharray={n.dash} pointerEvents="all" />
             <text x={CX[n.t]} y={CY[n.st] - 6} textAnchor="middle" className={s.ts}>{n.name}</text>
             <text x={CX[n.t]} y={CY[n.st] + 15} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{n.val}</text>
+            <TipMark x={CX[n.t]} y={CY[n.st] + 15} text={n.val} bold />
           </g>
         ))}
       </svg>
+      {tipLayer}
+      </div>
       <div style={{fontSize: '0.85rem', lineHeight: 1.6, margin: '8px 0 0', padding: '6px 10px', borderRadius: 8, background: 'var(--ifm-color-emphasis-100)', fontVariantNumeric: 'tabular-nums'}}>
         {info.lines.map((ln, k) => (
           <div key={k}>{ln}</div>

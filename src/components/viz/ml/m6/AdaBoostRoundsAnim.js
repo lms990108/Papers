@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 본문 '열 점으로 세 라운드 따라가기'를 자동으로 재생한다.
 // 점 10개: x = 1..10, 정답 +1 +1 +1 -1 -1 +1 +1 -1 -1 -1. 가중치는 모두 0.1로 시작.
@@ -111,6 +112,7 @@ export default function AdaBoostRoundsAnim() {
   const [k, setK] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   useEffect(() => {
     let reduce = false;
@@ -155,6 +157,8 @@ export default function AdaBoostRoundsAnim() {
       <div style={{fontSize: '0.85rem', margin: '4px 0'}}>
         점의 <span style={{color: 'var(--va)', fontWeight: 700}}>파랑</span>은 정답 +1, <span style={{color: 'var(--vb)', fontWeight: 700}}>주황</span>은 정답 -1이고 점이 클수록 가중치가 큽니다. <span style={{color: 'var(--vbad)', fontWeight: 700}}>빨간 테두리</span>는 이번 분류기가 틀린 점입니다. 아래 막대는 합친 판정이고, <span style={{color: 'var(--vok)', fontWeight: 700}}>초록</span>은 정답과 같은 방향, <span style={{color: 'var(--vbad)', fontWeight: 700}}>빨강</span>은 반대 방향입니다.
       </div>
+      <div className={s.tipWrap}>
+      <div>
       <svg
         viewBox="0 0 480 348"
         className={s.svg}
@@ -162,16 +166,28 @@ export default function AdaBoostRoundsAnim() {
         role="img"
         aria-label="점 열 개의 가중치가 라운드마다 바뀌고, 약한 분류기가 하나씩 더해져 합친 판정이 정답에 가까워지는 과정"
       >
-        <text x={6} y={14} className={s.ts}>점 번호 1~10 · 점 크기 = 가중치 · +/- = 정답</text>
+        <g {...tipProps('점 열 개는 x = 1부터 10까지 직선 위에 놓인 예시이고, 점마다 정답이 +1 또는 -1입니다. 점의 크기는 지금 그 점에 둔 가중치입니다.')}>
+          <text x={6} y={14} className={s.ts}>점 번호 1~10 · 점 크기 = 가중치 · +/- = 정답</text>
+          <TipMark x={6} y={14} text="점 번호 1~10 · 점 크기 = 가중치 · +/- = 정답" size={11.5} anchor="start" />
+        </g>
 
         {st ? (
           <g>
             <rect x={9} y={22} width={xT - 9} height={110} fill={`color-mix(in srgb, ${colorOf(st.s)} 14%, var(--ifm-background-surface-color))`} />
             <rect x={xT} y={22} width={471 - xT} height={110} fill={`color-mix(in srgb, ${colorOf(-st.s)} 14%, var(--ifm-background-surface-color))`} />
-            <text x={(9 + xT) / 2} y={36} textAnchor="middle" className={s.ts} style={{fill: colorOf(st.s), fontWeight: 700}}>분류기 답 {sgn(st.s)}</text>
-            <text x={(xT + 471) / 2} y={36} textAnchor="middle" className={s.ts} style={{fill: colorOf(-st.s), fontWeight: 700}}>분류기 답 {sgn(-st.s)}</text>
+            <g {...tipProps(`문턱 왼쪽에 있는 점은 이번 분류기가 ${sgn(st.s)}라고 답합니다. 점이 이 배경색과 다른 색이면 틀린 점입니다.`)}>
+              <text x={(9 + xT) / 2} y={36} textAnchor="middle" className={s.ts} style={{fill: colorOf(st.s), fontWeight: 700}}>분류기 답 {sgn(st.s)}</text>
+              <TipMark x={(9 + xT) / 2} y={36} text={`분류기 답 ${sgn(st.s)}`} size={11.5} bold />
+            </g>
+            <g {...tipProps(`문턱 오른쪽에 있는 점은 이번 분류기가 ${sgn(-st.s)}라고 답합니다. 점이 이 배경색과 다른 색이면 틀린 점입니다.`)}>
+              <text x={(xT + 471) / 2} y={36} textAnchor="middle" className={s.ts} style={{fill: colorOf(-st.s), fontWeight: 700}}>분류기 답 {sgn(-st.s)}</text>
+              <TipMark x={(xT + 471) / 2} y={36} text={`분류기 답 ${sgn(-st.s)}`} size={11.5} bold />
+            </g>
             <line x1={xT} y1={22} x2={xT} y2={132} stroke="var(--vc)" strokeWidth={2.5} strokeDasharray="5 3" />
-            <text x={xT} y={146} textAnchor="middle" className={s.ts} style={{fill: 'var(--vc)', fontWeight: 700}}>문턱 x = {st.t}</text>
+            <g {...tipProps(`문턱입니다. 그루터기는 x가 ${st.t}보다 작으면 ${sgn(st.s)}, 아니면 ${sgn(-st.s)}라고 답합니다.`)}>
+              <text x={xT} y={146} textAnchor="middle" className={s.ts} style={{fill: 'var(--vc)', fontWeight: 700}}>문턱 x = {st.t}</text>
+              <TipMark x={xT} y={146} text={`문턱 x = ${st.t}`} size={11.5} bold />
+            </g>
           </g>
         ) : (
           <rect x={9} y={22} width={462} height={110} fill="none" stroke="var(--ifm-color-emphasis-300)" strokeDasharray="4 3" />
@@ -183,7 +199,8 @@ export default function AdaBoostRoundsAnim() {
           const wrong = !!(st && R.wrong.includes(x));
           const r = 4 + 28 * w;
           return (
-            <g key={x}>
+            <g key={x} {...tipProps(`점 ${x}: 정답은 ${y > 0 ? '+1' : '-1'}이고 지금 가중치는 ${f3(w)}입니다. 가중치가 클수록 점이 큽니다.${wrong ? ' 이번 분류기가 틀린 점이라 빨간 테두리가 쳐졌습니다.' : ''}`)}>
+              <rect x={CX(x) - 21} y={42} width={42} height={90} fill="transparent" pointerEvents="all" />
               <text x={CX(x)} y={54} textAnchor="middle" className={s.ts}>{x}</text>
               <circle
                 cx={CX(x)}
@@ -207,7 +224,10 @@ export default function AdaBoostRoundsAnim() {
           );
         })}
 
-        <text x={6} y={172} className={s.ts}>합친 판정 H = (분류기 답 × 표 크기 α)의 합 · 양수면 +1, 음수면 -1</text>
+        <g {...tipProps('합친 판정 H입니다. 분류기마다 자기 답(+1 또는 -1)에 표의 크기 α를 곱하고, 그 값을 모두 더합니다. 부호가 최종 답입니다.')}>
+          <text x={6} y={172} className={s.ts}>합친 판정 H = (분류기 답 × 표 크기 α)의 합 · 양수면 +1, 음수면 -1</text>
+          <TipMark x={6} y={172} text="합친 판정 H = (분류기 답 × 표 크기 α)의 합 · 양수면 +1, 음수면 -1" size={11.5} anchor="start" />
+        </g>
         <line x1={9} y1={ZERO} x2={471} y2={ZERO} stroke="var(--ifm-color-emphasis-500)" strokeWidth={1} />
         {!started ? (
           <text x={240} y={ZERO - 8} textAnchor="middle" className={s.ts}>아직 합칠 분류기가 없습니다</text>
@@ -222,7 +242,8 @@ export default function AdaBoostRoundsAnim() {
           return (
             <g key={x}>
               {started ? (
-                <g>
+                <g {...tipProps(`점 ${x}: 합친 판정 H = ${f2(v)}입니다. ${v > 0 ? '양수라서 +1' : '음수라서 -1'}이라고 답하고, 정답이 ${y > 0 ? '+1' : '-1'}이니 ${good ? '맞습니다' : '틀립니다'}.`)}>
+                  <rect x={CX(x) - 21} y={ZERO - 62} width={42} height={148} fill="transparent" pointerEvents="all" />
                   <rect
                     x={CX(x) - 10}
                     y={top}
@@ -238,10 +259,16 @@ export default function AdaBoostRoundsAnim() {
             </g>
           );
         })}
-        <text x={240} y={336} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
-          {started ? `합친 판정이 맞힌 점: ${ok} / ${N}` : '합친 판정이 맞힌 점: 아직 없음'}
-        </text>
+        <g {...tipProps('합친 판정이 정답과 같은 부호를 낸 점의 수입니다. 열 점을 모두 맞히면 10 / 10입니다.')}>
+          <text x={240} y={336} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
+            {started ? `합친 판정이 맞힌 점: ${ok} / ${N}` : '합친 판정이 맞힌 점: 아직 없음'}
+          </text>
+          <TipMark x={240} y={336} text={started ? `합친 판정이 맞힌 점: ${ok} / ${N}` : '합친 판정이 맞힌 점: 아직 없음'} bold />
+        </g>
       </svg>
+      </div>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="라운드" value={R ? `${ph.r + 1} / ${ROUNDS.length}` : '시작'} />
         <Stat label="ε (틀린 점의 가중치 합)" value={st ? f3(R.eps) : '-'} />

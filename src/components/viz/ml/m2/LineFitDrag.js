@@ -1,5 +1,7 @@
 import React, {useRef, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, useDrag, styles as s} from '../../Viz';
+import {useSvgTip} from '../../SvgTip';
+import TipLabel from './TipLabel';
 import {clamp, r1, num} from './mlCore';
 
 const W = 480;
@@ -27,6 +29,7 @@ const PRESETS = [
 
 export default function LineFitDrag() {
   const ref = useRef(null);
+  const {tipProps, tipLayer} = useSvgTip();
   const [w, setW] = useState(1);
   const [b, setB] = useState(3);
 
@@ -64,6 +67,8 @@ export default function LineFitDrag() {
           </Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
+      <div>
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="좋다 횟수에 대한 별점 점들과 직선, 점마다 예측과 정답의 오차 선분" {...svgProps}>
         <clipPath id="m2LineClip">
           <rect x={L} y={T} width={W - L - R} height={H - T - B} />
@@ -80,29 +85,40 @@ export default function LineFitDrag() {
             <text x={L - 6} y={py(y) + 4} className={s.ts} textAnchor="end">{y}</text>
           </g>
         ))}
-        <text x={W - R} y={H - 4} className={s.ts} textAnchor="end">좋다 횟수 x</text>
-        <text x={L + 4} y={T + 10} className={s.ts}>별점</text>
+        <TipLabel x={W - R} y={H - 4} anchor="end" size={11.5} text="좋다 횟수 x" tip={tipProps('가로축입니다. 리뷰에 "좋다"가 나온 횟수 x이고, 직선은 이 수로 별점을 예측합니다.')} />
+        <TipLabel x={L + 4} y={T + 10} anchor="start" size={11.5} text="별점" tip={tipProps('세로축입니다. 검은 점이 정답 별점, 주황 점이 직선이 낸 예측 별점입니다.')} />
         <g clipPath="url(#m2LineClip)">
           <line x1={px(0)} y1={py(b)} x2={px(XMAX)} y2={py(lineEnd)} stroke="var(--vb)" strokeWidth="2.5" />
+          <g {...tipProps('예측 직선 y = wx + b입니다. 좋다 횟수 x를 넣으면 이 직선 위의 높이가 예측 별점이 됩니다.')}>
+            <line x1={px(0)} y1={py(b)} x2={px(XMAX)} y2={py(lineEnd)} stroke="transparent" strokeWidth="14" pointerEvents="stroke" />
+          </g>
         </g>
         {rows.map((r) => (
           <g key={r.name}>
-            <line x1={px(r.x)} y1={py(r.t)} x2={px(r.x)} y2={py(clamp(r.y, YMIN, YMAX))} stroke="var(--vbad)" strokeWidth="2.5" />
-            <circle cx={px(r.x)} cy={py(clamp(r.y, YMIN, YMAX))} r="4" fill="var(--vb)" />
-            <circle cx={px(r.x)} cy={py(r.t)} r="5.5" fill="var(--ifm-font-color-base)" />
-            <text x={px(r.x) + 9} y={py(r.t) + (r.y >= r.t ? 16 : -9)} className={s.t}>
-              정답 {r.t}
-            </text>
-            <text x={px(r.x) - 9} y={py(clamp((r.y + r.t) / 2, YMIN, YMAX)) + 4} className={s.ts} textAnchor="end" style={{fill: 'var(--vbad)'}}>
-              오차 {num(r.d, 2)}
-            </text>
+            <g {...tipProps('오차(예측 - 정답)를 나타내는 빨간 선입니다. ' + r.name + '(x = ' + r.x + '): 예측 ' + num(r.y, 2) + ' - 정답 ' + r.t + ' = ' + num(r.d, 2) + '입니다.')}>
+              <line x1={px(r.x)} y1={py(r.t)} x2={px(r.x)} y2={py(clamp(r.y, YMIN, YMAX))} stroke="var(--vbad)" strokeWidth="2.5" />
+              <line x1={px(r.x)} y1={py(r.t)} x2={px(r.x)} y2={py(clamp(r.y, YMIN, YMAX))} stroke="transparent" strokeWidth="14" pointerEvents="stroke" />
+            </g>
+            <g {...tipProps('직선이 낸 예측입니다. x = ' + r.x + '에서 ' + num(r.y, 2) + '입니다.')}>
+              <circle cx={px(r.x)} cy={py(clamp(r.y, YMIN, YMAX))} r="4" fill="var(--vb)" />
+              <circle cx={px(r.x)} cy={py(clamp(r.y, YMIN, YMAX))} r="9" fill="transparent" pointerEvents="all" />
+            </g>
+            <g {...tipProps(r.name + ' 리뷰의 정답 별점 ' + r.t + '입니다.')}>
+              <circle cx={px(r.x)} cy={py(r.t)} r="5.5" fill="var(--ifm-font-color-base)" />
+              <circle cx={px(r.x)} cy={py(r.t)} r="10" fill="transparent" pointerEvents="all" />
+            </g>
+            <TipLabel x={px(r.x) + 9} y={py(r.t) + (r.y >= r.t ? 16 : -9)} anchor="start" text={'정답 ' + r.t} tip={tipProps(r.name + ' 리뷰의 정답 별점은 ' + r.t + '입니다. 검은 점의 높이입니다.')} />
+            <TipLabel x={px(r.x) - 9} y={py(clamp((r.y + r.t) / 2, YMIN, YMAX)) + 4} anchor="end" size={11.5} text={'오차 ' + num(r.d, 2)} style={{fill: 'var(--vbad)'}} tip={tipProps('오차는 예측 y에서 정답 t를 뺀 값입니다. 양수이면 별점을 높게, 음수이면 낮게 예측했다는 뜻입니다.')} />
           </g>
         ))}
         <circle cx={px(0)} cy={yb} r="11" fill="var(--vb)" fillOpacity="0.15" stroke="var(--vb)" cursor="grab" onPointerDown={start('b')} />
         <circle cx={px(3)} cy={y3} r="11" fill="var(--vb)" fillOpacity="0.15" stroke="var(--vb)" cursor="grab" onPointerDown={start('w')} />
-        <text x={px(0) + 15} y={yb > H - 60 ? yb - 14 : yb + 28} className={s.ts}>끌어서 b 바꾸기</text>
-        <text x={px(3) - 15} y={y3 < 40 ? y3 + 24 : y3 - 14} className={s.ts} textAnchor="end">끌어서 w 바꾸기</text>
+        <TipLabel x={px(0) + 15} y={yb > H - 60 ? yb - 14 : yb + 28} anchor="start" size={11.5} text="끌어서 b 바꾸기" tip={tipProps('b는 바이어스로, x = 0일 때의 높이(좋다가 0번일 때의 시작 별점)입니다. 왼쪽 동그라미를 위아래로 끌면 직선이 통째로 오르내립니다.')} />
+        <TipLabel x={px(3) - 15} y={y3 < 40 ? y3 + 24 : y3 - 14} anchor="end" size={11.5} text="끌어서 w 바꾸기" tip={tipProps('w는 가중치로, 직선의 기울기(좋다가 한 번 늘 때 별점이 오르는 양)입니다. 오른쪽 동그라미를 위아래로 끌면 기울기가 바뀝니다.')} />
       </svg>
+      </div>
+      {tipLayer}
+      </div>
       <div style={{overflowX: 'auto'}}>
         <table className={s.grid}>
           <thead>

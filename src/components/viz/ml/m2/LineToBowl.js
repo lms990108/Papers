@@ -1,5 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip} from '../../SvgTip';
+import TipLabel from './TipLabel';
 import {clamp, num} from './mlCore';
 
 // 직선 하나(w, b)가 손실 지도 위의 점 하나라는 연결을 보여 준다.
@@ -81,6 +83,7 @@ const STORY = [
 ];
 
 export default function LineToBowl() {
+  const {tipProps, tipLayer} = useSvgTip();
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [yaw, setYaw] = useState(TOP.yaw);
@@ -225,7 +228,7 @@ export default function LineToBowl() {
         <Btn on={top} onClick={() => tiltTo(TOP)}>지도로 보기</Btn>
         <Btn on={pitch < 89.5} onClick={() => tiltTo(TILT)}>입체로 보기</Btn>
       </Controls>
-      <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px 12px'}}>
+      <div className={s.tipWrap} style={{display: 'flex', flexWrap: 'wrap', gap: '8px 12px'}}>
         <div style={{flex: '1 1 280px', minWidth: 0}}>
           <div className={s.stage} style={{textAlign: 'center', margin: '4px 0'}}>데이터와 직선: {cur.name}</div>
           <svg viewBox={`0 0 ${VW} ${VH}`} className={s.svg} style={{touchAction: 'pan-y'}} role="img" aria-label={`리뷰 두 개와 직선 ${cur.name}. 예측 ${num(rows[0].y)}과 ${num(rows[1].y)}, MSE ${num(mse)}`}>
@@ -245,25 +248,40 @@ export default function LineToBowl() {
                 <text x={L - 6} y={ly(y) + 4} className={s.ts} textAnchor="end">{y}</text>
               </g>
             ))}
-            <text x={R} y={B + 29} className={s.ts} textAnchor="end">좋다 횟수 x</text>
-            <text x={L + 4} y={T + 13} className={s.ts} style={halo}>별점</text>
+            <TipLabel x={R} y={B + 29} anchor="end" size={11.5} text="좋다 횟수 x" tip={tipProps('가로축입니다. 리뷰에 "좋다"가 나온 횟수입니다. 리뷰 두 개는 1번과 2번입니다.')} />
+            <TipLabel x={L + 4} y={T + 13} anchor="start" size={11.5} text="별점" style={halo} tip={tipProps('세로축입니다. 정답 별점과 직선이 낸 예측 별점이 놓입니다.')} />
             <g clipPath="url(#lbLeftClip)">
               <line x1={lx(0)} y1={ly(cur.b)} x2={lx(XMAX)} y2={ly(lineEnd)} stroke="var(--vc)" strokeWidth={3.5} strokeLinecap="round" />
+              <g {...tipProps(`지금 대 본 직선 ${cur.name}입니다. 오른쪽 지도에서는 (w, b) = (${cur.w}, ${cur.b}) 점 하나에 해당합니다.`)}>
+                <line x1={lx(0)} y1={ly(cur.b)} x2={lx(XMAX)} y2={ly(lineEnd)} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
+              </g>
             </g>
             {rows.map((r) => (
               <g key={r.x}>
-                {r.d !== 0 ? <line x1={lx(r.x)} y1={ly(r.t)} x2={lx(r.x)} y2={ly(r.y)} stroke="var(--vbad)" strokeWidth={3} /> : null}
-                <circle cx={lx(r.x)} cy={ly(r.y)} r={4} fill="var(--vc)" stroke="var(--ifm-background-surface-color)" strokeWidth={1.5} />
-                <circle cx={lx(r.x)} cy={ly(r.t)} r={5.5} fill="var(--ifm-font-color-base)" />
-                <text x={lx(r.x) - 9} y={ly(r.t) - 9} className={s.ts} textAnchor="end" style={halo}>정답 {r.t}</text>
-                <text
+                {r.d !== 0 ? (
+                  <g {...tipProps(`오차 선입니다. x = ${r.x}: 예측 ${num(r.y)} - 정답 ${r.t} = ${sg(r.d)}이고, 제곱하면 ${num(r.q)}입니다.`)}>
+                    <line x1={lx(r.x)} y1={ly(r.t)} x2={lx(r.x)} y2={ly(r.y)} stroke="var(--vbad)" strokeWidth={3} />
+                    <line x1={lx(r.x)} y1={ly(r.t)} x2={lx(r.x)} y2={ly(r.y)} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
+                  </g>
+                ) : null}
+                <g {...tipProps(`직선이 낸 예측입니다. x = ${r.x}에서 ${num(r.y)}입니다.`)}>
+                  <circle cx={lx(r.x)} cy={ly(r.y)} r={4} fill="var(--vc)" stroke="var(--ifm-background-surface-color)" strokeWidth={1.5} />
+                  <circle cx={lx(r.x)} cy={ly(r.y)} r={9} fill="transparent" pointerEvents="all" />
+                </g>
+                <g {...tipProps(`정답 별점 ${r.t}인 리뷰입니다(좋다 ${r.x}번).`)}>
+                  <circle cx={lx(r.x)} cy={ly(r.t)} r={5.5} fill="var(--ifm-font-color-base)" />
+                  <circle cx={lx(r.x)} cy={ly(r.t)} r={10} fill="transparent" pointerEvents="all" />
+                </g>
+                <TipLabel x={lx(r.x) - 9} y={ly(r.t) - 9} anchor="end" size={11.5} text={`정답 ${r.t}`} style={halo} tip={tipProps(`좋다 ${r.x}번인 리뷰의 정답 별점은 ${r.t}입니다. 검은 점의 높이입니다.`)} />
+                <TipLabel
                   x={lx(r.x) + 9}
                   y={r.d !== 0 ? ly((r.y + r.t) / 2) + 4 : ly(r.t) - 9}
-                  className={s.ts}
+                  anchor="start"
+                  size={11.5}
+                  text={`오차 ${r.d === 0 ? '0' : sg(r.d)}`}
                   style={{...halo, fill: 'var(--vbad)', fontWeight: 700}}
-                >
-                  오차 {r.d === 0 ? '0' : sg(r.d)}
-                </text>
+                  tip={tipProps('오차는 예측에서 정답을 뺀 값입니다. 양수이면 별점을 높게, 음수이면 낮게 맞혔다는 뜻입니다.')}
+                />
               </g>
             ))}
           </svg>
@@ -309,13 +327,13 @@ export default function LineToBowl() {
                   const p = P(D1[0], b, FLOOR);
                   return <text key={b} x={p.X - 6} y={p.Y + 4} className={s.ts} textAnchor="end">{b}</text>;
                 })}
-                <text x={R} y={B + 29} className={s.ts} textAnchor="end">w (기울기)</text>
-                <text x={L + 4} y={T + 13} className={s.ts} style={halo}>b (절편)</text>
+                <TipLabel x={R} y={B + 29} anchor="end" size={11.5} text="w (기울기)" tip={tipProps('가로축입니다. 직선의 기울기 w, 곧 좋다가 한 번 늘 때 별점이 오르는 양입니다. 왼쪽 직선의 w가 이 값입니다.')} />
+                <TipLabel x={L + 4} y={T + 13} anchor="start" size={11.5} text="b (절편)" style={halo} tip={tipProps('세로축입니다. 직선이 x = 0에서 지나는 높이 b입니다. 바이어스라고도 부릅니다.')} />
               </g>
             ) : (
               <g>
-                <text x={axisW.X} y={axisW.Y + 4} className={s.ts} style={{fontWeight: 700}}>w</text>
-                <text x={axisB.X} y={axisB.Y + 4} className={s.ts} style={{fontWeight: 700}}>b</text>
+                <TipLabel x={axisW.X} y={axisW.Y + 4} anchor="start" size={11.5} text="w" bold tip={tipProps('바닥의 한 축입니다. 직선의 기울기 w입니다.')} />
+                <TipLabel x={axisB.X} y={axisB.Y + 4} anchor="start" size={11.5} text="b" bold tip={tipProps('바닥의 다른 축입니다. 직선이 x = 0에서 지나는 높이 b입니다. 곡면의 높이는 그 직선의 MSE의 제곱근입니다.')} />
               </g>
             )}
 
@@ -331,13 +349,17 @@ export default function LineToBowl() {
               return (
                 <g key={st.name}>
                   {last ? <line x1={f.X} y1={f.Y} x2={floorPt(st).X} y2={floorPt(st).Y} stroke="var(--vbad)" strokeDasharray="2 2" /> : null}
-                  <circle cx={f.X} cy={f.Y} r={last ? 7 : 3.5} fill="var(--vc)" stroke={last ? '#fff' : 'none'} strokeWidth={last ? 2 : 0} />
-                  <text x={f.X + 11} y={f.Y + 4} className={s.ts} style={{...halo, fontWeight: 700}}>{num(mseOf(st.w, st.b))}</text>
+                  <g {...tipProps(`직선 ${st.name}의 자리입니다. (w, b) = (${st.w}, ${st.b}) 점 하나이고, 그 점의 MSE가 ${num(mseOf(st.w, st.b))}입니다.`)}>
+                    <circle cx={f.X} cy={f.Y} r={last ? 7 : 3.5} fill="var(--vc)" stroke={last ? '#fff' : 'none'} strokeWidth={last ? 2 : 0} />
+                    <circle cx={f.X} cy={f.Y} r={11} fill="transparent" pointerEvents="all" />
+                  </g>
+                  <TipLabel x={f.X + 11} y={f.Y + 4} anchor="start" size={11.5} text={num(mseOf(st.w, st.b))} bold style={halo} tip={tipProps(`직선 ${st.name}의 MSE입니다. 두 리뷰의 제곱 오차를 평균 낸 값이고, 작을수록 데이터에 잘 맞습니다.`)} />
                 </g>
               );
             })}
           </svg>
         </div>
+        {tipLayer}
       </div>
       <Stats>
         <Stat label="직선 번호" value={`${step + 1} / ${STEPS.length}`} />
