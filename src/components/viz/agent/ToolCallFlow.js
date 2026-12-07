@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // tool calling 한 바퀴를 걸음 단위로 따라간다.
 // 왼쪽: 지금 일하는 쪽(모델 / harness / 도구). 오른쪽: 모델을 부를 때마다 통째로 보내는 메시지 목록.
@@ -156,6 +157,26 @@ const SCENARIOS = [
   },
 ];
 
+// hover 설명
+const ACTOR_TIP = {
+  model: '모델(LLM)은 도구 이름과 인자를 적은 글을 출력합니다. 도구를 실행하지는 않습니다.',
+  harness: '모델을 부르고, 출력에서 호출을 읽어 인자를 검사하고, 도구를 실행하고, 결과를 메시지 목록에 붙이는 코드입니다.',
+  tool: '실제로 실행되는 함수나 API입니다. 부르는 쪽은 모델이 아니라 harness입니다.',
+};
+const TIP_ACTORS = '지금 이 걸음에서 일하는 쪽에 불이 켜집니다. 모델이 하는 일은 글을 출력하는 것뿐이고 나머지는 harness가 합니다.';
+const TIP_LIST = '모델은 앞선 호출을 기억하지 못합니다. 그래서 harness는 모델을 부를 때마다 이 목록 전체를 다시 보냅니다.';
+const msgTip = (m) => {
+  if (m.role === 'user') return '사용자가 한 질문입니다. 목록의 첫 메시지입니다.';
+  if (m.role === 'model') {
+    return m.label.includes('최종 답')
+      ? '도구 호출 없이 쓴 최종 답입니다. 호출이 없으니 루프가 끝나고 답이 사용자에게 갑니다.'
+      : '모델이 글로 출력한 도구 호출입니다. 이름과 인자만 적었을 뿐 실행한 것이 아니고, 이 출력도 목록에 붙어 다음 요청에 같이 갑니다.';
+  }
+  return m.err
+    ? '도구 결과를 모은 메시지입니다. 형식이 틀린 호출은 예외를 던지지 않고 오류 문구를 결과로 담았고, 모델이 이 문구를 읽고 인자를 고칩니다.'
+    : '도구 결과를 호출마다 짝지어 한 메시지에 담은 것입니다. 모델은 이 결과를 읽고 다음에 무엇을 할지 정합니다.';
+};
+
 // 메시지 상자의 높이와 위치는 시나리오마다 미리 계산해 두어 걸음이 바뀌어도 자리가 움직이지 않게 한다.
 const boxH = (m) => 8 + LINE * (1 + m.lines.length) + 4;
 const layout = (msgs) => {
@@ -180,6 +201,7 @@ export default function ToolCallFlow() {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   const k = SCENARIOS.findIndex((x) => x.id === scnId);
   const sc = SCENARIOS[k];
@@ -231,6 +253,7 @@ export default function ToolCallFlow() {
           <Btn key={x.id} on={x.id === scnId} onClick={() => pick(x.id)}>{x.button}</Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -238,11 +261,14 @@ export default function ToolCallFlow() {
         role="img"
         aria-label="모델이 도구 호출을 글로 출력하면 harness가 도구를 실행하고, 결과나 오류 문구를 메시지 목록에 붙여 모델을 다시 부르는 과정"
       >
-        <text x={CARD_X} y={16} className={s.ts} style={{fontWeight: 700}}>지금 일하는 쪽</text>
+        <g {...tipProps(TIP_ACTORS)}>
+          <text x={CARD_X} y={16} className={s.ts} style={{fontWeight: 700}}>지금 일하는 쪽</text>
+          <TipMark x={CARD_X} y={16} text="지금 일하는 쪽" size={11.5} bold anchor="start" dy={2.5} />
+        </g>
         {ACTORS.map((a, n) => {
           const on = ph.active.includes(a.id);
           return (
-            <g key={a.id} transform={`translate(${CARD_X}, ${CARD_Y[n]})`}>
+            <g key={a.id} transform={`translate(${CARD_X}, ${CARD_Y[n]})`} {...tipProps(ACTOR_TIP[a.id])}>
               <rect
                 width={CARD_W}
                 height={CARD_H}
@@ -253,8 +279,10 @@ export default function ToolCallFlow() {
                   strokeWidth: on ? 2.5 : 1,
                   transition: trBox,
                 }}
+                pointerEvents="all"
               />
               <text x={CARD_W / 2} y={20} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{a.name}</text>
+              <TipMark x={CARD_W / 2} y={20} text={a.name} bold />
               <text x={CARD_W / 2} y={36} textAnchor="middle" className={s.ts}>{a.sub}</text>
               <text x={CARD_W / 2} y={56} textAnchor="middle" className={s.ts} style={{fontWeight: on ? 700 : 400, fill: on ? a.color : undefined}}>{ph.st[a.id]}</text>
             </g>
@@ -275,7 +303,10 @@ export default function ToolCallFlow() {
           );
         })}
 
-        <text x={MX} y={16} className={s.ts} style={{fontWeight: 700}}>메시지 목록 (모델을 부를 때마다 통째로 보냄)</text>
+        <g {...tipProps(TIP_LIST)}>
+          <text x={MX} y={16} className={s.ts} style={{fontWeight: 700}}>메시지 목록 (모델을 부를 때마다 통째로 보냄)</text>
+          <TipMark x={MX} y={16} text="메시지 목록 (모델을 부를 때마다 통째로 보냄)" size={11.5} bold anchor="start" dy={2.5} />
+        </g>
         {sc.msgs.map((m, n) => {
           const role = ROLE[m.role];
           const p = pos[n];
@@ -283,7 +314,7 @@ export default function ToolCallFlow() {
           const isNew = n === ph.fresh;
           const edge = m.err ? 'var(--vbad)' : role.color;
           return (
-            <g key={`m-${scnId}-${n}`} style={{opacity: vis ? 1 : 0, transition: fade}}>
+            <g key={`m-${scnId}-${n}`} {...(vis ? tipProps(msgTip(m)) : {})} style={{opacity: vis ? 1 : 0, transition: fade, cursor: vis ? 'help' : undefined}}>
               <rect
                 x={MX}
                 y={p.y}
@@ -296,6 +327,7 @@ export default function ToolCallFlow() {
                   strokeWidth: isNew ? 2.5 : 1,
                   transition: trBox,
                 }}
+                pointerEvents="all"
               />
               <text x={MX + 8} y={p.y + 18} className={s.ts} style={{fontWeight: 700, fill: edge}}>{m.label}</text>
               {m.lines.map((ln, j) => (
@@ -305,6 +337,8 @@ export default function ToolCallFlow() {
           );
         })}
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="모델 호출" value={`${ph.calls}번`} />
         <Stat label="도구 실행" value={`${ph.runs}번`} />

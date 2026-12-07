@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // 같은 질문("세 경쟁사의 가격 정책을 조사해 비교해 줘")을 세 방식으로 한 걸음씩 처리한다.
 //  - 에이전트 하나: 검색 결과 3건이 한 context에 모두 쌓인다.
@@ -128,6 +129,40 @@ const MODES = {
 };
 const MODE_ORDER = ['single', 'orch', 'handoff'];
 
+// hover 설명
+const KIND_TIP = {
+  fix: '에이전트마다 따로 실립니다. 에이전트가 늘면 이 3,000 token도 그만큼 더 듭니다.',
+  msg: '질문, 위임 메시지, 앞 대화처럼 사람이나 다른 에이전트가 건넨 글입니다.',
+  search: '검색해서 읽은 원문입니다. 가장 큰 몫이고 뒤의 모델 호출에서도 계속 다시 들어갑니다.',
+  out: '에이전트가 쓴 요약이나 최종 답입니다.',
+};
+const LEGEND_TIP = {
+  fix: 'system prompt(역할과 규칙을 적은 글)와 도구 정의입니다. 에이전트마다 3,000 token으로 가정했습니다.',
+  msg: '질문, 위임 메시지, 앞 대화입니다. 사람이나 다른 에이전트가 건넨 글입니다.',
+  search: '검색해서 읽은 원문입니다. 회사 한 곳당 10,000 token으로 가정했습니다.',
+  out: '하위 에이전트의 요약(500 token)과 최종 비교표(500 token)입니다.',
+};
+const AGENT_TIP = {
+  에이전트: '질문부터 검색, 비교표 작성까지 혼자 처리하는 에이전트 하나입니다. 읽은 결과가 모두 이 context에 쌓입니다.',
+  lead: '일을 회사별로 쪼개 하위 에이전트에 맡기고, 돌아온 요약으로 비교표를 쓰는 주 에이전트입니다.',
+  접수: '문의를 받아 조사 에이전트에 제어권을 넘기고 멈추는 에이전트입니다.',
+  조사: '제어권을 받아 앞 대화를 이어서 조사하고 사용자에게 직접 답하는 에이전트입니다.',
+};
+const subTip = (n) => `회사 ${n}만 조사하는 하위 에이전트입니다. 자기 context에서 검색하고, 끝나면 요약 500 token만 lead에 돌려줍니다.`;
+const STATUS_TIP = {
+  run: '지금 이 걸음에서 일하고 있습니다.',
+  wait: '하위 에이전트의 결과를 기다리는 중입니다. 다음 호출 때 이 context가 그대로 다시 들어갑니다.',
+  done: '일을 끝냈습니다.',
+  stop: '제어권을 넘기고 멈췄습니다. context는 더 늘지 않습니다.',
+  none: '이 걸음까지는 아직 만들어지지 않았습니다.',
+};
+const CTX_TIP = '이 에이전트의 context에 지금까지 쌓인 token 수입니다.';
+const ARROW_TIP = {
+  '위임 300 × 3': 'lead가 회사마다 위임 메시지 300 token을 써서 하위 에이전트에 보냅니다.',
+  '요약 500 × 3': '하위 에이전트가 요약 500 token씩을 lead에 돌려줍니다. 원문 10,000 token은 오지 않습니다.',
+  '제어권 이전': '접수 에이전트가 transfer 도구를 불러 제어권을 넘깁니다. 받은 에이전트는 앞 대화를 함께 받아 시작합니다.',
+};
+
 const FILL = {
   fix: 'color-mix(in srgb, var(--ifm-color-emphasis-500) 55%, transparent)',
   msg: 'color-mix(in srgb, var(--va) 70%, transparent)',
@@ -140,7 +175,7 @@ function ctxOf(agent, step) {
   return agent.items.filter((it) => it.step <= step).reduce((a, it) => a + it.tokens, 0);
 }
 
-function Arrow({spec, mode}) {
+function Arrow({spec, mode, tip}) {
   const agents = MODES[mode].agents;
   const fromL = Array.isArray(spec.from) ? spec.from : [spec.from];
   const toL = Array.isArray(spec.to) ? spec.to : [spec.to];
@@ -153,9 +188,12 @@ function Arrow({spec, mode}) {
   const lo = Math.min(ox, ...xs);
   const hi = Math.max(ox, ...xs);
   return (
-    <g stroke={spec.color} fill="none" strokeWidth={2}>
+    <g stroke={spec.color} fill="none" strokeWidth={2} {...tip}>
       {xs.map((x, i) => (
         <path key={i} d={toOne ? `M${x},70 V${Y} H${ox} V68` : `M${ox},70 V${Y} H${x} V68`} />
+      ))}
+      {xs.map((x, i) => (
+        <path key={`hit-${i}`} d={toOne ? `M${x},70 V${Y} H${ox} V68` : `M${ox},70 V${Y} H${x} V68`} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
       ))}
       {toOne ? (
         <polygon points={`${ox},72 ${ox - 6},62 ${ox + 6},62`} fill={spec.color} stroke="none" />
@@ -165,6 +203,7 @@ function Arrow({spec, mode}) {
       <text x={(lo + hi) / 2} y={Y - 8} textAnchor="middle" className={s.ts} fill={spec.color} stroke="none" style={{fill: spec.color, fontWeight: 700}}>
         {spec.text}
       </text>
+      <TipMark x={(lo + hi) / 2} y={Y - 8} text={spec.text} size={11.5} bold dy={2.5} />
     </g>
   );
 }
@@ -173,6 +212,7 @@ export default function MultiAgentFlow() {
   const [mode, setMode] = useState('single');
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
   const M = MODES[mode];
 
   useEffect(() => {
@@ -236,9 +276,10 @@ export default function MultiAgentFlow() {
         <Btn onClick={() => manual(step - 1)}>이전 걸음</Btn>
         <Btn onClick={restart}>처음으로</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${M.label}로 세 경쟁사 가격 정책을 조사할 때 에이전트별 context 크기`}>
         <line x1={20} y1={BASE} x2={W - 20} y2={BASE} stroke="var(--ifm-color-emphasis-500)" />
-        {arrow ? <Arrow spec={arrow} mode={mode} /> : null}
+        {arrow ? <Arrow spec={arrow} mode={mode} tip={tipProps(ARROW_TIP[arrow.text])} /> : null}
         {M.agents.map((a, ai) => {
           const st = a.status(step);
           const visible = st !== 'none';
@@ -261,36 +302,50 @@ export default function MultiAgentFlow() {
                     fill={FILL[it.kind]}
                     stroke={isNew ? 'var(--ifm-font-color-base)' : 'var(--ifm-background-color)'}
                     strokeWidth={isNew ? 2 : 0.75}
-                  >
-                    <title>{`${it.label} ${num(it.tokens)} token`}</title>
-                  </rect>
+                    {...tipProps(`${it.label} ${num(it.tokens)} token. ${KIND_TIP[it.kind]}`)}
+                  />
                 );
               })}
               {visible ? (
-                <text x={a.x} y={y - 6} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{num(ctxs[ai])}</text>
+                <g {...tipProps(CTX_TIP)}>
+                  <rect x={a.x - BW / 2} y={y - 20} width={BW} height={18} fill="none" pointerEvents="all" />
+                  <text x={a.x} y={y - 6} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{num(ctxs[ai])}</text>
+                  <TipMark x={a.x} y={y - 6} text={num(ctxs[ai])} bold dy={3} />
+                </g>
               ) : (
                 <rect x={a.x - BW / 2} y={BASE - 28} width={BW} height={28} fill="none" stroke="var(--ifm-color-emphasis-400)" strokeDasharray="4 3" />
               )}
-              <text x={a.x} y={BASE + 18} textAnchor="middle" className={s.t}>{a.name}</text>
-              <text
-                x={a.x}
-                y={BASE + 34}
-                textAnchor="middle"
-                className={s.ts}
-                style={st === 'run' ? {fill: 'var(--vok)', fontWeight: 700} : undefined}
-              >
-                {STATUS_TEXT[st]}
-              </text>
+              <g {...tipProps(AGENT_TIP[a.name] || subTip(a.name.replace('하위 ', '')))}>
+                <rect x={a.x - BW / 2} y={BASE + 5} width={BW} height={18} fill="none" pointerEvents="all" />
+                <text x={a.x} y={BASE + 18} textAnchor="middle" className={s.t}>{a.name}</text>
+                <TipMark x={a.x} y={BASE + 18} text={a.name} />
+              </g>
+              <g {...tipProps(STATUS_TIP[st])}>
+                <rect x={a.x - BW / 2} y={BASE + 23} width={BW} height={16} fill="none" pointerEvents="all" />
+                <text
+                  x={a.x}
+                  y={BASE + 34}
+                  textAnchor="middle"
+                  className={s.ts}
+                  style={st === 'run' ? {fill: 'var(--vok)', fontWeight: 700} : undefined}
+                >
+                  {STATUS_TEXT[st]}
+                </text>
+              </g>
             </g>
           );
         })}
         {[['fix', '시스템·도구 정의'], ['msg', '질문·위임'], ['search', '검색 결과'], ['out', '요약·답']].map(([k, t], i) => (
-          <g key={k} transform={`translate(${28 + i * 128}, ${H - 22})`}>
+          <g key={k} transform={`translate(${28 + i * 128}, ${H - 22})`} {...tipProps(LEGEND_TIP[k])}>
             <rect width={12} height={12} fill={FILL[k]} />
+            <rect x={14} y={-2} width={108} height={16} fill="none" pointerEvents="all" />
             <text x={18} y={11} className={s.ts}>{t}</text>
+            <TipMark x={18} y={11} text={t} size={11.5} anchor="start" dy={2.5} />
           </g>
         ))}
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="총 token (모든 에이전트 합)" value={num(total)} tone={atEnd && total > 33600 ? 'bad' : undefined} />
         <Stat label={mode === 'orch' ? 'lead의 context' : '답을 쓰는 에이전트의 context'} value={num(answerCtx)} tone={atEnd && answerCtx < 33600 ? 'good' : undefined} />

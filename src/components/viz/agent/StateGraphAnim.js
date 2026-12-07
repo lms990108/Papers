@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // agent-workflows 문서의 두 예제를 한 걸음씩 재생한다.
 //  - 환불 문의 / 배송 문의: START → classify → (refund | faq) → END, refund는 ok=False면 자기 자신으로 되돌아감
@@ -110,6 +111,56 @@ const SCENARIOS = [
   },
 ];
 
+// ---- hover 설명 --------------------------------------------------------
+const NODE_TIP = {
+  start: 'START: 그래프가 시작되는 자리입니다. 입력이 여기서 첫 노드로 들어갑니다.',
+  end: 'END: 그래프가 끝나는 자리입니다. 여기에 닿으면 실행이 끝납니다.',
+  classify: 'classify: 문의 글이 환불인지 아닌지 나누는 노드입니다. 결과를 state의 kind에 씁니다.',
+  refund: 'refund: 환불을 처리하는 노드입니다. 성공 여부를 state의 ok에 씁니다.',
+  faq: 'faq: 일반 문의에 답하는 노드입니다. 끝나면 ok를 True로 씁니다.',
+  prepare: 'prepare: 환불에 필요한 값을 준비하는 노드입니다.',
+  approve: 'approve: 안에서 interrupt()를 불러 사람의 승인을 기다리는 노드입니다.',
+  pay: 'pay: 승인된 금액을 결제하는 노드입니다.',
+};
+const EDGE_TIP = {
+  startclass: '정해진 edge: 조건 없이 항상 START에서 classify로 갑니다.',
+  classrefund: 'conditional edge: classify가 끝난 뒤 함수가 state의 kind를 보고 다음 노드를 고릅니다. kind가 refund이면 이 선을 따라 refund로 갑니다.',
+  classfaq: 'conditional edge: kind가 faq이면 이 선을 따라 faq로 갑니다.',
+  loop: 'conditional edge: refund가 끝난 뒤 ok가 False이면 같은 refund 노드로 되돌아갑니다. 이 선이 재시도 루프입니다.',
+  refundend: 'conditional edge: refund가 끝난 뒤 ok가 True이면 END로 갑니다.',
+  faqend: '정해진 edge: faq가 끝나면 조건 없이 END로 갑니다.',
+  startprep: '정해진 edge: 조건 없이 START에서 prepare로 갑니다.',
+  prepapp: '정해진 edge: prepare가 끝나면 조건 없이 approve로 갑니다.',
+  apppay: '정해진 edge: approve가 끝나면 조건 없이 pay로 갑니다.',
+  payend: '정해진 edge: pay가 끝나면 조건 없이 END로 갑니다.',
+};
+const KEY_TIP = {
+  text: 'text: 사용자가 보낸 문의 글입니다.',
+  kind: 'kind: classify가 정한 분류 결과입니다. conditional edge가 이 값을 보고 다음 노드를 고릅니다.',
+  ok: 'ok: 처리가 성공했는지 나타냅니다. False이면 refund가 한 번 더 돕니다.',
+  log: 'log: 노드가 실행될 때마다 자기 이름을 붙이는 기록입니다. reducer(operator.add)가 앞 기록을 지우지 않고 뒤에 이어 붙입니다.',
+  amount: 'amount: 환불 금액(원)입니다.',
+  approved: 'approved: 사람의 승인 결과입니다. interrupt()가 True를 돌려주면 True가 됩니다.',
+};
+const CHIP_TIP = {
+  save: '이 노드가 끝나면서 그 시점의 state가 checkpoint로 저장되었습니다.',
+  runs: (n) => `이 노드가 지금까지 ${n}번 실행되었습니다.`,
+};
+const TAG_TIP = {
+  'interrupt()에서 멈춤': '노드 안의 interrupt()에서 그래프가 멈췄습니다. state는 저장된 checkpoint 그대로입니다.',
+  '처음부터 다시 실행': '재개하면 노드는 interrupt() 줄이 아니라 노드의 처음부터 다시 실행됩니다. 앞부분에 결제 같은 부작용이 있으면 두 번 일어납니다.',
+  '다시 돌지 않음': 'prepare는 이미 끝나 결과가 checkpoint에 저장되어 있으므로 다시 돌지 않습니다.',
+};
+const EXTRA_TIP = [
+  ['__interrupt__', '멈춘 이유와 질문이 실행 결과의 __interrupt__에 담겨 나옵니다.'],
+  ['"', '사람에게 물을 질문입니다. interrupt()에 넘긴 값이 그대로 나옵니다.'],
+  ['next', '다음에 실행할 노드입니다. 재개하면 여기서 이어집니다.'],
+  ['Command', '같은 thread_id로 재개를 요청하는 명령입니다. interrupt()가 True를 돌려줍니다.'],
+];
+const TIP_STATE = 'state: 노드들이 같이 읽고 쓰는 공유 데이터입니다. 노드는 바꿀 값만 돌려주고 나머지는 그대로 남습니다.';
+const TIP_CP = 'checkpoint: 노드가 끝날 때마다 그 시점의 state 전체를 저장한 기록입니다. 같은 thread_id로 다시 부르면 마지막 기록에서 이어집니다.';
+const MONO_W = (str, size) => str.length * size * 0.6; // 고정폭 글자 폭 어림
+
 const STEP_MS = 2600;
 const est = (t) => Array.from(t).reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 11.6 : 6.6), 0);
 const TONE = {bad: 'var(--vbad)', warn: 'var(--vb)', muted: 'var(--ifm-color-emphasis-600)'};
@@ -127,6 +178,7 @@ export default function StateGraphAnim() {
   const [si, setSi] = useState(0);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
   const sc = SCENARIOS[si];
   const frames = sc.frames;
   const last = frames.length - 1;
@@ -210,6 +262,7 @@ export default function StateGraphAnim() {
         <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="노드와 edge로 된 상태 그래프, 오른쪽에 state와 checkpoint 목록">
         <defs>
           <Marker id="sg-g" color="var(--ifm-color-emphasis-500)" />
@@ -220,10 +273,14 @@ export default function StateGraphAnim() {
         {Object.entries(g.edges).map(([id, e]) => {
           const st = edgeStyle(id, e.cond);
           return (
-            <g key={id}>
+            <g key={id} {...tipProps(EDGE_TIP[id])}>
               <path d={e.d} fill="none" stroke={st.stroke} strokeWidth={st.w} strokeDasharray={st.dash} markerEnd={st.m} />
+              <path d={e.d} fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
               {e.label ? (
-                <text x={e.lx} y={e.ly} textAnchor={e.anchor} className={s.ts} style={{...MONO, fontSize: 11, fill: fr.edge === id ? 'var(--vb)' : undefined, fontWeight: fr.edge === id ? 700 : 400}}>{e.label}</text>
+                <>
+                  <text x={e.lx} y={e.ly} textAnchor={e.anchor} className={s.ts} style={{...MONO, fontSize: 11, fill: fr.edge === id ? 'var(--vb)' : undefined, fontWeight: fr.edge === id ? 700 : 400}}>{e.label}</text>
+                  <TipMark x={e.lx} y={e.ly} w={MONO_W(e.label, 11)} anchor={e.anchor} dy={2.5} />
+                </>
               ) : null}
             </g>
           );
@@ -236,23 +293,24 @@ export default function StateGraphAnim() {
           const tag = tags[id];
           const savedHere = id === fr.node && fr.cp;
           return (
-            <g key={id}>
-              <rect x={x} y={y} width={n.w} height={n.h} rx={n.pill ? n.h / 2 : 8} fill={st.fill} stroke={st.stroke} strokeWidth={st.w} />
+            <g key={id} {...tipProps(NODE_TIP[id])}>
+              <rect x={x} y={y} width={n.w} height={n.h} rx={n.pill ? n.h / 2 : 8} fill={st.fill} stroke={st.stroke} strokeWidth={st.w} pointerEvents="all" />
               <text x={n.x} y={n.y + 4.5} textAnchor="middle" className={s.t} style={{...MONO, fontWeight: id === fr.node ? 700 : 400}}>{n.t}</text>
+              <TipMark x={n.x} y={n.y + 4.5} w={MONO_W(n.t, 13)} bold={id === fr.node} dy={3} />
               {savedHere ? (
-                <g>
+                <g {...tipProps(CHIP_TIP.save)}>
                   <rect x={x + n.w - 30} y={y - 11} width={34} height={15} rx={7} fill="color-mix(in srgb, var(--vok) 18%, var(--ifm-background-surface-color))" stroke="var(--vok)" />
                   <text x={x + n.w - 13} y={y} textAnchor="middle" style={{fontSize: 10.5, fill: 'var(--vok)', fontWeight: 700}}>저장</text>
                 </g>
               ) : null}
               {runs[id] >= 2 ? (
-                <g>
+                <g {...tipProps(CHIP_TIP.runs(runs[id]))}>
                   <rect x={x + n.w - 28} y={y + n.h - 4} width={30} height={15} rx={7} fill="color-mix(in srgb, var(--vc) 18%, var(--ifm-background-surface-color))" stroke="var(--vc)" />
                   <text x={x + n.w - 13} y={y + n.h + 7} textAnchor="middle" style={{fontSize: 10.5, fill: 'var(--vc)', fontWeight: 700}}>×{runs[id]}</text>
                 </g>
               ) : null}
               {tag ? (
-                <g>
+                <g {...tipProps(TAG_TIP[tag.t])}>
                   <rect x={n.x + n.w / 2 + 10} y={n.y - 10} width={est(tag.t) + 12} height={20} rx={10} fill={`color-mix(in srgb, ${TONE[tag.tone]} 14%, transparent)`} stroke={TONE[tag.tone]} />
                   <text x={n.x + n.w / 2 + 16} y={n.y + 4} style={{fontSize: 11.5, fill: TONE[tag.tone], fontWeight: 700}}>{tag.t}</text>
                 </g>
@@ -263,14 +321,24 @@ export default function StateGraphAnim() {
 
         <g>
           <rect x={PX} y={0} width={PW} height={152} rx={8} fill="var(--ifm-background-surface-color)" stroke="var(--ifm-color-emphasis-300)" />
-          <text x={PX + 10} y={19} className={s.t} style={{fontWeight: 700}}>state</text>
-          <text x={PX + 56} y={19} className={s.ts}>노드가 같이 읽고 쓰는 데이터</text>
+          <g {...tipProps(TIP_STATE)}>
+            <rect x={PX + 6} y={4} width={PW - 12} height={20} fill="none" pointerEvents="all" />
+            <text x={PX + 10} y={19} className={s.t} style={{fontWeight: 700}}>state</text>
+            <TipMark x={PX + 10} y={19} text="state" bold anchor="start" />
+            <text x={PX + 56} y={19} className={s.ts}>노드가 같이 읽고 쓰는 데이터</text>
+          </g>
           {rows.map((r, i) => {
             const y = 42 + i * 19;
             return (
               <g key={i}>
                 {r.hl ? <rect x={PX + 4} y={y - 14} width={PW - 8} height={19} rx={4} fill="color-mix(in srgb, var(--vb) 22%, transparent)" /> : null}
-                {r.first ? <text x={PX + 10} y={y} className={s.ts} style={MONO}>{r.k}</text> : null}
+                {r.first ? (
+                  <g {...tipProps(KEY_TIP[r.k])}>
+                    <rect x={PX + 6} y={y - 12} width={56} height={17} fill="none" pointerEvents="all" />
+                    <text x={PX + 10} y={y} className={s.ts} style={MONO}>{r.k}</text>
+                    <TipMark x={PX + 10} y={y} w={MONO_W(r.k, 11.5)} anchor="start" dy={2.5} />
+                  </g>
+                ) : null}
                 <text x={PX + 66} y={y} className={s.t} style={{...MONO, fontSize: 12, fill: r.empty ? 'var(--ifm-color-emphasis-500)' : undefined, fontWeight: r.hl ? 700 : 400}}>{r.v}</text>
               </g>
             );
@@ -279,23 +347,38 @@ export default function StateGraphAnim() {
 
         <g>
           <rect x={PX} y={162} width={PW} height={96} rx={8} fill="var(--ifm-background-surface-color)" stroke="var(--ifm-color-emphasis-300)" />
-          <text x={PX + 10} y={181} className={s.t} style={{fontWeight: 700}}>checkpoint</text>
-          <text x={PX + 96} y={181} className={s.ts}>노드가 끝날 때 저장</text>
+          <g {...tipProps(TIP_CP)}>
+            <rect x={PX + 6} y={165} width={PW - 12} height={20} fill="none" pointerEvents="all" />
+            <text x={PX + 10} y={181} className={s.t} style={{fontWeight: 700}}>checkpoint</text>
+            <TipMark x={PX + 10} y={181} text="checkpoint" bold anchor="start" />
+            <text x={PX + 96} y={181} className={s.ts}>노드가 끝날 때 저장</text>
+          </g>
           {cps.length === 0 ? <text x={PX + 10} y={204} className={s.ts}>아직 없음</text> : null}
           {cps.map((c, i) => {
             const newest = i === cps.length - 1 && fr.cp;
             return (
-              <text key={i} x={PX + 10} y={204 + i * 18} className={s.ts} style={{fontSize: 12, fill: newest ? 'var(--vok)' : undefined, fontWeight: newest ? 700 : 400}}>
-                {`#${i + 1}  state 저장: ${c}`}
-              </text>
+              <g key={i} {...tipProps(`${c.replace(' 끝', '')} 노드가 끝난 시점의 state 전체가 저장된 기록입니다.${i === cps.length - 1 ? ' 가장 최근 기록입니다.' : ''}`)}>
+                <rect x={PX + 6} y={204 + i * 18 - 13} width={PW - 12} height={17} fill="none" pointerEvents="all" />
+                <text x={PX + 10} y={204 + i * 18} className={s.ts} style={{fontSize: 12, fill: newest ? 'var(--vok)' : undefined, fontWeight: newest ? 700 : 400}}>
+                  {`#${i + 1}  state 저장: ${c}`}
+                </text>
+              </g>
             );
           })}
         </g>
 
-        {(fr.extra || []).map(([t, tone], i) => (
-          <text key={i} x={PX + 10} y={282 + i * 17} className={s.ts} style={{...MONO, fontSize: 12, fill: TONE[tone], fontWeight: 700}}>{t}</text>
-        ))}
+        {(fr.extra || []).map(([t, tone], i) => {
+          const tip = (EXTRA_TIP.find(([k]) => t.startsWith(k)) || [])[1];
+          return (
+            <g key={i} {...(tip ? tipProps(tip) : {})}>
+              <rect x={PX + 6} y={282 + i * 17 - 13} width={PW - 12} height={17} fill="none" pointerEvents="all" />
+              <text x={PX + 10} y={282 + i * 17} className={s.ts} style={{...MONO, fontSize: 12, fill: TONE[tone], fontWeight: 700}}>{t}</text>
+            </g>
+          );
+        })}
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="걸음" value={`${cur + 1} / ${frames.length}`} />
         <Stat label="방금 실행한 노드" value={fr.node === 'start' ? 'START' : fr.node === 'end' ? 'END' : fr.node} />
