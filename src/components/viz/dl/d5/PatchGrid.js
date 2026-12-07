@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 본문 표의 네 경우: [이미지 한 변, 패치 한 변]
 const CASES = [
@@ -33,6 +34,7 @@ function Scene() {
 export default function PatchGrid() {
   const [ci, setCi] = useState(2);
   const [size, P] = CASES[ci];
+  const {tipProps, tipLayer} = useSvgTip();
 
   const k = size / P;
   const N = k * k;
@@ -59,6 +61,7 @@ export default function PatchGrid() {
           </Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
       <div className={s.two}>
         <svg
           viewBox="0 0 300 300"
@@ -66,11 +69,17 @@ export default function PatchGrid() {
           role="img"
           aria-label={`${size}×${size} 이미지를 ${P}×${P} 패치로 잘라 가로 ${k}개, 세로 ${k}개, 모두 ${N}개의 패치를 만든 그림`}
         >
-          <Scene />
-          <g stroke="var(--ifm-font-color-base)" strokeOpacity={k > 24 ? 0.4 : 0.6} strokeWidth={k > 24 ? 0.5 : 0.8}>
-            {lines}
+          <g {...tipProps(`${size}×${size} 이미지를 ${P}×${P} 픽셀씩 잘라 가로 ${k}개, 세로 ${k}개로 나눈 모습입니다. 장면은 설명용 그림입니다.`)}>
+            <Scene />
+            <g stroke="var(--ifm-font-color-base)" strokeOpacity={k > 24 ? 0.4 : 0.6} strokeWidth={k > 24 ? 0.5 : 0.8}>
+              {lines}
+            </g>
+            <rect x={0} y={0} width="300" height="300" fill="none" pointerEvents="all" />
           </g>
-          <rect x={0} y={0} width={cell} height={cell} fill="var(--vb)" fillOpacity="0.55" stroke="var(--vb)" strokeWidth="2" />
+          <g {...tipProps(`패치 하나입니다. 가로 ${P}픽셀, 세로 ${P}픽셀이라 ${comma(P * P)}픽셀이 들어 있고, 이 패치 하나가 token 하나가 됩니다. 패치는 모두 ${comma(N)}개입니다.`)}>
+            <rect x={0} y={0} width={cell} height={cell} fill="var(--vb)" fillOpacity="0.55" stroke="var(--vb)" strokeWidth="2" />
+            <rect x={-3} y={-3} width={cell + 6} height={cell + 6} fill="none" stroke="transparent" pointerEvents="all" />
+          </g>
         </svg>
         <svg
           viewBox="0 0 300 300"
@@ -78,24 +87,35 @@ export default function PatchGrid() {
           role="img"
           aria-label={`token ${n}개의 어텐션 표 ${n}×${n}칸, 모두 ${comma(n * n)}칸으로 기준(224, 패치 16)의 ${fmt(ratio, 1)}배 면적`}
         >
-          <rect x={OX} y={OY} width={side} height={side} fill="var(--va)" fillOpacity="0.3" stroke="var(--va)" strokeWidth="2" />
-          <rect
-            x={OX}
-            y={OY}
-            width={REF}
-            height={REF}
-            fill="none"
-            stroke="var(--ifm-font-color-base)"
-            strokeWidth="1.5"
-            strokeDasharray="5 4"
-          />
-          <text x={OX + 4} y={OY + REF + 15} className={s.ts}>
-            점선: 기준 197×197
-          </text>
-          <text x="150" y="294" textAnchor="middle" className={s.ts}>
-            현재 {n} × {n} = {comma(n * n)}칸
-          </text>
+          <g {...tipProps(`지금 고른 경우의 어텐션 표입니다. token이 ${comma(n)}개(패치 ${comma(N)}개와 분류 token 1개)라서 ${comma(n)} × ${comma(n)} = ${comma(n * n)}칸이고, 면적이 칸 수에 비례합니다.`)}>
+            <rect x={OX} y={OY} width={side} height={side} fill="var(--va)" fillOpacity="0.3" stroke="var(--va)" strokeWidth="2" />
+          </g>
+          <g {...tipProps('기준이 되는 표입니다. 224×224 이미지를 패치 16으로 자르면 token이 196 + 1 = 197개이고, 표는 197 × 197 = 38,809칸입니다.')}>
+            <rect
+              x={OX}
+              y={OY}
+              width={REF}
+              height={REF}
+              fill="none"
+              stroke="var(--ifm-font-color-base)"
+              strokeWidth="1.5"
+              strokeDasharray="5 4"
+            />
+            <rect x={OX - 3} y={OY - 3} width={REF + 6} height={REF + 6} fill="none" stroke="transparent" strokeWidth="6" pointerEvents="stroke" />
+            <text x={OX + 4} y={OY + REF + 15} className={s.ts}>
+              점선: 기준 197×197
+            </text>
+            <TipMark x={OX + 4} y={OY + REF + 15} text="점선: 기준 197×197" size={11.5} anchor="start" />
+          </g>
+          <g {...tipProps('지금 고른 경우의 token 수 n을 두 번 곱한 값입니다. 표의 한 변이 n칸이라 칸 수는 n × n입니다.')}>
+            <text x="150" y="294" textAnchor="middle" className={s.ts}>
+              현재 {n} × {n} = {comma(n * n)}칸
+            </text>
+            <TipMark x={150} y={294} text={`현재 ${n} × ${n} = ${comma(n * n)}칸`} size={11.5} />
+          </g>
         </svg>
+      </div>
+      {tipLayer}
       </div>
       <Stats>
         <Stat label="패치 한 변(픽셀 수)" value={P} />

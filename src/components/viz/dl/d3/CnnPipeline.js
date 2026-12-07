@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Note, fmt, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 작은 CNN 하나를 숫자로 끝까지 따라가는 그림.
 // 6×6 이미지 → 합성곱(kernel 2장) → ReLU → 2×2 풀링 → 펴기 → 완전 연결 → softmax
@@ -33,11 +34,21 @@ const H = 318;
 const num = (v) => (v < 0 ? `−${-v}` : String(v));
 const heat = (v) => (v > 0 ? {fill: 'var(--va)', op: 0.15 + 0.3 * Math.min(1, v / 3)} : v < 0 ? {fill: 'var(--vbad)', op: 0.28} : {fill: 'none', op: 0});
 
-function Grid({x, y, cell, m, label, on = true, hi = false}) {
+// 이름표: tip(tipProps가 돌려준 props)이 있으면 hover 대상이 되고 밑에 점선이 붙는다.
+function Tag({x, y, text, bold, tip}) {
+  return (
+    <g {...tip}>
+      <text x={x} y={y} className={s.ts} style={bold ? {fontWeight: 700} : undefined}>{text}</text>
+      {tip ? <TipMark x={x} y={y} text={text} size={11.5} bold={bold} anchor="start" /> : null}
+    </g>
+  );
+}
+
+function Grid({x, y, cell, m, label, on = true, hi = false, tip}) {
   const n = m.length;
   return (
     <g opacity={on ? 1 : 0.18}>
-      <text x={x} y={y - 7} className={s.ts} style={hi ? {fontWeight: 700} : undefined}>{label}</text>
+      <Tag x={x} y={y - 7} text={label} bold={hi} tip={tip} />
       {m.map((row, i) =>
         row.map((v, j) => {
           const h = heat(v);
@@ -54,10 +65,10 @@ function Grid({x, y, cell, m, label, on = true, hi = false}) {
   );
 }
 
-function Kernel({x, y, k, label, on}) {
+function Kernel({x, y, k, label, on, tip}) {
   return (
     <g opacity={on ? 1 : 0.18}>
-      <text x={x} y={y - 7} className={s.ts}>{label}</text>
+      <Tag x={x} y={y - 7} text={label} tip={tip} />
       {k.map((row, i) =>
         row.map((v, j) => (
           <g key={`${i}-${j}`}>
@@ -111,6 +122,7 @@ export default function CnnPipeline() {
   const Y_A = 52;
   const Y_B = 184;
   const Y_IMG = 118;
+  const {tipProps, tipLayer} = useSvgTip();
   const col = (i) => st >= i;
   const hi = (i) => st === i;
 
@@ -129,26 +141,27 @@ export default function CnnPipeline() {
         <Btn onClick={() => setSt(0)}>처음으로</Btn>
         <span className={s.ts}>{st + 1} / 6단계: {STAGE[st]}</span>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="6×6 이미지가 합성곱, ReLU, 풀링, 완전 연결, softmax를 지나 클래스 점수가 되는 과정">
-        <Grid x={X_IMG} y={Y_IMG} cell={22} m={img} label="입력 6×6" hi={hi(0)} />
+        <Grid x={X_IMG} y={Y_IMG} cell={22} m={img} label="입력 6×6" hi={hi(0)} tip={tipProps('6×6 흑백 이미지입니다. 칸 값은 밝기이고 1이 밝은 칸입니다. 가운데 두 줄이 밝은 띠입니다.')} />
 
-        <Kernel x={X_K} y={Y_A} k={A} label="kernel A" on={col(1)} />
-        <Kernel x={X_K} y={Y_B} k={B} label="kernel B" on={col(1)} />
-        <Grid x={X_CONV} y={Y_A} cell={24} m={ca} label="맵 A (4×4)" on={col(1)} hi={hi(1)} />
-        <Grid x={X_CONV} y={Y_B} cell={24} m={cb} label="맵 B (4×4)" on={col(1)} hi={hi(1)} />
+        <Kernel x={X_K} y={Y_A} k={A} label="kernel A" on={col(1)} tip={tipProps('세로 경계를 찾는 도장입니다. 왼쪽 열이 −1, 오른쪽 열이 +1이라서 오른쪽이 더 밝은 자리에서 큰 값이 나옵니다.')} />
+        <Kernel x={X_K} y={Y_B} k={B} label="kernel B" on={col(1)} tip={tipProps('가로 경계를 찾는 도장입니다. 위 줄이 −1, 아래 줄이 +1이라서 아래쪽이 더 밝은 자리에서 큰 값이 나옵니다.')} />
+        <Grid x={X_CONV} y={Y_A} cell={24} m={ca} label="맵 A (4×4)" on={col(1)} hi={hi(1)} tip={tipProps('kernel A를 이미지 위로 옮겨 가며 곱해 더한 결과(feature map)입니다. 6 − 3 + 1 = 4라서 4×4이고, 큰 수가 있는 자리에 세로 경계가 있습니다.')} />
+        <Grid x={X_CONV} y={Y_B} cell={24} m={cb} label="맵 B (4×4)" on={col(1)} hi={hi(1)} tip={tipProps('kernel B로 만든 feature map입니다. 크기는 A와 같은 4×4이고, 큰 수가 있는 자리에 가로 경계가 있습니다.')} />
 
-        <Grid x={X_RELU} y={Y_A} cell={24} m={ra} label="ReLU 후 A" on={col(2)} hi={hi(2)} />
-        <Grid x={X_RELU} y={Y_B} cell={24} m={rb} label="ReLU 후 B" on={col(2)} hi={hi(2)} />
+        <Grid x={X_RELU} y={Y_A} cell={24} m={ra} label="ReLU 후 A" on={col(2)} hi={hi(2)} tip={tipProps('맵 A에서 음수를 0으로 자른 결과입니다. 그 모양이 있다는 반응(양수)만 남습니다.')} />
+        <Grid x={X_RELU} y={Y_B} cell={24} m={rb} label="ReLU 후 B" on={col(2)} hi={hi(2)} tip={tipProps('맵 B에서 음수를 0으로 자른 결과입니다.')} />
 
-        <Grid x={X_POOL} y={Y_A + 22} cell={26} m={pa} label="풀링 A" on={col(3)} hi={hi(3)} />
-        <Grid x={X_POOL} y={Y_B + 22} cell={26} m={pb} label="풀링 B" on={col(3)} hi={hi(3)} />
+        <Grid x={X_POOL} y={Y_A + 22} cell={26} m={pa} label="풀링 A" on={col(3)} hi={hi(3)} tip={tipProps('ReLU 후 A의 4×4를 2×2 덩어리 넷으로 나눠 덩어리마다 가장 큰 값만 남긴 2×2입니다.')} />
+        <Grid x={X_POOL} y={Y_B + 22} cell={26} m={pb} label="풀링 B" on={col(3)} hi={hi(3)} tip={tipProps('ReLU 후 B에 같은 풀링을 한 2×2입니다.')} />
 
         {CLASSES.map((c, i) => {
           const y = (i === 0 ? Y_A : Y_B) + 2;
           const win = st >= 5 && best === i;
           return (
-            <g key={c} opacity={col(4) ? 1 : 0.18}>
-              <rect x={X_FC} y={y} width={126} height={92} rx={8} fill={win ? 'var(--vok)' : 'none'} fillOpacity={win ? 0.16 : 0} stroke={hi(4) || win ? 'var(--vb)' : 'var(--ifm-color-emphasis-400)'} strokeWidth={hi(4) || win ? 2.5 : 1.2} />
+            <g key={c} opacity={col(4) ? 1 : 0.18} {...tipProps(`'${c}' 클래스의 점수 칸입니다. 풀링 결과 8개를 한 줄로 펴서 이 클래스의 가중치를 곱해 더한 값이 점수이고, softmax를 거친 확률이 가장 큰 클래스가 선택됩니다.`)}>
+              <rect x={X_FC} y={y} width={126} height={92} rx={8} fill={win ? 'var(--vok)' : 'none'} fillOpacity={win ? 0.16 : 0} pointerEvents="all" stroke={hi(4) || win ? 'var(--vb)' : 'var(--ifm-color-emphasis-400)'} strokeWidth={hi(4) || win ? 2.5 : 1.2} />
               <text x={X_FC + 10} y={y + 20} className={s.t} style={{fontWeight: 700}}>{c}</text>
               <text x={X_FC + 10} y={y + 44} className={s.t}>점수 = {scores[i]}</text>
               <text x={X_FC + 10} y={y + 66} className={s.t} style={{opacity: st >= 5 ? 1 : 0.25}}>확률 = {st >= 5 ? fmt(probs[i], 4) : '?'}</text>
@@ -156,13 +169,17 @@ export default function CnnPipeline() {
             </g>
           );
         })}
-        <text x={X_FC} y={Y_A - 7} className={s.ts} style={{opacity: col(4) ? 1 : 0.18}}>완전 연결 → 클래스</text>
+        <g style={{opacity: col(4) ? 1 : 0.18}}>
+          <Tag x={X_FC} y={Y_A - 7} text="완전 연결 → 클래스" tip={tipProps('완전 연결은 남은 값 8개를 한 줄로 펴서, 클래스마다 8개 전부에 가중치를 곱해 더하는 층입니다. 클래스는 분류할 항목 하나하나입니다.')} />
+        </g>
 
         {[[X_IMG + 138, 0], [X_CONV + 100, 1], [X_RELU + 100, 2], [X_POOL + 56, 3]].map(([x, i]) => (
           <text key={i} x={x} y={Y_A + 52} className={s.ts} style={{opacity: st > i ? 1 : 0.18}}>→</text>
         ))}
         <text x={X_IMG} y={H - 10} className={s.ts}>칸 색: 파랑은 양수, 빨강은 음수, 흰색은 0</text>
       </svg>
+      {tipLayer}
+      </div>
       <Note>{notes[st]}</Note>
     </Viz>
   );

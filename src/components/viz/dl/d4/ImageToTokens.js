@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 멀티모달 문서의 장난감 예를 그대로 쓴다.
 // 작은 이미지: 2x2 밝기 [1, 0, 1, 0] -> patch 1개 -> token [0.5, 0.5] (본문 계산표와 같다)
@@ -52,9 +53,9 @@ const ROWS = [
   {top: 374, h: 82},
 ];
 
-function Box({x, y, vals, cw, ch = 26, fill}) {
+function Box({x, y, vals, cw, ch = 26, fill, tip}) {
   return (
-    <g>
+    <g {...tip}>
       {vals.map((v, i) => (
         <g key={i}>
           <rect
@@ -101,6 +102,16 @@ export default function ImageToTokens() {
   });
 
   const imgW = side * CELL;
+  const {tipProps, tipLayer} = useSvgTip();
+  const STEP_TIPS = [
+    `이미지: 칸마다 밝기 0 또는 1이 있는 격자입니다. 지금은 ${side}×${side}칸입니다.`,
+    `patch: 이미지를 2×2칸씩 자른 조각입니다. patch 하나가 이미지 token 하나가 됩니다.`,
+    'patch 벡터: patch의 밝기 네 칸을 한 줄로 늘어놓은 길이 4 벡터입니다. 실제 모델에서는 vision encoder가 이 자리의 벡터를 만듭니다.',
+    'projector: 길이 4 벡터를 LLM이 받는 길이 2로 바꾸는 행렬입니다. 이 장난감에서는 첫째 칸과 셋째 칸에 0.5를 곱해 가져옵니다.',
+    'LLM 입력 줄: 이미지 token과 글 token을 한 줄로 세운 것입니다. LLM은 이 줄을 prefill에서 한꺼번에 읽습니다.',
+  ];
+  const tipPatchVec = (k, p) => `patch ${k + 1}의 밝기 네 칸 [${p.join(', ')}]을 길이 4 벡터로 둔 것입니다. 밝은 칸이 진한 주황입니다.`;
+  const tipToken = (k, t) => `patch ${k + 1}의 token [${t.map((v) => fmt(v, v === Math.round(v) ? 0 : 1)).join(', ')}]입니다. 첫째 칸 ${fmt(patches[k][0], 0)} × 0.5, 셋째 칸 ${fmt(patches[k][2], 0)} × 0.5로 만들었습니다.`;
 
   return (
     <Viz
@@ -114,6 +125,7 @@ export default function ImageToTokens() {
         <Btn on={!big} onClick={() => setSize('small')}>작은 이미지 (2×2)</Btn>
         <Btn on={big} onClick={() => setSize('large')}>큰 이미지 (4×4)</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <div style={{overflowX: 'auto'}}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -147,12 +159,14 @@ export default function ImageToTokens() {
             ['projector', '길이 4 → 2'],
             ['LLM 입력 줄', '글 token 옆'],
           ].map(([a, b], i) => (
-            <g key={a} opacity={i + 1 <= step ? 1 : 0.35}>
+            <g key={a} opacity={i + 1 <= step ? 1 : 0.35} {...tipProps(STEP_TIPS[i])}>
+              <rect x="4" y={ROWS[i].top} width="130" height="38" fill="none" pointerEvents="all" />
               <circle cx="16" cy={ROWS[i].top + 10} r="9" fill={step === i + 1 ? 'var(--va)' : 'var(--ifm-background-color)'} stroke="var(--va)" strokeWidth="1.5" />
               <text x="16" y={ROWS[i].top + 14} textAnchor="middle" className={s.ts} style={{fill: step === i + 1 ? '#fff' : 'var(--ifm-font-color-base)', fontWeight: 700}}>
                 {i + 1}
               </text>
               <text x="32" y={ROWS[i].top + 14} className={s.t} style={{fontWeight: 700, fontSize: 12.5}}>{a}</text>
+              <TipMark x={32} y={ROWS[i].top + 14} text={a} size={12.5} bold anchor="start" />
               <text x="32" y={ROWS[i].top + 31} className={s.ts}>{b}</text>
             </g>
           ))}
@@ -214,7 +228,7 @@ export default function ImageToTokens() {
             {patches.map((p, k) => (
               <g key={k}>
                 <text x={X0 + k * PITCH} y={ROWS[2].top + 12} className={s.ts}>patch {k + 1}</text>
-                <Box x={X0 + k * PITCH} y={ROWS[2].top + 20} vals={p} cw={VC} fill={(v) => tint(v)} />
+                <Box x={X0 + k * PITCH} y={ROWS[2].top + 20} vals={p} cw={VC} fill={(v) => tint(v)} tip={tipProps(tipPatchVec(k, p))} />
               </g>
             ))}
           </g>
@@ -226,8 +240,11 @@ export default function ImageToTokens() {
               return (
                 <g key={k}>
                   <line x1={cx} y1={ROWS[2].top + 50} x2={cx} y2={ROWS[3].top + 18} stroke="var(--ifm-color-emphasis-700)" strokeWidth="1.5" markerEnd="url(#itt-arrow)" />
-                  <text x={cx + 6} y={ROWS[3].top + 8} className={s.ts}>× W</text>
-                  <Box x={cx - TC} y={ROWS[3].top + 20} vals={t} cw={TC} fill={(v) => tint(v)} />
+                  <g {...tipProps('W는 projector의 행렬입니다. patch 벡터에 W를 곱해 길이를 4에서 2로 줄입니다. patch마다 같은 W를 씁니다.')}>
+                    <text x={cx + 6} y={ROWS[3].top + 8} className={s.ts}>× W</text>
+                    <TipMark x={cx + 6} y={ROWS[3].top + 8} text="× W" size={11.5} anchor="start" />
+                  </g>
+                  <Box x={cx - TC} y={ROWS[3].top + 20} vals={t} cw={TC} fill={(v) => tint(v)} tip={tipProps(tipToken(k, t))} />
                 </g>
               );
             })}
@@ -237,21 +254,26 @@ export default function ImageToTokens() {
           <g {...rowProps(4)}>
             <text x={X0} y={ROWS[4].top + 12} className={s.ts}>이미지</text>
             {tokens.map((t, k) => (
-              <Box key={k} x={X0 + k * (2 * TC + GAP)} y={ROWS[4].top + 18} vals={t} cw={TC} fill={(v) => tint(v)} />
+              <Box key={k} x={X0 + k * (2 * TC + GAP)} y={ROWS[4].top + 18} vals={t} cw={TC} fill={(v) => tint(v)} tip={tipProps(tipToken(k, t))} />
             ))}
             <text x={X0 + n * (2 * TC + GAP) + 10} y={ROWS[4].top + 12} className={s.ts}>글 token</text>
-            <Box x={X0 + n * (2 * TC + GAP) + 10} y={ROWS[4].top + 18} vals={TEXT_TOKEN} cw={TC} fill={(v) => `color-mix(in srgb, var(--va) ${Math.round(v * 60)}%, transparent)`} />
+            <Box x={X0 + n * (2 * TC + GAP) + 10} y={ROWS[4].top + 18} vals={TEXT_TOKEN} cw={TC} fill={(v) => `color-mix(in srgb, var(--va) ${Math.round(v * 60)}%, transparent)`} tip={tipProps('질문 같은 글을 token으로 바꾼 벡터입니다. 이 예에서는 [1, 0] 하나입니다. 이미지 token과 길이가 같아야 한 줄에 설 수 있습니다.')} />
             <path
               d={`M${X0} ${ROWS[4].top + 52} v6 H${X0 + n * (2 * TC + GAP) + 10 + 2 * TC} v-6`}
               fill="none"
               stroke="var(--ifm-color-emphasis-600)"
               strokeWidth="1.5"
             />
-            <text x={X0} y={ROWS[4].top + 72} className={s.ts}>
-              LLM이 prefill에서 함께 읽는 줄: token {lineLen}개
-            </text>
+            <g {...tipProps('prefill은 LLM이 입력 token을 처음에 한꺼번에 읽는 구간입니다. 이미지 token도 글 token과 똑같이 이 구간에서 읽힙니다.')}>
+              <text x={X0} y={ROWS[4].top + 72} className={s.ts}>
+                LLM이 prefill에서 함께 읽는 줄: token {lineLen}개
+              </text>
+              <TipMark x={X0 + 38} y={ROWS[4].top + 72} text="prefill" size={11.5} anchor="start" />
+            </g>
           </g>
         </svg>
+      </div>
+      {tipLayer}
       </div>
       <Stats>
         <Stat label="이미지" value={`${side}×${side}칸`} />

@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 본문과 같은 설정: 입력 7칸, 창 3칸, 출력 5칸
 const X = [3, 1, 4, 1, 5, 9, 2];
@@ -38,6 +39,15 @@ export default function FilterSlide() {
   const stampLeft = Math.min(W - 200, Math.max(40, sx - 97));
   const cellX = (j) => stampLeft + j * 50;
 
+  const {tipProps, tipLayer} = useSvgTip();
+  // 이름표: 풀이가 있으면 hover 대상이 되고 밑에 점선이 붙는다.
+  const tag = (x, y, text, tip) => (
+    <g {...tipProps(tip)}>
+      <text x={x} y={y} className={s.ts}>{text}</text>
+      <TipMark x={x} y={y} text={text} size={11.5} anchor="start" />
+    </g>
+  );
+
   const note = !has
     ? '입력 7칸 위에 3칸짜리 창을 놓고 한 칸씩 옮기며 출력을 만듭니다. 다음 버튼을 눌러 보세요.'
     : shared
@@ -56,14 +66,15 @@ export default function FilterSlide() {
         <Btn onClick={() => setSt(Math.min(O, st + 1))}>다음</Btn>
         <span className={s.ts}>{st} / {O}자리</span>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="입력 위에서 창을 옮기며 같은 가중치를 쓰거나 자리마다 다른 가중치를 쓰는 모습">
-        <text x={4} y={14} className={s.ts}>입력</text>
+        {tag(4, 14, '입력', '입력 7칸입니다. x1부터 x7까지 값이 하나씩 들어 있습니다.')}
         {X.map((v, i) => {
           const inWin = has && i >= p && i < p + K;
           const c = inWin ? COL[i - p] : 'var(--ifm-font-color-base)';
           return (
-            <g key={i}>
-              <rect x={left(i)} y={IY} width={BW} height={BH} rx={6} fill={inWin ? c : 'none'} fillOpacity={inWin ? 0.14 : 0} stroke={c} strokeWidth={inWin ? 3 : 1.4} />
+            <g key={i} {...tipProps(inWin ? `x${i + 1}: 입력 값 ${v}입니다. 지금 창 안의 칸이라 필터의 ${NAMES[i - p]} 값과 곱합니다.` : `x${i + 1}: 입력 값 ${v}입니다. 지금 창 밖의 칸이라 이번 출력 계산에는 쓰이지 않습니다.`)}>
+              <rect x={left(i)} y={IY} width={BW} height={BH} rx={6} fill={inWin ? c : 'none'} fillOpacity={inWin ? 0.14 : 0} stroke={c} strokeWidth={inWin ? 3 : 1.4} pointerEvents="all" />
               <text x={left(i) + BW / 2} y={IY + 15} textAnchor="middle" className={s.ts}>x{i + 1}</text>
               <text x={left(i) + BW / 2} y={IY + 31} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{v}</text>
             </g>
@@ -76,8 +87,8 @@ export default function FilterSlide() {
               <line key={j} x1={cellX(j) + 22} y1={SY} x2={left(p + j) + BW / 2} y2={IY + BH} stroke={COL[j]} strokeWidth={2} />
             ))}
             {[0, 1, 2, 3].map((j) => (
-              <g key={j}>
-                <rect x={cellX(j)} y={SY} width={44} height={SH} rx={6} fill={COL[j]} fillOpacity={0.12} stroke={COL[j]} strokeWidth={2} />
+              <g key={j} {...tipProps(`${NAMES[j]}: ${j < 3 ? `창 안 ${j + 1}번째 칸에 곱하는 가중치입니다.` : '곱하지 않고 마지막에 더하는 값입니다.'} ${shared ? '모든 자리가 같은 값을 돌려 씁니다.' : `${p + 1}번째 자리 전용이라 자리마다 따로 배웁니다.`}`)}>
+                <rect x={cellX(j)} y={SY} width={44} height={SH} rx={6} fill={COL[j]} fillOpacity={0.12} stroke={COL[j]} strokeWidth={2} pointerEvents="all" />
                 <text x={cellX(j) + 22} y={SY + 16} textAnchor="middle" style={{fill: COL[j], fontSize: 12, fontWeight: 700}}>
                   {NAMES[j]}{shared ? '' : SUB[p]}
                 </text>
@@ -86,26 +97,29 @@ export default function FilterSlide() {
                 </text>
               </g>
             ))}
-            <text x={stampLeft - 4} y={SY + 25} textAnchor="end" className={s.ts}>필터</text>
+            <g {...tipProps('필터는 창 안 칸에 곱하는 가중치 a, b, c와 더하는 편향을 묶어 부르는 말입니다. 3 + 1 = 4개입니다.')}>
+              <text x={stampLeft - 4} y={SY + 25} textAnchor="end" className={s.ts}>필터</text>
+              <TipMark x={stampLeft - 4} y={SY + 25} text="필터" size={11.5} anchor="end" />
+            </g>
             <line x1={sx} y1={SY + SH} x2={sx} y2={OY - 2} stroke="var(--ifm-font-color-base)" strokeWidth={2} />
             <polygon points={`${sx},${OY} ${sx - 5},${OY - 9} ${sx + 5},${OY - 9}`} fill="var(--ifm-font-color-base)" />
           </g>
         ) : null}
 
-        <text x={4} y={OY - 6} className={s.ts}>출력</text>
+        {tag(4, OY - 6, '출력', '출력 5칸입니다. 7칸 위에 3칸 창이 놓일 수 있는 자리가 7 − 3 + 1 = 5곳이라 5칸이 나옵니다.')}
         {Y.map((v, k) => {
           const on = k < st;
           const cur = k === p;
           return (
-            <g key={k} opacity={on ? 1 : 0.3}>
-              <rect x={outC(k) - BW / 2} y={OY} width={BW} height={BH} rx={6} fill="none" stroke="var(--ifm-font-color-base)" strokeWidth={cur ? 3.5 : 1.4} />
+            <g key={k} opacity={on ? 1 : 0.3} {...tipProps(on ? `y${k + 1}: ${k + 1}번째 자리의 출력입니다. 창 3칸에 필터를 곱해 더한 값이고${shared ? `, 이 그림의 값은 ${Y[k]}입니다.` : ', 이 자리 전용 값으로 계산했습니다.'}` : `y${k + 1}: 아직 창이 오지 않은 자리입니다. 다음 버튼을 누르면 계산됩니다.`)}>
+              <rect x={outC(k) - BW / 2} y={OY} width={BW} height={BH} rx={6} fill="none" stroke="var(--ifm-font-color-base)" strokeWidth={cur ? 3.5 : 1.4} pointerEvents="all" />
               <text x={outC(k)} y={OY + 15} textAnchor="middle" className={s.ts}>y{k + 1}</text>
               <text x={outC(k)} y={OY + 31} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{on && shared ? v : on ? '✓' : '?'}</text>
             </g>
           );
         })}
 
-        <text x={4} y={242} className={s.ts}>지금까지 쓴 서로 다른 학습 값</text>
+        {tag(4, 242, '지금까지 쓴 서로 다른 학습 값', '학습으로 정해야 하는 값의 개수입니다. 칸 하나가 값 하나이고, 필터 하나는 가중치 3개와 편향 1개로 4칸입니다. 공유하면 4칸에 머물고, 따로 두면 자리가 늘 때마다 4칸씩 늘어납니다.')}
         {Array.from({length: 20}, (_, n) => {
           const x = 24 + n * 15;
           const on = n < used;
@@ -116,6 +130,8 @@ export default function FilterSlide() {
           {shared ? '4개 (자리가 늘어도 그대로)' : `4개 × ${Math.min(st, O)}자리 (자리마다 새로)`}
         </text>
       </svg>
+      {tipLayer}
+      </div>
       <Note>{note}</Note>
       {done ? (
         <Note>

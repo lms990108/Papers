@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 import {E2, path2, tr} from './lib';
 
 // 두 파라미터의 오차 곡면 E(w1, w2) = (w1 - 3)^2 + 10 (w2 - 1)^2 위를 경사하강법으로 내려가는 모습.
@@ -52,6 +53,7 @@ function project(p, yaw, pitch) {
 }
 
 export default function LossSurface3D() {
+  const {tipProps, tipLayer} = useSvgTip();
   const [eps, setEps] = useState(0.09);
   const [step, setStep] = useState(MAXSTEP);
   const [playing, setPlaying] = useState(false);
@@ -215,7 +217,7 @@ export default function LossSurface3D() {
         <Btn onClick={() => { setPlaying(false); setStep(step >= MAXSTEP ? 0 : step + 1); }}>다음 걸음</Btn>
         <Btn onClick={() => tiltTo(pitch >= 89 ? TILT : TOP)}>{pitch >= 89 ? '입체로 보기' : '위에서 보기 (등고선)'}</Btn>
       </Controls>
-      <div style={{overflowX: 'auto'}}>
+      <div className={s.tipWrap} style={{overflowX: 'auto'}}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -250,17 +252,34 @@ export default function LossSurface3D() {
                 <polyline points={sl.pts.map((v) => `${v.X.toFixed(1)},${v.Y.toFixed(1)}`).join(' ')} fill="none" stroke="#111" strokeWidth={3} strokeDasharray={sl.dash} strokeLinecap="round" strokeLinejoin="round" />
               </g>
             ))}
-            <text x={sliceA[sliceA.length - 1].X + 6} y={sliceA[sliceA.length - 1].Y} className={s.ts} style={{fontWeight: 700}}>w₂ = 1 단면</text>
-            <text x={sliceB[sliceB.length - 1].X + 6} y={sliceB[sliceB.length - 1].Y} className={s.ts} style={{fontWeight: 700}}>w₁ = 3 단면 (열 배 가파름)</text>
+            <g {...tipProps('w₂를 1에 고정하고 곡면을 자른 단면입니다. 단면의 모양은 E = (w₁ − 3)²으로, 앞에서 본 포물선과 같습니다.')}>
+              <rect x={sliceA[sliceA.length - 1].X + 4} y={sliceA[sliceA.length - 1].Y - 13} width={66} height={17} fill="transparent" pointerEvents="all" />
+              <text x={sliceA[sliceA.length - 1].X + 6} y={sliceA[sliceA.length - 1].Y} className={s.ts} style={{fontWeight: 700}}>w₂ = 1 단면</text>
+              <TipMark x={sliceA[sliceA.length - 1].X + 6} y={sliceA[sliceA.length - 1].Y} text="w₂ = 1 단면" size={11.5} bold anchor="start" />
+            </g>
+            <g {...tipProps('w₁을 3에 고정하고 곡면을 자른 단면입니다. 단면의 모양은 E = 10(w₂ − 1)²이라 같은 포물선보다 열 배 가파릅니다.')}>
+              <rect x={sliceB[sliceB.length - 1].X + 4} y={sliceB[sliceB.length - 1].Y - 13} width={150} height={17} fill="transparent" pointerEvents="all" />
+              <text x={sliceB[sliceB.length - 1].X + 6} y={sliceB[sliceB.length - 1].Y} className={s.ts} style={{fontWeight: 700}}>w₁ = 3 단면 (열 배 가파름)</text>
+              <TipMark x={sliceB[sliceB.length - 1].X + 6} y={sliceB[sliceB.length - 1].Y} text="w₁ = 3 단면 (열 배 가파름)" size={11.5} bold anchor="start" />
+            </g>
           </g>
         ) : null}
-        <text x={axis1.X} y={axis1.Y + 4} className={s.ts} style={{fontWeight: 700}}>w₁</text>
-        <text x={axis2.X} y={axis2.Y + 4} className={s.ts} style={{fontWeight: 700}}>w₂</text>
+        <g {...tipProps('첫 번째 파라미터 w₁의 축입니다. 평면의 한 점 (w₁, w₂)이 파라미터 한 쌍이고, 그 위의 높이가 오차입니다. 정답은 w₁ = 3입니다.')}>
+          <rect x={axis1.X - 2} y={axis1.Y - 10} width={24} height={18} fill="transparent" pointerEvents="all" />
+          <text x={axis1.X} y={axis1.Y + 4} className={s.ts} style={{fontWeight: 700}}>w₁</text>
+          <TipMark x={axis1.X} y={axis1.Y + 4} text="w₁" size={11.5} bold anchor="start" />
+        </g>
+        <g {...tipProps('두 번째 파라미터 w₂의 축입니다. 오차가 w₂ 쪽으로 열 배 가파르게 변하므로 이 방향이 먼저 흔들립니다. 정답은 w₂ = 1입니다.')}>
+          <rect x={axis2.X - 2} y={axis2.Y - 10} width={24} height={18} fill="transparent" pointerEvents="all" />
+          <text x={axis2.X} y={axis2.Y + 4} className={s.ts} style={{fontWeight: 700}}>w₂</text>
+          <TipMark x={axis2.X} y={axis2.Y + 4} text="w₂" size={11.5} bold anchor="start" />
+        </g>
 
         {inside.length > 1 ? (
           <g>
             <polyline points={inside.map((p) => { const f = floorPt(p); return `${f.X},${f.Y}`; }).join(' ')} fill="none" stroke="var(--ifm-font-color-base)" strokeOpacity={0.55} strokeDasharray="4 3" strokeWidth={1.5} />
             <polyline points={inside.map((p) => { const f = surf(p); return `${f.X},${f.Y}`; }).join(' ')} fill="none" stroke="var(--vc)" strokeWidth={2.5} />
+            <polyline points={inside.map((p) => { const f = surf(p); return `${f.X},${f.Y}`; }).join(' ')} fill="none" stroke="transparent" strokeWidth={12} pointerEvents="stroke" {...tipProps('공이 지나온 길입니다. 점 하나가 걸음 하나이고, 곡면 위에서 본 길입니다. 점선은 같은 길을 바닥 평면에 내린 그림자입니다.')} />
             {inside.map((p, i) => {
               const f = surf(p);
               return <circle key={i} cx={f.X} cy={f.Y} r={3} fill="var(--vc)" />;
@@ -272,16 +291,21 @@ export default function LossSurface3D() {
           <g>
             <line x1={surf(cur).X} y1={surf(cur).Y} x2={floorPt(cur).X} y2={floorPt(cur).Y} stroke="var(--vbad)" strokeDasharray="2 2" />
             {arrow ? (
-              <g>
+              <g {...tipProps('가장 가파른 내리막 방향(−기울기)입니다. 두 파라미터의 기울기를 함께 써서 정해지고, 등고선과 직각을 이룹니다.')}>
                 <line x1={arrow.a.X} y1={arrow.a.Y} x2={arrow.b.X} y2={arrow.b.Y} stroke="var(--vok)" strokeWidth={3} />
+                <line x1={arrow.a.X} y1={arrow.a.Y} x2={arrow.b.X} y2={arrow.b.Y} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
                 <polygon points={arrow.head} fill="var(--vok)" />
               </g>
             ) : null}
-            <circle cx={surf(cur).X} cy={surf(cur).Y} r={6.5} fill="var(--vbad)" stroke="#fff" strokeWidth={2} />
+            <g {...tipProps(`지금 위치입니다. (w₁, w₂) = (${tr(cur[0], 3)}, ${tr(cur[1], 3)})이고 오차는 ${tr(E2(cur[0], cur[1]), 3)}입니다.`)}>
+              <circle cx={surf(cur).X} cy={surf(cur).Y} r={13} fill="transparent" pointerEvents="all" />
+              <circle cx={surf(cur).X} cy={surf(cur).Y} r={6.5} fill="var(--vbad)" stroke="#fff" strokeWidth={2} />
+            </g>
           </g>
         ) : null}
         <text x={8} y={H - 8} className={s.ts}>색이 주황일수록 오차가 큽니다</text>
       </svg>
+      {tipLayer}
       </div>
       <Stats>
         <Stat label="걸음 수" value={`${step} / ${MAXSTEP}`} />
