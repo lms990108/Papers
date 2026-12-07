@@ -5,6 +5,8 @@ mdx:
   format: mdx
 ---
 
+import RagEvaluationStageBlame from '@site/src/components/viz/eval/RagEvaluationStageBlame';
+import RagEvaluationMetricCalc from '@site/src/components/viz/eval/RagEvaluationMetricCalc';
 import Quiz from '@site/src/components/viz/Quiz';
 
 RAG 평가는 검색과 생성을 따로 채점해서 답이 틀렸을 때 어느 쪽을 고쳐야 하는지 가리는 일입니다. Ragas는 그 채점 지표(faithfulness, context recall 등)를 계산해 주는 도구입니다. 계산의 대부분을 LLM 심판이 맡습니다. 2026년 11월 기준 정리이고 지표 이름과 API는 버전마다 바뀌므로 공식 문서를 확인하세요.
@@ -26,13 +28,11 @@ RAG 평가는 검색과 생성을 따로 채점해서 답이 틀렸을 때 어�
 | C | 개정 전 규정 "연차는 12일입니다" | "12일입니다" | 틀림 | 검색도 생성도 정상, 색인된 문서가 낡음 |
 | D | 병가 청크만 | "15일입니다" | 맞음 | 검색 실패를 모델의 일반 지식이 우연히 가림 |
 
-A, B, C는 똑같이 틀림인데 고칠 곳이 청킹, prompt, 문서 갱신으로 다릅니다. D는 만점이지만 규정이 바뀌면 바로 틀립니다. 그래서 검색이 가져온 것과 생성이 쓴 것을 따로 잽니다.
+A, B, C는 똑같이 틀림인데 고칠 곳이 청킹, prompt, 문서 갱신으로 다릅니다. D는 만점이지만 규정이 바뀌면 바로 틀립니다. 이 때문에 검색이 가져온 것과 생성이 쓴 것을 따로 잽니다. 검색 쪽은 context precision과 context recall, 생성 쪽은 faithfulness와 response relevancy라는 지표로 재는데, 각 지표의 뜻은 아래 "동작 방식"에서 풀어 씁니다. 그림 위쪽에는 지표마다 맡는 구간을, 아래쪽에는 위 표의 네 경우를 단계별로 다시 채점한 결과를 그렸습니다.
 
-```text
-질문 ─▶ 검색 ─▶ 청크 ─▶ 생성 ─▶ 답
-        └ context precision        └ faithfulness
-          context recall             response relevancy
-```
+<RagEvaluationStageBlame />
+
+그림 아래쪽에서 A, B, C는 최종 채점이 같아도 실패한 칸이 서로 다릅니다. D는 최종 채점이 맞음인데 검색 칸이 실패로 남아 있습니다.
 
 Ragas의 원 논문(Es 외, 2023)은 사람이 만든 정답 없이도 이런 지표를 계산하는 방법을 제안했습니다. 현재 문서의 지표 중에는 정답 레퍼런스(reference)를 요구하는 것도 있어서 아래에서 구분해서 봅니다.
 
@@ -61,9 +61,11 @@ recall@k, MRR 같은 검색 지표는 정답 청크 ID를 이미 알 때 쓰는 
 
 ### 계산 따라가기
 
-규정 청크 두 개가 있습니다. [1] "연차는 15일입니다. 입사 첫해는 11일입니다." [2] "병가는 연차와 별도입니다."
+규정 청크 두 개가 있습니다. [1] "연차는 15일입니다. 입사 첫해는 11일입니다." [2] "병가는 연차와 별도입니다." reference는 사람이 써 둔 정답 내용입니다. 아래 그림에서는 이 청크로 세 지표를 위에서부터 faithfulness, context recall, context precision 순서로 계산합니다. ✓와 ✗는 LLM의 판정입니다.
 
-먼저 faithfulness입니다. 답이 이렇습니다. "연차는 15일입니다. 입사 첫해는 11일입니다. 병가는 연차와 별도입니다. 미사용 연차는 수당으로 지급됩니다." 주장이 4개로 쪼개지고 LLM의 판정은 이렇습니다.
+<RagEvaluationMetricCalc />
+
+먼저 faithfulness입니다(그림 위쪽 패널). 답은 이렇게 나왔습니다. "연차는 15일입니다. 입사 첫해는 11일입니다. 병가는 연차와 별도입니다. 미사용 연차는 수당으로 지급됩니다." 이 답을 주장 4개로 쪼개면 LLM의 판정은 이렇습니다.
 
 | 주장 | context에서 뒷받침 |
 | --- | --- |
@@ -76,9 +78,9 @@ recall@k, MRR 같은 검색 지표는 정답 청크 ID를 이미 알 때 쓰는 
 \text{faithfulness} = \frac{3}{4} = 0.75
 \]
 
-다음은 context recall입니다. reference가 "연차는 15일이고 입사 첫해는 11일이며 병가는 연차와 별도입니다"라면 주장은 3개입니다. 검색이 [1]만 가져왔다면 앞의 둘만 뒷받침되어 \(2/3 \approx 0.67\)입니다. [2]를 놓쳤다는 신호가 점수에 그대로 나옵니다.
+다음은 context recall입니다(그림 가운데 패널). reference가 "연차는 15일이고 입사 첫해는 11일이며 병가는 연차와 별도입니다"라면 주장은 3개입니다. 검색이 [1]만 가져왔다면 앞의 둘만 뒷받침되므로 \(2/3 \approx 0.67\)이 됩니다. [2]를 놓쳤다는 신호가 점수에 그대로 나옵니다.
 
-끝으로 context precision입니다. 청크 3개가 쓸모 있음(1) 또는 없음(0)으로 판정됐다고 합시다. 현재 문서의 식은 쓸모 있는 위치에서만 Precision@k를 더해 쓸모 있는 청크 수로 나눕니다. Precision@k는 상위 k개 중 쓸모 있는 청크의 비율이라서(자세한 정의는 [검색 지표](./retrieval-metrics.md)) 아래 표의 k=2: 2/2는 2위까지 2개 중 2개가 쓸모 있다는 뜻입니다. 같은 청크를 순서만 바꿔 넣어 봅니다.
+끝으로 context precision입니다(그림 아래쪽 패널). 청크 3개가 쓸모 있음(1) 또는 없음(0)으로 판정됐다고 합시다. 현재 문서의 식은 쓸모 있는 위치에서만 Precision@k를 더해 쓸모 있는 청크 수로 나눕니다. Precision@k는 상위 k개 중 쓸모 있는 청크의 비율입니다(자세한 정의는 [검색 지표](./retrieval-metrics.md)). 아래 표의 k=2: 2/2는 2위까지 2개 중 2개가 쓸모 있다는 뜻입니다. 같은 청크를 순서만 바꿔 넣어 봅니다.
 
 | 순위 판정 | Precision@k가 더해지는 위치 | 점수 |
 | --- | --- | --- |
