@@ -1,5 +1,6 @@
 import React from 'react';
 import {Viz, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // RNN은 단어를 읽을 때마다 상태를 갱신해 마지막 상태 하나만 넘기고(위), 어텐션은 token 벡터를 모두 남겨 두고 비율로 골라 읽는다(아래)는 점을 비교하는 정적 그림.
 // 색: 입력 token마다 고정색(I 파랑, read 보라, a 초록, book 장미색), 출력 단어와 읽는 선은 주황(--vb), 요약 벡터는 회색 굵은 테두리.
@@ -94,13 +95,42 @@ const TB_W = TB_LAB_W + TB_COL_W * INPUTS.length;
 const fmt2 = (x) => x.toFixed(2);
 const pctText = (x) => `${Math.round(x * 100)}%`;
 
-function Box({cx, y, w, label, fill, stroke, sw = 1.5, dash, textFill = BASE, bold = false, opacity = 1}) {
+// 조사 을/를: 한글은 받침으로, 영어 token은 읽는 소리로 정한다(I 아이, read 리드, a 에이, book 북).
+const LATIN_EUL = {I: '를', read: '를', a: '를', book: '을'};
+const eul = (w) => {
+  const c = w.charCodeAt(w.length - 1);
+  if (c >= 0xac00 && c <= 0xd7a3) return (c - 0xac00) % 28 ? '을' : '를';
+  return LATIN_EUL[w] || '를';
+};
+
+// hover 설명
+const SHARE_NOTE = ' 띠의 색은 이 상태에 남은 단어별 몫입니다(예).';
+const TIP_TOP_IN = '입력 단어입니다. 순환 신경망은 왼쪽부터 한 단어씩 읽습니다.';
+const TIP_STATE = [
+  `h1: I만 읽은 상태입니다. 지금까지 읽은 내용을 숫자 512개에 담아 둡니다.${SHARE_NOTE}`,
+  `h2: h1에 read를 더해 덮어쓴 상태입니다. 칸 수는 512개 그대로라서 I가 차지하던 몫이 줄어듭니다.${SHARE_NOTE}`,
+  `h3: a까지 읽은 상태입니다. I의 몫은 20%로 줄었습니다.${SHARE_NOTE}`,
+  `h4: 네 단어를 모두 읽은 마지막 상태입니다. 출력 쪽이 받는 것은 이 숫자 512개뿐입니다.${SHARE_NOTE}`,
+];
+const TIP_VECTOR = '벡터는 숫자를 한 줄로 늘어놓은 묶음이고, 칸 하나가 숫자 하나입니다. 문장이 5 token이든 100 token이든 이 512칸에 담아야 합니다.';
+const TIP_TOP_OUT = '번역문의 단어입니다. 어느 단어를 쓰든 h4 하나만 보고 씁니다.';
+const TIP_FOCUS_OUT = '지금 쓰는 출력 단어입니다. 단어를 하나 쓸 때마다 입력 token을 읽을 비율을 새로 정합니다.';
+const TIP_DIM_OUT = '앞뒤에 쓰는 출력 단어입니다. 이 단어들의 비율은 아래 표에 있습니다.';
+const tipVec = (tok) => `${tok}의 벡터입니다. 입력 token마다 만든 벡터를 요약하지 않고 그대로 남겨 둡니다.`;
+const tipLink = (tok, ratio) => `'${OUTPUTS[FOCUS]}'${eul(OUTPUTS[FOCUS])} 쓸 때 ${tok}의 벡터를 ${ratio}만큼 섞습니다.`;
+const tipRow = (word) => `'${word}'${eul(word)} 쓸 때의 비율입니다. 한 줄의 합은 1입니다.`;
+const tipCol = (tok) => `${tok}${eul(tok)} 출력 단어마다 얼마나 읽는지 보여 주는 열입니다.`;
+const tipCell = (word, tok, v) => `'${word}'${eul(word)} 쓸 때 ${tok}${eul(tok)} ${v}만큼 읽습니다.`;
+
+// tip: tipProps(...)가 돌려준 props. 있으면 상자 전체가 hover 대상이 되고 라벨 밑에 점선이 붙는다.
+function Box({cx, y, w, label, fill, stroke, sw = 1.5, dash, textFill = BASE, bold = false, opacity = 1, tip}) {
   return (
-    <g opacity={opacity}>
-      <rect x={cx - w / 2} y={y} width={w} height={BOX_H} rx={7} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={dash} />
+    <g opacity={opacity} {...tip}>
+      <rect x={cx - w / 2} y={y} width={w} height={BOX_H} rx={7} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={dash} pointerEvents="all" />
       <text x={cx} y={y + 19} textAnchor="middle" className={s.t} style={{fill: textFill, fontWeight: bold ? 700 : 500}}>
         {label}
       </text>
+      {tip ? <TipMark x={cx} y={y + 19} text={label} bold={bold} /> : null}
     </g>
   );
 }
@@ -111,12 +141,14 @@ export default function BottleneckCompare() {
   const stripW = ST_W - ST_PAD * 2;
   const bOutBottom = B_OUT_Y + BOX_H;
   const last = INPUTS.length - 1;
+  const {tipProps, tipLayer} = useSvgTip();
 
   return (
     <Viz
       title="입력을 한 벡터로 요약할 때와 어텐션으로 읽을 때"
       caption="위: 순환 신경망은 단어를 하나씩 읽으며 상태를 갱신하고, 마지막 상태 하나만 출력 쪽에 넘깁니다. 띠의 색은 그 상태에 남은 각 단어의 몫으로, 앞 단어일수록 줄어듭니다. 아래: 어텐션은 입력 token의 벡터를 모두 남겨 두고, 출력 단어를 하나 쓸 때마다 어느 token을 얼마나 읽을지 비율을 새로 정합니다. 띠의 몫과 비율 값은 설명을 위한 예입니다."
     >
+      <div className={s.tipWrap}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -166,7 +198,7 @@ export default function BottleneckCompare() {
         ))}
 
         {INPUTS.map((t, i) => (
-          <Box key={`tin-${t}`} cx={IN_CX[i]} y={T_IN_Y} w={IN_W} label={t} fill={tint(TOK_COLOR[i], 24)} stroke={TOK_COLOR[i]} />
+          <Box key={`tin-${t}`} cx={IN_CX[i]} y={T_IN_Y} w={IN_W} label={t} fill={tint(TOK_COLOR[i], 24)} stroke={TOK_COLOR[i]} tip={tipProps(TIP_TOP_IN)} />
         ))}
 
         {/* 상태 상자: 이름, I의 몫, 각 token의 몫을 보여 주는 띠 */}
@@ -175,7 +207,7 @@ export default function BottleneckCompare() {
           const x0 = x - ST_W / 2;
           let acc = 0;
           return (
-            <g key={`st-${i}`}>
+            <g key={`st-${i}`} {...tipProps(TIP_STATE[i])}>
               <rect
                 x={x0}
                 y={ST_Y}
@@ -189,6 +221,7 @@ export default function BottleneckCompare() {
               <text x={x0 + 8} y={ST_Y + 16} className={s.t} style={{fontWeight: 700}}>
                 {`h${i + 1}`}
               </text>
+              <TipMark x={x0 + 8} y={ST_Y + 16} text={`h${i + 1}`} bold anchor="start" />
               <text x={x0 + ST_W - 8} y={ST_Y + 16} textAnchor="end" className={s.ts} style={{fill: TOK_COLOR[0], fontWeight: 600}}>
                 {`I ${pctText(SHARES[i][0])}`}
               </text>
@@ -217,15 +250,20 @@ export default function BottleneckCompare() {
         {OUT_CX.map((x, i) => (
           <line key={`to-${OUTPUTS[i]}`} x1={x} y1={BUS_Y} x2={x} y2={T_OUT_Y - 1} stroke={MUTED} strokeWidth={1.5} markerEnd="url(#bnArrow)" />
         ))}
-        <text x={IN_CX[last] + 7} y={stBottom + 16} className={s.ts} style={{fontWeight: 700}}>
-          요약 벡터
-        </text>
-        <text x={IN_CX[last] + 7} y={stBottom + 30} className={s.ts} style={{fontWeight: 700}}>
-          (512칸)
-        </text>
+        <g {...tipProps(TIP_VECTOR)}>
+          <rect x={IN_CX[last] + 5} y={stBottom + 4} width={62} height={32} fill="none" pointerEvents="all" />
+          <text x={IN_CX[last] + 7} y={stBottom + 16} className={s.ts} style={{fontWeight: 700}}>
+            요약 벡터
+          </text>
+          <TipMark x={IN_CX[last] + 7} y={stBottom + 16} text="요약 벡터" size={11.5} bold anchor="start" />
+          <text x={IN_CX[last] + 7} y={stBottom + 30} className={s.ts} style={{fontWeight: 700}}>
+            (512칸)
+          </text>
+          <TipMark x={IN_CX[last] + 7} y={stBottom + 30} text="(512칸)" size={11.5} bold anchor="start" />
+        </g>
 
         {OUTPUTS.map((t, i) => (
-          <Box key={`tout-${t}`} cx={OUT_CX[i]} y={T_OUT_Y} w={OUT_W} label={t} fill={tint(CB, 14)} stroke={CB} />
+          <Box key={`tout-${t}`} cx={OUT_CX[i]} y={T_OUT_Y} w={OUT_W} label={t} fill={tint(CB, 14)} stroke={CB} tip={tipProps(TIP_TOP_OUT)} />
         ))}
         <text x={CX} y={T_OUT_NOTE_Y} textAnchor="middle" className={s.ts}>
           출력 단어는 모두 h4만 봅니다
@@ -240,24 +278,27 @@ export default function BottleneckCompare() {
 
         {/* 책을 -> 입력 token 벡터: 선 굵기가 읽는 비율 */}
         {IN_CX.map((x, i) => (
-          <line
-            key={`bl-${INPUTS[i]}`}
-            x1={OUT_CX[FOCUS]}
-            y1={bOutBottom}
-            x2={x}
-            y2={B_IN_Y}
-            stroke={CB}
-            strokeOpacity={0.85}
-            strokeWidth={MIN_STROKE + RATIOS[i] * STROKE_PER_RATIO}
-            strokeLinecap="round"
-          />
+          <g key={`bl-${INPUTS[i]}`} {...tipProps(tipLink(INPUTS[i], fmt2(RATIOS[i])))}>
+            <line
+              x1={OUT_CX[FOCUS]}
+              y1={bOutBottom}
+              x2={x}
+              y2={B_IN_Y}
+              stroke={CB}
+              strokeOpacity={0.85}
+              strokeWidth={MIN_STROKE + RATIOS[i] * STROKE_PER_RATIO}
+              strokeLinecap="round"
+            />
+            {/* 얇은 선에서도 잘 잡히도록 투명한 굵은 선을 겹친다 */}
+            <line x1={OUT_CX[FOCUS]} y1={bOutBottom} x2={x} y2={B_IN_Y} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
+          </g>
         ))}
 
         {OUTPUTS.map((t, i) =>
           i === FOCUS ? (
-            <Box key={`bout-${t}`} cx={OUT_CX[i]} y={B_OUT_Y} w={OUT_W} label={t} fill={tint(CB, 26)} stroke={CB} sw={3} bold />
+            <Box key={`bout-${t}`} cx={OUT_CX[i]} y={B_OUT_Y} w={OUT_W} label={t} fill={tint(CB, 26)} stroke={CB} sw={3} bold tip={tipProps(TIP_FOCUS_OUT)} />
           ) : (
-            <Box key={`bout-${t}`} cx={OUT_CX[i]} y={B_OUT_Y} w={OUT_W} label={t} fill="none" stroke={MUTED} sw={1} dash="4 3" textFill={MUTED} opacity={0.5} />
+            <Box key={`bout-${t}`} cx={OUT_CX[i]} y={B_OUT_Y} w={OUT_W} label={t} fill="none" stroke={MUTED} sw={1} dash="4 3" textFill={MUTED} opacity={0.5} tip={tipProps(TIP_DIM_OUT)} />
           )
         )}
         <text x={OUT_CX[FOCUS]} y={B_TAG_Y} textAnchor="middle" className={s.ts} style={{fill: CB, fontWeight: 700}}>
@@ -266,7 +307,7 @@ export default function BottleneckCompare() {
 
         {/* 입력 token 벡터: 합치지 않고 하나씩 그대로 */}
         {INPUTS.map((t, i) => (
-          <g key={`bin-${t}`}>
+          <g key={`bin-${t}`} {...tipProps(tipVec(t))}>
             <rect x={IN_CX[i] - IN_W / 2} y={B_IN_Y} width={IN_W} height={VEC_H} rx={7} fill={tint(TOK_COLOR[i], 24)} stroke={TOK_COLOR[i]} strokeWidth={1.5} />
             <text x={IN_CX[i]} y={B_IN_Y + 17} textAnchor="middle" className={s.t} style={{fontWeight: 500}}>
               {t}
@@ -274,6 +315,7 @@ export default function BottleneckCompare() {
             <text x={IN_CX[i]} y={B_IN_Y + 32} textAnchor="middle" className={s.ts}>
               벡터
             </text>
+            <TipMark x={IN_CX[i]} y={B_IN_Y + 32} text="벡터" size={11.5} dy={3} />
           </g>
         ))}
 
@@ -283,11 +325,12 @@ export default function BottleneckCompare() {
           const py = bOutBottom + (B_IN_Y - bOutBottom) * PILL_T;
           const top = RATIOS[i] === Math.max(...RATIOS);
           return (
-            <g key={`bp-${INPUTS[i]}`}>
+            <g key={`bp-${INPUTS[i]}`} {...tipProps(tipLink(INPUTS[i], fmt2(RATIOS[i])))}>
               <rect x={px - PILL_W / 2} y={py - PILL_H / 2} width={PILL_W} height={PILL_H} rx={PILL_H / 2} fill={SURF} stroke={top ? CB : LINE} strokeWidth={top ? 1.5 : 1} />
               <text x={px} y={py + 4.2} textAnchor="middle" className={s.t} style={{fontSize: 12, fontWeight: top ? 700 : 500, fontVariantNumeric: 'tabular-nums'}}>
                 {fmt2(RATIOS[i])}
               </text>
+              <TipMark x={px} y={py + 4.2} text={fmt2(RATIOS[i])} size={12} bold={top} dy={3} />
             </g>
           );
         })}
@@ -298,11 +341,12 @@ export default function BottleneckCompare() {
         </text>
 
         {INPUTS.map((t, j) => (
-          <g key={`th-${t}`}>
+          <g key={`th-${t}`} {...tipProps(tipCol(t))}>
             <rect x={TB_X + TB_LAB_W + j * TB_COL_W} y={TB_HEAD_Y} width={TB_COL_W - 2} height={TB_HEAD_H} rx={5} fill={tint(TOK_COLOR[j], 24)} stroke={TOK_COLOR[j]} strokeWidth={1.5} />
             <text x={TB_X + TB_LAB_W + j * TB_COL_W + (TB_COL_W - 2) / 2} y={TB_HEAD_Y + 16} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
               {t}
             </text>
+            <TipMark x={TB_X + TB_LAB_W + j * TB_COL_W + (TB_COL_W - 2) / 2} y={TB_HEAD_Y + 16} text={t} bold />
           </g>
         ))}
 
@@ -312,14 +356,17 @@ export default function BottleneckCompare() {
           const rowMax = Math.max(...RATIO_TABLE[r]);
           return (
             <g key={`tr-${o}`}>
-              <rect x={TB_X} y={y} width={TB_LAB_W - 2} height={TB_ROW_H - 2} rx={5} fill={focus ? tint(CB, 26) : 'none'} stroke={focus ? CB : LINE} strokeWidth={1} />
-              <text x={TB_X + (TB_LAB_W - 2) / 2} y={y + 18} textAnchor="middle" className={s.t} style={{fontWeight: focus ? 700 : 500}}>
-                {o}
-              </text>
+              <g {...tipProps(tipRow(o))}>
+                <rect x={TB_X} y={y} width={TB_LAB_W - 2} height={TB_ROW_H - 2} rx={5} fill={focus ? tint(CB, 26) : 'none'} stroke={focus ? CB : LINE} strokeWidth={1} pointerEvents="all" />
+                <text x={TB_X + (TB_LAB_W - 2) / 2} y={y + 18} textAnchor="middle" className={s.t} style={{fontWeight: focus ? 700 : 500}}>
+                  {o}
+                </text>
+                <TipMark x={TB_X + (TB_LAB_W - 2) / 2} y={y + 18} text={o} bold={focus} dy={3} />
+              </g>
               {RATIO_TABLE[r].map((v, j) => {
                 const cx0 = TB_X + TB_LAB_W + j * TB_COL_W;
                 return (
-                  <g key={`tc-${o}-${j}`}>
+                  <g key={`tc-${o}-${j}`} {...tipProps(tipCell(o, INPUTS[j], fmt2(v)))}>
                     <rect x={cx0} y={y} width={TB_COL_W - 2} height={TB_ROW_H - 2} rx={5} fill={tint(TOK_COLOR[j], Math.max(3, v * 50))} stroke={LINE} strokeWidth={1} />
                     <text
                       x={cx0 + (TB_COL_W - 2) / 2}
@@ -330,6 +377,7 @@ export default function BottleneckCompare() {
                     >
                       {fmt2(v)}
                     </text>
+                    <TipMark x={cx0 + (TB_COL_W - 2) / 2} y={y + 18} text={fmt2(v)} bold={v === rowMax} dy={3} />
                   </g>
                 );
               })}
@@ -337,12 +385,14 @@ export default function BottleneckCompare() {
           );
         })}
         {/* 책을 줄 테두리: 위 그림의 선과 같은 줄임을 잇는다 */}
-        <rect x={TB_X - 1} y={TB_ROW_Y + FOCUS * TB_ROW_H - 1} width={TB_W} height={TB_ROW_H} rx={7} fill="none" stroke={CB} strokeWidth={2.5} />
+        <rect x={TB_X - 1} y={TB_ROW_Y + FOCUS * TB_ROW_H - 1} width={TB_W} height={TB_ROW_H} rx={7} fill="none" stroke={CB} strokeWidth={2.5} pointerEvents="none" />
 
         <text x={CX} y={TB_NOTE_Y} textAnchor="middle" className={s.ts}>
           어순이 달라도 &apos;읽었다&apos;를 쓸 때는 read를 찾아 읽습니다
         </text>
       </svg>
+      {tipLayer}
+      </div>
     </Viz>
   );
 }
