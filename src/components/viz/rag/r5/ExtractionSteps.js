@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip} from '../../SvgTip';
 
 // 짧은 문장 두 개를 여섯 걸음으로 처리하고, 방법(사전·규칙 / 학습한 소형 NER / LLM)에 따라
 // 같은 걸음의 결과가 어떻게 달라지는지 보여 준다.
@@ -128,6 +129,27 @@ const METHODS = [
   },
 ];
 
+// hover 풀이
+const STEP_TIPS = [
+  '추출할 원문입니다. 두 문장이고, 목표는 (인사팀, 관리한다, 연차 규정)과 (김민수, 이끈다, 인사팀) 두 트리플을 뽑는 것입니다.',
+  '개체 찾기(NER): 문장 속 이름 구간을 찾고 팀, 사람 같은 유형을 붙입니다. 정답은 인사팀, 연차 규정, 김민수, HR팀 네 곳입니다.',
+  'coreference 해소: "그 팀"처럼 앞에 나온 개체를 가리키는 말이 무엇을 가리키는지 찾습니다. 여기서는 바로 앞 문장의 인사팀입니다.',
+  'linking·정규화: 같은 것을 가리키는 표기를 한 노드로 묶습니다. 인사팀과 HR팀이 같은 팀이면 노드 하나가 됩니다.',
+  '관계 추출: 개체 사이의 관계와 방향을 정해 (주어, 관계, 목적어) 후보를 만듭니다.',
+  '트리플과 근거: 후보에 근거 문장을 붙여 최종 트리플로 확정합니다. 근거가 없는 후보는 지어낸 것일 수 있습니다.',
+];
+const METHOD_TIPS = {
+  rule: '미리 만든 이름 목록(사전)과 패턴으로 글에서 같은 구간을 찾는 방법입니다. 결과가 정해져 있고 거의 공짜지만 목록에 없는 것은 못 찾습니다.',
+  ner: '이름 구간과 유형(ORG, PER 등)을 찾도록 학습한 작은 모델입니다. 학습한 유형만 찾고 관계는 내지 않습니다.',
+  llm: 'LLM에 청크와 지시문을 주고 JSON 같은 정해진 모양으로 개체와 관계를 받는 방법입니다. 한 번에 많이 하지만 없는 사실을 지어내기도 합니다.',
+};
+const NODE_TIP = '노드 하나입니다. 같은 것을 가리키는 표기가 여러 개면 한 노드로 묶인 것이고, 아래 작은 글씨가 묶인 표기입니다.';
+const TRIPLE_TIPS = {
+  ok: '문장에 근거가 있는 맞는 트리플입니다.',
+  miss: '정답에 있는데 이 방법이 뽑지 못한 트리플입니다.',
+  fake: '두 문장을 이어 모델이 추론해 낸 트리플입니다. 어느 문장에도 근거가 없어 틀린 사실입니다.',
+};
+
 const STATUS = {
   ok: {label: '맞음', color: 'var(--vok)'},
   miss: {label: '놓침', color: 'var(--vbad)'},
@@ -147,6 +169,7 @@ const chipStyle = (color, dashed) => ({
   lineHeight: 1.5,
   verticalAlign: 'middle',
   whiteSpace: 'nowrap',
+  cursor: 'help',
 });
 
 export default function ExtractionSteps() {
@@ -175,6 +198,12 @@ export default function ExtractionSteps() {
     if (playing && step >= LAST) setPlaying(false);
   }, [playing, step]);
 
+  const {tipProps, tipLayer} = useSvgTip();
+  // HTML 요소에는 style을 우리가 직접 주므로 도우미가 주는 style은 뺀다.
+  const tp = (text) => {
+    const {style, ...rest} = tipProps(text);
+    return rest;
+  };
   const M = METHODS[mi];
   const togglePlay = () => {
     if (playing) {
@@ -221,10 +250,26 @@ export default function ExtractionSteps() {
         <span style={chipStyle('var(--vbad)', true)}>별개 노드</span>
       );
     }
+    let mtip;
+    if (isPron) {
+      mtip = step >= 2
+        ? M.coref
+          ? `"그 팀"을 바로 앞 문장의 ${M.coref}으로 풀었습니다. 둘째 문장의 팀장 관계가 인사팀의 것이 됩니다.`
+          : '"그 팀"이 가리키는 곳을 풀지 못했습니다. 이 방법에는 대명사를 푸는 단계가 없습니다.'
+        : '대명사입니다. 앞 문장의 인사팀을 가리킵니다. 개체 이름이 아니라서 개체 찾기 단계에서는 잡지 않습니다.';
+    } else if (step >= 1 && !found) {
+      mtip = `${info.text}: 이 방법이 개체로 찾지 못한 이름입니다. 빨간 점선과 "놓침" 표시가 붙습니다.`;
+    } else if (step >= 1) {
+      mtip = `${info.text}: 이 방법이 찾은 개체 구간입니다. 색은 유형(파랑 팀, 보라 사람, 주황 규정)입니다.`;
+    } else {
+      mtip = `${info.text}: 문장 속 이름입니다. 개체 후보입니다.`;
+    }
     return (
       <React.Fragment key={key}>
-        <span style={style}>{info.text}</span>
-        {chip}
+        <span {...tp(mtip)} style={{cursor: 'help'}}>
+          <span style={style}>{info.text}</span>
+          {chip}
+        </span>
       </React.Fragment>
     );
   };
@@ -279,7 +324,9 @@ export default function ExtractionSteps() {
         {M.nodes.map((n) => (
           <span
             key={n.name}
+            {...tp(`${NODE_TIP}${n.ms.length > 1 ? ` 이 노드는 ${n.ms.length}개의 표기를 합친 것입니다.` : ''}`)}
             style={{
+              cursor: 'help',
               display: 'inline-block',
               margin: '2px 6px 2px 0',
               padding: '2px 10px',
@@ -329,7 +376,7 @@ export default function ExtractionSteps() {
               <span style={{textDecoration: dropped ? 'line-through' : 'none'}}>
                 ({t.s}, {t.r}, {t.o})
               </span>
-              <span style={{...chipStyle(dropped ? 'var(--ifm-color-emphasis-700)' : st.color, t.st === 'miss')}}>
+              <span {...tp(dropped ? '근거 검사가 이 트리플을 걸러 냈습니다. 근거 문장이 없기 때문입니다.' : TRIPLE_TIPS[t.st])} style={{...chipStyle(dropped ? 'var(--ifm-color-emphasis-700)' : st.color, t.st === 'miss')}}>
                 {dropped ? '검사에서 제외' : st.label}
               </span>
               <span style={{fontSize: '0.8rem', color: 'var(--ifm-color-emphasis-700)'}}>근거: {evText}</span>
@@ -353,12 +400,15 @@ export default function ExtractionSteps() {
       title="두 문장이 트리플이 되기까지"
       caption="방법을 바꿔 가며 같은 걸음의 결과를 견줍니다. 모든 결과는 차이를 보이려고 정해 둔 설명용 값이며 실제 모델의 출력이 아닙니다. 점선과 빨간 표시는 놓친 것이나 풀지 못한 것이고, 초록은 성공한 연결입니다."
     >
+      <div className={s.tipWrap}>
       <Controls>
         <span style={{fontSize: '0.85rem'}}>방법</span>
         {METHODS.map((m, i) => (
-          <Btn key={m.id} on={mi === i} onClick={() => setMi(i)}>
-            {m.name}
-          </Btn>
+          <span key={m.id} {...tp(METHOD_TIPS[m.id])}>
+            <Btn on={mi === i} onClick={() => setMi(i)}>
+              {m.name}
+            </Btn>
+          </span>
         ))}
       </Controls>
       <Controls>
@@ -368,16 +418,20 @@ export default function ExtractionSteps() {
         <Btn onClick={() => goStep(step - 1)}>이전 걸음</Btn>
         <Btn onClick={() => goStep(step + 1)}>다음 걸음</Btn>
         {step === LAST && M.id === 'llm' ? (
-          <Btn on={check} onClick={() => setCheck(!check)}>
-            근거 검사 {check ? '켬' : '끔'}
-          </Btn>
+          <span {...tp('트리플마다 근거 문장이 있는지 검사합니다. 켜면 근거가 없는 트리플이 걸러집니다.')}>
+            <Btn on={check} onClick={() => setCheck(!check)}>
+              근거 검사 {check ? '켬' : '끔'}
+            </Btn>
+          </span>
         ) : null}
       </Controls>
       <div role="group" aria-label={`진행: ${STEPS[step]}`} style={{display: 'flex', flexWrap: 'wrap', gap: '2px 12px', margin: '2px 0 8px', fontSize: '0.8rem'}}>
         {STEPS.map((t, i) => (
           <span
             key={t}
+            {...tp(STEP_TIPS[i])}
             style={{
+              cursor: 'help',
               padding: '1px 0',
               fontWeight: i === step ? 700 : 400,
               color: i === step ? 'var(--ifm-font-color-base)' : 'var(--ifm-color-emphasis-600)',
@@ -434,6 +488,8 @@ export default function ExtractionSteps() {
           {dropCount ? <Stat label="검사로 걸러냄" value={dropCount} tone="good" /> : null}
         </Stats>
       ) : null}
+      {tipLayer}
+      </div>
     </Viz>
   );
 }

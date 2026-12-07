@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 import {QUERIES, bm25List, denseList, rrf} from './advData';
 
 // reranking의 깔때기를 자동으로 재생한다.
@@ -51,6 +52,7 @@ export default function RerankFunnelAnim() {
   const [still, setStill] = useState(false);
   const [n, setN] = useState(3);
   const [m, setM] = useState(2);
+  const {tipProps, tipLayer} = useSvgTip();
 
   // 단계 번호: 0 후보 도착, 1..n 한 쌍씩 점수, n+1 재정렬, n+2 상위 m개
   const RERANK_PHASE = n + 1;
@@ -133,6 +135,24 @@ export default function RerankFunnelAnim() {
 
   const stages = [`1 후보 ${n}개`, '2 점수 매김', '3 재정렬', `4 상위 ${m}개`];
   const stageNow = ph === 0 ? 0 : ph <= n ? 1 : ph === RERANK_PHASE ? 2 : 3;
+  const stageTips = [
+    `1단계 검색이 줄 세운 청크 중 위에서 n = ${n}개를 후보로 뽑는 단계입니다. 후보 밖 청크는 reranker가 보지 못합니다.`,
+    `reranker가 후보를 한 쌍씩 읽고 점수를 매기는 단계입니다. 한 쌍마다 모델을 한 번 돌리고, 쌍당 ${MS}ms로 둡니다.`,
+    '점수가 큰 순서로 후보를 다시 줄 세우는 단계입니다. 순서는 후보 안에서만 바뀝니다.',
+    `위에서 m = ${m}개만 prompt에 붙이는 단계입니다. 나머지 후보는 버려집니다.`,
+  ];
+  const rowTip = (id, idx) => {
+    const isCand = idx < n;
+    const scored = isCand && ph >= idx + 1;
+    const passedRow = cutting && finalIds.indexOf(id) >= 0;
+    let txt = `${id} (${LABEL[id]}). 1단계에서는 ${idx + 1}위입니다.`;
+    txt += isCand ? ' 후보 안이라 reranker가 점수를 매깁니다.' : ` 후보(n = ${n}) 밖이라 reranker가 읽지 않습니다.`;
+    if (scored) txt += ` 재정렬 점수는 ${fmt(RERANK[id], 2)}입니다(설명용 값).`;
+    if (id === ANS) txt += ' 정답 청크입니다.';
+    if (passedRow) txt += ' prompt에 붙습니다.';
+    else if (cutting && isCand) txt += ' 점수가 낮아 prompt에 붙지 못합니다.';
+    return txt;
+  };
 
   return (
     <Viz
@@ -156,6 +176,8 @@ export default function RerankFunnelAnim() {
           <Btn key={`m-${x}`} on={m === x} onClick={() => choose(n, x)}>{`m = ${x}`}</Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
+      <div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -167,7 +189,7 @@ export default function RerankFunnelAnim() {
         {stages.map((name, k) => {
           const on = stageNow === k;
           return (
-            <g key={`stage-${k}`} transform={`translate(${3 + 120 * k}, 6)`}>
+            <g key={`stage-${k}`} transform={`translate(${3 + 120 * k}, 6)`} {...tipProps(stageTips[k])}>
               <rect
                 width={114}
                 height={28}
@@ -180,13 +202,18 @@ export default function RerankFunnelAnim() {
                 }}
               />
               <text x={57} y={19} textAnchor="middle" className={on ? s.t : s.ts} style={{fontWeight: on ? 700 : 400}}>{name}</text>
+              <TipMark x={57} y={19} text={name} size={on ? 13 : 11.5} bold={on} />
             </g>
           );
         })}
 
         {/* 왼쪽: 청크 줄 */}
         <rect x={6} y={46} width={326} height={286} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
-        <text x={14} y={62} className={s.ts}>{reranking ? '재정렬한 순서 (후보 안에서만 바뀜)' : '1단계 검색이 세운 순서'}</text>
+        <g {...tipProps(reranking ? '점수가 큰 순서로 다시 센 순위입니다. 후보 안에서만 바뀌고, 후보 밖 청크는 1단계 순서 그대로 아래에 남습니다.' : '1단계 검색이 키워드와 임베딩 순위를 RRF로 합쳐 줄 세운 순서입니다. 위에서 n개가 후보가 됩니다.')}>
+          <rect x={10} y={50} width={200} height={16} fill="none" pointerEvents="all" />
+          <text x={14} y={62} className={s.ts}>{reranking ? '재정렬한 순서 (후보 안에서만 바뀜)' : '1단계 검색이 세운 순서'}</text>
+          <TipMark x={14} y={62} text={reranking ? '재정렬한 순서 (후보 안에서만 바뀜)' : '1단계 검색이 세운 순서'} size={11.5} anchor="start" />
+        </g>
 
         {FIRST.map((id, idx) => {
           const isCand = idx < n;
@@ -204,34 +231,41 @@ export default function RerankFunnelAnim() {
               : 'var(--ifm-background-surface-color)';
           const sc = RERANK[id];
           return (
-            <g key={`row-${id}`} style={{transform: `translate(${ROW_X}px, ${rowTop(slot)}px)`, opacity: dim ? 0.45 : 1, transition: trMove}}>
-              <rect x={0} y={0} width={318} height={28} rx={6} style={{fill, stroke, strokeWidth: cur || passed ? 2 : 1, transition: trBox}} />
+            <g key={`row-${id}`} {...tipProps(rowTip(id, idx))} style={{transform: `translate(${ROW_X}px, ${rowTop(slot)}px)`, opacity: dim ? 0.45 : 1, transition: trMove, cursor: 'help'}}>
+              <rect x={0} y={0} width={318} height={28} rx={6} style={{fill, stroke, strokeWidth: cur || passed ? 2 : 1, transition: trBox}} pointerEvents="all" />
               <text x={8} y={18} className={s.ts}>{`${slot + 1}위`}</text>
               <text x={34} y={18} className={s.t} style={{fontWeight: 700}}>{id}</text>
               <text x={58} y={18} className={s.ts}>{LABEL[id]}</text>
               {id === ANS ? (
-                <g>
+                <g {...tipProps('정답 청크 c1입니다. 질문 "휴가 일수"에 답하는 근거가 들어 있는 청크입니다.')}>
                   <rect x={176} y={6} width={36} height={16} rx={8} style={{fill: 'color-mix(in srgb, var(--vc) 18%, var(--ifm-background-surface-color))', stroke: 'var(--vc)', strokeWidth: 1.5}} />
                   <text x={194} y={18} textAnchor="middle" className={s.ts} style={{fontWeight: 700, fill: 'var(--vc)'}}>정답</text>
                 </g>
               ) : null}
               {isCand ? (
-                <g>
+                <g {...tipProps(`reranker가 매기는 점수입니다. 0에서 1 사이이고 클수록 질문과 맞는다는 뜻이며, 막대 길이와 숫자가 같은 값입니다(설명용 값). ${scored ? `이 청크는 ${fmt(sc, 2)}입니다.` : '아직 읽기 전이라 비어 있습니다.'}`)}>
                   <rect x={236} y={9} width={40} height={10} rx={3} style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'none', strokeWidth: 0}} />
                   <rect x={236} y={9} width={sc * 40} height={10} rx={3} style={{fill: passed ? 'var(--vok)' : 'var(--vb)', stroke: 'none', strokeWidth: 0, opacity: scored ? 1 : 0, transition: tr}} />
                   <text x={312} y={19} textAnchor="end" className={s.t} style={{fontWeight: 700}}>{scored ? fmt(sc, 2) : '–'}</text>
                 </g>
               ) : (
-                <text x={312} y={18} textAnchor="end" className={s.ts}>후보 밖</text>
+                <g {...tipProps(`후보 밖입니다. 1단계 순위가 n = ${n}보다 낮아서 reranker가 이 청크를 읽지 않고 점수도 매기지 않습니다.`)}>
+                  <text x={312} y={18} textAnchor="end" className={s.ts}>후보 밖</text>
+                  <TipMark x={312} y={18} text="후보 밖" size={11.5} anchor="end" />
+                </g>
               )}
             </g>
           );
         })}
         {n < FIRST.length ? (
-          <line x1={ROW_X} y1={68 + 32 * n} x2={ROW_X + 318} y2={68 + 32 * n} style={{stroke: 'var(--ifm-color-emphasis-500)', strokeWidth: 1.5, strokeDasharray: '5 4'}} />
+          <g {...tipProps(`후보의 경계입니다. 점선 위 ${n}개가 후보이고, 아래는 reranker가 보지 못합니다.`)}>
+            <line x1={ROW_X} y1={68 + 32 * n} x2={ROW_X + 318} y2={68 + 32 * n} style={{stroke: 'var(--ifm-color-emphasis-500)', strokeWidth: 1.5, strokeDasharray: '5 4'}} />
+            <line x1={ROW_X} y1={68 + 32 * n} x2={ROW_X + 318} y2={68 + 32 * n} stroke="transparent" strokeWidth={10} pointerEvents="stroke" />
+          </g>
         ) : null}
 
         {/* 오른쪽 위: reranker */}
+        <g {...tipProps(`질문과 청크를 한 입력으로 함께 읽고 점수를 매기는 cross-encoder 모델입니다. 쌍마다 모델을 한 번 돌리므로 후보가 늘면 호출 횟수와 시간이 그만큼 늘어납니다(쌍당 ${MS}ms로 둔 설명용 값).`)}>
         <rect
           x={340}
           y={46}
@@ -246,17 +280,20 @@ export default function RerankFunnelAnim() {
           }}
         />
         <text x={348} y={62} className={s.t} style={{fontWeight: 700}}>reranker</text>
+        <TipMark x={348} y={62} text="reranker" bold anchor="start" />
         <text x={348} y={79} className={s.ts}>질문과 청크를</text>
         <text x={348} y={94} className={s.ts}>한 입력으로 읽음</text>
         <line x1={348} y1={102} x2={466} y2={102} style={{stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
         {lines.map((line, k) => (
           <text key={`line-${k}`} x={348} y={118 + k * 16} className={k === 0 ? s.t : s.ts} style={{fontWeight: k === 0 ? 700 : 400}}>{line}</text>
         ))}
+        </g>
 
         {/* 화살표 */}
         <polygon points="399,186 415,186 407,195" style={{fill: cutting ? 'var(--vok)' : 'var(--ifm-color-emphasis-400)', stroke: 'none', strokeWidth: 0, transition: trBox}} />
 
         {/* 오른쪽 아래: prompt */}
+        <g {...tipProps(`reranker를 통과한 위 m = ${m}개가 들어가는 prompt의 근거 자리입니다. 모델은 여기 들어온 청크만 읽고 답합니다.`)}>
         <rect
           x={340}
           y={198}
@@ -272,6 +309,7 @@ export default function RerankFunnelAnim() {
           }}
         />
         <text x={348} y={214} className={s.ts}>{`prompt (m = ${m})`}</text>
+        <TipMark x={348} y={214} text={`prompt (m = ${m})`} size={11.5} anchor="start" />
         {Array.from({length: m}, (_, j) => {
           const id = cutting ? finalIds[j] : undefined;
           const y = 224 + j * 30;
@@ -303,7 +341,11 @@ export default function RerankFunnelAnim() {
             </g>
           );
         })}
+        </g>
       </svg>
+      </div>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat
           label="정답 c1의 순위"

@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Slider, Stats, Stat, Note, styles as s} from '../../Viz';
 import {box, tint} from './ragToy';
+import {Tip} from './ragHtmlTip';
 
 // 설명용 문서: 어절을 token 대신 쓴다. 연차 문장은 topic 0.
 const SENTS = [
@@ -60,29 +61,38 @@ export default function ChunkTextSplit() {
           const prevEnd = i > 0 ? chunks[i - 1].b : 0;
           return (
             <div key={i} style={box({padding: '5px 10px', fontSize: '0.85rem'})}>
-              <b>청크 {i + 1}</b>{' '}
-              {cutHead ? <span style={{color: 'var(--vbad)'}}>…</span> : null}
-              {ws.map((x, j) => (
-                <span
-                  key={j}
-                  style={{
-                    color: SENTS[x.si].topic === 0 ? 'var(--va)' : undefined,
-                    borderBottom: c.a + j < prevEnd ? '2px solid var(--vb)' : undefined,
-                    marginRight: 4,
-                  }}
-                >
-                  {x.w}
-                </span>
-              ))}
-              {cutTail ? <span style={{color: 'var(--vbad)'}}>…</span> : null}
+              <b><Tip text={`청크 ${i + 1}: 문서의 ${c.a + 1}번째부터 ${c.b}번째 어절까지(${c.b - c.a}개)를 담은 조각입니다. 이 조각이 검색과 prompt의 단위가 됩니다.`}>청크 {i + 1}</Tip></b>{' '}
+              {cutHead ? <Tip plain text="문장이 앞 청크의 끝에서 갈려, 이 청크는 문장의 중간부터 시작합니다. 앞부분은 이 청크에 없습니다."><span style={{color: 'var(--vbad)'}}>…</span></Tip> : null}
+              {ws.map((x, j) => {
+                const word = (
+                  <span
+                    key={j}
+                    style={{
+                      color: SENTS[x.si].topic === 0 ? 'var(--va)' : undefined,
+                      borderBottom: c.a + j < prevEnd ? '2px solid var(--vb)' : undefined,
+                      marginRight: 4,
+                    }}
+                  >
+                    {x.w}
+                  </span>
+                );
+                return c.a + j < prevEnd ? (
+                  <Tip key={j} plain text={`"${x.w}"는 앞 청크의 끝과 겹친 어절입니다. 오버랩 덕분에 이 청크에도 들어 있습니다.`}>
+                    {word}
+                  </Tip>
+                ) : (
+                  word
+                );
+              })}
+              {cutTail ? <Tip plain text="문장이 이 청크의 끝에서 잘렸습니다. 나머지 뒷부분은 다음 청크에 있습니다."><span style={{color: 'var(--vbad)'}}>…</span></Tip> : null}
             </div>
           );
         })}
       </div>
       <Stats>
-        <Stat label="청크 수" value={`${chunks.length}개`} />
-        <Stat label="온전한 문장" value={`${intact.length} / ${SENTS.length}`} tone={intact.length === SENTS.length ? 'good' : 'bad'} />
-        <Stat label="연차 문장 온전" value={hasWhole ? '있음' : '없음'} tone={hasWhole ? 'good' : 'bad'} />
+        <Stat label={<Tip text="문서를 나눈 조각의 개수입니다. 청크가 많을수록 임베딩과 색인에 저장할 것이 늘어납니다.">청크 수</Tip>} value={`${chunks.length}개`} />
+        <Stat label={<Tip text="문장 하나가 어느 한 청크 안에 처음부터 끝까지 들어 있으면 온전하다고 셉니다. 경계에서 갈리고 다른 청크에도 통째로 없으면 세지 않습니다.">온전한 문장</Tip>} value={`${intact.length} / ${SENTS.length}`} tone={intact.length === SENTS.length ? 'good' : 'bad'} />
+        <Stat label={<Tip text="질문의 답이 있는 문장 &quot;연차는 15일입니다.&quot;가 한 청크에 통째로 들어 있는지입니다. 없으면 검색이 맞아도 답할 근거가 모자랍니다.">연차 문장 온전</Tip>} value={hasWhole ? '있음' : '없음'} tone={hasWhole ? 'good' : 'bad'} />
       </Stats>
       <Note>
         {orphan

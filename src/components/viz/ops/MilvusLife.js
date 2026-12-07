@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // Milvus에서 데이터가 insert부터 compaction까지 거치는 단계와, 각 단계에서 RAM과 오브젝트 스토리지에 무엇이 있는지를 따라간다.
 // 숫자는 설명용 단위이고 실제 크기가 아니다.
@@ -7,6 +8,9 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 //   A의 HNSW 인덱스 파일 9 = 벡터 8 + 그래프 1 (본문: HNSW = 원본 + 그래프)
 //   전체 load로 올라오는 양 13 = 인덱스 9 + 스칼라 필드 4 (본문: 인덱스 상주분 + 스칼라 필드)
 //   삭제 표시 3행(25%)을 반영한 새 segment A′: 데이터 9, 인덱스 7, load 10
+// hover 풀이: SvgTip. viewBox가 470 이상이라 Viz가 svg의 바로 바깥 상자에 가로 스크롤(overflow)을 걸므로,
+// svg는 안쪽 div에 넣고 tipWrap은 그 바깥에 둔다(툴팁이 잘리지 않게).
+//
 // 단계: 0 insert / 1 seal / 2 인덱스 빌드 / 3 load / 4 delete / 5 compaction / 6 handoff / 7 GC
 
 const W = 540;
@@ -74,9 +78,34 @@ function stateOf(step) {
   return {growing, rows, loadedA, loadedB};
 }
 
-function Node({x, y, w, h, title, sub, color, on}) {
+const TIP_NODE = {
+  stream: 'Streaming Node는 쓰기를 받아 growing segment로 메모리에 들고 있다가, segment가 차면 seal하고 오브젝트 스토리지에 저장(flush)합니다.',
+  data: 'Data Node는 인덱스 빌드와 compaction 같은 오프라인 작업을 맡습니다. 검색 노드와 자원을 나눠 쓰지 않습니다.',
+  query: 'Query Node는 저장된 sealed segment의 인덱스와 스칼라 필드를 메모리에 올려(load) 검색에 응답합니다. load가 끝나야 검색이 됩니다.',
+};
+const TIP_COORD = 'Coordinator는 클러스터 구성과 작업 배정을 맡습니다. handoff 때 옛 segment를 새 segment로 바꾸라고 지시합니다.';
+const TIP_OBJ = 'MinIO, S3 같은 값싼 저장소입니다. 데이터와 인덱스 파일의 원본이 여기에 있습니다. 막대 하나가 파일 묶음 하나이고 길이는 설명용 단위입니다.';
+const TIP_ROW = {
+  A: 'A 데이터: sealed segment A의 데이터 파일입니다. 벡터 필드 8 + 스칼라 필드 4 = 12단위(설명용)입니다.',
+  Ai: 'A 인덱스: A의 인덱스 파일입니다. HNSW라면 벡터 8 + 그래프 1 = 9단위입니다. 인덱스는 sealed segment마다 따로 빌드합니다.',
+  B: 'A′ 데이터: compaction이 삭제 표시된 문서 3개를 뺀 새 segment입니다. 12 - 3 = 9단위입니다.',
+  Bi: 'A′ 인덱스: 새 segment A′의 인덱스 파일(7단위)입니다. 새 segment마다 인덱스를 다시 빌드합니다.',
+};
+const TIP_DEL = '삭제 표시만 붙은 문서 3개입니다. delete는 soft라서 크기는 그대로고 compaction이 정리합니다.';
+const TIP_DROPPED = 'Dropped는 compaction으로 새 segment가 생겨 더는 쓰지 않는 옛 segment입니다. GC가 dropTolerance(기본 3시간)가 지난 뒤 지울 때까지 오브젝트 스토리지에 남습니다.';
+const TIP_RAM = 'RAM은 노드가 쓰는 메모리입니다. growing segment와 load된 인덱스가 여기에 올라옵니다. 막대 숫자는 설명용 단위입니다.';
+const TIP_GROWING = 'growing segment는 아직 오브젝트 스토리지에 저장되지 않은 새 데이터입니다. Streaming Node가 메모리에 들고 있습니다.';
+const TIP_LOAD = 'load는 Query Node가 오브젝트 스토리지에서 인덱스와 스칼라 필드를 받아 RAM에 올리는 일입니다. 전체 load에서는 올릴 것이 모두 올라옵니다.';
+const TIP_LOAD_BAR = {
+  A: 'segment A를 load한 몫입니다. 인덱스 9 + 스칼라 필드 4 = 13단위입니다.',
+  'A′': 'segment A′를 load한 몫입니다. 인덱스 7 + 스칼라 필드 3 = 10단위입니다.',
+};
+const TIP_MMAP = 'mmap은 파일을 메모리처럼 읽는 OS 기능입니다. 실선 부분만 RAM에 상주하고, 빗금 부분은 읽을 때 디스크에서 가져옵니다. 이때 필요한 조각이 RAM에 없어 디스크에서 읽는 일을 page fault라고 하고 지연이 늘어납니다.';
+const TIP_PF = 'page fault는 필요한 조각이 RAM에 없어서 디스크에서 읽는 일입니다. 읽을 때마다 지연이 늘어납니다.';
+
+function Node({x, y, w, h, title, sub, color, on, tip}) {
   return (
-    <g>
+    <g {...tip}>
       <rect
         x={x}
         y={y}
@@ -87,14 +116,17 @@ function Node({x, y, w, h, title, sub, color, on}) {
         stroke={color}
         strokeWidth={on ? 2.4 : 1}
         opacity={on ? 1 : 0.8}
+        pointerEvents="all"
       />
       <text x={x + 10} y={y + 22} className={s.t} style={{fontWeight: 700}}>{title}</text>
+      <TipMark x={x + 10} y={y + 22} text={title} bold anchor="start" />
       <text x={x + 10} y={y + 40} className={s.ts}>{sub}</text>
     </g>
   );
 }
 
 export default function MilvusLife() {
+  const {tipProps, tipLayer} = useSvgTip();
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [mmap, setMmap] = useState(false);
@@ -168,6 +200,8 @@ export default function MilvusLife() {
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
         <Btn on={mmap} onClick={() => setMmap(!mmap)}>mmap {mmap ? '켬' : '끔'}</Btn>
       </Controls>
+      <div className={s.tipWrap}>
+      <div>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="Milvus에서 insert, seal, 인덱스 빌드, load, delete, compaction을 거치며 RAM과 오브젝트 스토리지에 있는 데이터가 변하는 모습">
         <defs>
           <pattern id="milvuslife-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -181,11 +215,15 @@ export default function MilvusLife() {
 
         {/* 왼쪽: 노드 */}
         <text x={LX} y={20} className={s.ts}>데이터 흐름</text>
-        <Node x={LX} y={28} w={LW} h={52} title="Streaming Node" sub="growing 유지, flush" color="var(--vb)" on={on('stream')} />
-        <Node x={LX} y={102} w={LW} h={52} title="Data Node" sub="인덱스 빌드, compaction" color="var(--vc)" on={on('data')} />
-        <Node x={LX} y={196} w={LW} h={52} title="Query Node" sub="sealed segment load" color="var(--va)" on={on('query')} />
-        <text x={LX} y={284} className={s.ts}>Coordinator</text>
-        <text x={LX} y={302} className={s.ts}>작업 배정, handoff</text>
+        <Node x={LX} y={28} w={LW} h={52} title="Streaming Node" sub="growing 유지, flush" color="var(--vb)" on={on('stream')} tip={tipProps(TIP_NODE.stream)} />
+        <Node x={LX} y={102} w={LW} h={52} title="Data Node" sub="인덱스 빌드, compaction" color="var(--vc)" on={on('data')} tip={tipProps(TIP_NODE.data)} />
+        <Node x={LX} y={196} w={LW} h={52} title="Query Node" sub="sealed segment load" color="var(--va)" on={on('query')} tip={tipProps(TIP_NODE.query)} />
+        <g {...tipProps(TIP_COORD)}>
+          <rect x={LX} y={270} width={LW} height={38} fill="transparent" />
+          <text x={LX} y={284} className={s.ts}>Coordinator</text>
+          <TipMark x={LX} y={284} text="Coordinator" size={11.5} anchor="start" />
+          <text x={LX} y={302} className={s.ts}>작업 배정, handoff</text>
+        </g>
         {/* Streaming Node → 오브젝트 스토리지 (flush) */}
         {arrow(LX + LW, 46, RX, 46, on('stream') && step === 1, 'var(--vb)')}
         {/* Data Node ↔ 오브젝트 스토리지 */}
@@ -196,7 +234,10 @@ export default function MilvusLife() {
 
         {/* 오른쪽 위: 오브젝트 스토리지 */}
         <rect x={RX} y={OBJ_Y} width={RW} height={OBJ_H} rx={8} fill="color-mix(in srgb, var(--vok) 7%, transparent)" stroke="var(--vok)" strokeWidth={1.2} />
-        <text x={RX + 10} y={OBJ_Y + 20} className={s.t} style={{fontWeight: 700}}>오브젝트 스토리지 (MinIO, S3)</text>
+        <g {...tipProps(TIP_OBJ)}>
+          <text x={RX + 10} y={OBJ_Y + 20} className={s.t} style={{fontWeight: 700}}>오브젝트 스토리지 (MinIO, S3)</text>
+          <TipMark x={RX + 10} y={OBJ_Y + 20} text="오브젝트 스토리지 (MinIO, S3)" bold anchor="start" />
+        </g>
         {st.rows.length === 0 ? <text x={RX + 10} y={OBJ_Y + 52} className={s.ts}>아직 저장된 것이 없음</text> : null}
         {st.rows.map((r, i) => {
           const y = OBJ_Y + 32 + i * 28;
@@ -204,7 +245,10 @@ export default function MilvusLife() {
           const dimmed = r.dropped;
           return (
             <g key={r.id} opacity={dimmed ? 0.75 : 1}>
-              <text x={RX + 10} y={y + 14} className={s.ts}>{r.label}</text>
+              <g {...tipProps(TIP_ROW[r.id])}>
+                <text x={RX + 10} y={y + 14} className={s.ts}>{r.label}</text>
+                <TipMark x={RX + 10} y={y + 14} text={r.label} size={11.5} anchor="start" />
+              </g>
               <rect
                 x={barX}
                 y={y}
@@ -217,24 +261,34 @@ export default function MilvusLife() {
                 strokeDasharray={dimmed ? '4 3' : undefined}
               />
               {r.del ? (
-                <rect x={barX + (r.n - r.del) * U} y={y} width={r.del * U} height={20} rx={2} fill="url(#milvuslife-hatch)" stroke="var(--vbad)" strokeWidth={1} />
+                <rect x={barX + (r.n - r.del) * U} y={y} width={r.del * U} height={20} rx={2} fill="url(#milvuslife-hatch)" stroke="var(--vbad)" strokeWidth={1} {...tipProps(TIP_DEL)} />
               ) : null}
-              <text x={barX + w + 6} y={y + 14} className={s.ts}>{dimmed ? 'Dropped' : r.del ? `${r.n} (삭제 ${r.del})` : r.n}</text>
+              <text x={barX + w + 6} y={y + 14} className={s.ts} {...(dimmed ? tipProps(TIP_DROPPED) : {})}>{dimmed ? 'Dropped' : r.del ? `${r.n} (삭제 ${r.del})` : r.n}</text>
+              {dimmed ? <TipMark x={barX + w + 6} y={y + 14} text="Dropped" size={11.5} anchor="start" /> : null}
             </g>
           );
         })}
 
         {/* 오른쪽 아래: RAM */}
         <rect x={RX} y={RAM_Y} width={RW} height={RAM_H} rx={8} fill="color-mix(in srgb, var(--vb) 6%, transparent)" stroke="var(--vb)" strokeWidth={1.2} />
-        <text x={RX + 10} y={RAM_Y + 20} className={s.t} style={{fontWeight: 700}}>메모리 (RAM)</text>
+        <g {...tipProps(TIP_RAM)}>
+          <text x={RX + 10} y={RAM_Y + 20} className={s.t} style={{fontWeight: 700}}>메모리 (RAM)</text>
+          <TipMark x={RX + 10} y={RAM_Y + 20} text="메모리 (RAM)" bold anchor="start" />
+        </g>
         {/* growing 행 */}
-        <text x={RX + 10} y={RAM_Y + 52} className={s.ts}>growing</text>
-        <text x={RX + 10} y={RAM_Y + 66} className={s.ts} style={{fontSize: 10.5}}>(저장 전 새 데이터)</text>
+        <g {...tipProps(TIP_GROWING)}>
+          <text x={RX + 10} y={RAM_Y + 52} className={s.ts}>growing</text>
+          <TipMark x={RX + 10} y={RAM_Y + 52} text="growing" size={11.5} anchor="start" />
+          <text x={RX + 10} y={RAM_Y + 66} className={s.ts} style={{fontSize: 10.5}}>(저장 전 새 데이터)</text>
+        </g>
         <rect x={barX} y={RAM_Y + 34} width={st.growing * UR} height={20} rx={3} fill="color-mix(in srgb, var(--vb) 34%, transparent)" stroke="var(--vb)" strokeWidth={1.2} />
         <text x={barX + st.growing * UR + 6} y={RAM_Y + 48} className={s.ts}>{st.growing}</text>
         {/* load 행 */}
-        <text x={RX + 10} y={loadedRowY + 14} className={s.ts}>load</text>
-        <text x={RX + 10} y={loadedRowY + 28} className={s.ts} style={{fontSize: 10.5}}>(인덱스, 스칼라)</text>
+        <g {...tipProps(TIP_LOAD)}>
+          <text x={RX + 10} y={loadedRowY + 14} className={s.ts}>load</text>
+          <TipMark x={RX + 10} y={loadedRowY + 14} text="load" size={11.5} anchor="start" />
+          <text x={RX + 10} y={loadedRowY + 28} className={s.ts} style={{fontSize: 10.5}}>(인덱스, 스칼라)</text>
+        </g>
         {loaded === 0 ? (
           <text x={barX} y={loadedRowY + 14} className={s.ts}>아직 load 전</text>
         ) : (
@@ -248,7 +302,7 @@ export default function MilvusLife() {
                 const w = b.n * UR;
                 const rw = mmap ? w * MMAP_RESIDENT : w;
                 return (
-                  <g key={b.label} opacity={b.old ? 0.75 : 1}>
+                  <g key={b.label} opacity={b.old ? 0.75 : 1} {...tipProps(mmap ? TIP_MMAP : TIP_LOAD_BAR[b.label])}>
                     {mmap ? (
                       <rect x={barX} y={b.y} width={w} height={20} rx={3} fill="url(#milvuslife-map)" stroke="var(--va)" strokeWidth={1.2} strokeDasharray="4 3" />
                     ) : null}
@@ -262,8 +316,13 @@ export default function MilvusLife() {
         )}
         {mmap && loaded > 0 ? (
           <g>
-            <text x={RX + 10} y={RAM_Y + RAM_H - 22} className={s.ts}>실선 = RAM 상주, 빗금 = 디스크 파일 매핑</text>
-            <text x={RX + 10} y={RAM_Y + RAM_H - 6} className={s.ts} style={{fill: 'var(--vbad)', fontWeight: 600}}>빗금 부분을 읽으면 page fault, 느려짐</text>
+            <g {...tipProps(TIP_MMAP)}>
+              <text x={RX + 10} y={RAM_Y + RAM_H - 22} className={s.ts}>실선 = RAM 상주, 빗금 = 디스크 파일 매핑</text>
+              <TipMark x={RX + 10} y={RAM_Y + RAM_H - 22} text="실선 = RAM 상주, 빗금 = 디스크 파일 매핑" size={11.5} anchor="start" />
+            </g>
+            <g {...tipProps(TIP_PF)}>
+              <text x={RX + 10} y={RAM_Y + RAM_H - 6} className={s.ts} style={{fill: 'var(--vbad)', fontWeight: 600}}>빗금 부분을 읽으면 page fault, 느려짐</text>
+            </g>
           </g>
         ) : (
           <text x={RX + 10} y={RAM_Y + RAM_H - 6} className={s.ts}>{mmap ? 'mmap 켬: load 단계부터 달라집니다' : '전체 load: 올릴 것은 모두 RAM에 올라옵니다'}</text>
@@ -271,12 +330,16 @@ export default function MilvusLife() {
 
         {/* 단계 표시줄 */}
         {STEPS.map((p, i) => (
-          <g key={p.title}>
+          <g key={p.title} {...tipProps(`${i + 1}단계 ${p.title}: ${p.note.split('. ')[0].replace(/\.$/, '')}.`)}>
             <circle cx={LX + 10 + i * 20} cy={346} r={step === i ? 7 : 5} fill={step === i ? 'var(--va)' : i < step ? 'color-mix(in srgb, var(--va) 45%, transparent)' : 'var(--ifm-color-emphasis-300)'} />
+            <circle cx={LX + 10 + i * 20} cy={346} r={10} fill="transparent" />
           </g>
         ))}
         <text x={LX} y={372} className={s.t}>{step + 1}. {info.title}</text>
       </svg>
+      </div>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="단계" value={`${step + 1} / ${MAXSTEP + 1}`} />
         <Stat label="RAM 상주(단위)" value={`${ram}`} tone={mmap && loaded > 0 ? 'good' : undefined} />

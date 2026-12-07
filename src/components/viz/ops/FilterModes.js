@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {makePoints, mulberry32} from '../annSim';
+import {useSvgTip} from '../SvgTip';
 
 // 점 100개 중 필터를 통과하는 점이 통과율에 따라 50 / 10 / 5개로 줄어든다.
 // 세 방식(post-filter, pre-filter, in-graph)이 같은 질문 점에서 점을 어떻게 검사하고 몇 개를 돌려주는지 나란히 비교한다.
@@ -77,7 +78,21 @@ function resultAt(mode, passCount, seq, cur) {
   return checked.filter(pass).slice(0, K);
 }
 
+// hover 풀이
+const TIP_Q = '질문 점입니다. 사용자 질문을 벡터로 바꾼 위치이고, 이 점과 가까운 벡터를 찾습니다.';
+const TIP_REACH = '지금까지 훑은 범위입니다. 가까운 점부터 하나씩 확인하므로 질문에서 이 반경 안의 점을 모두 확인했습니다.';
+function tipPoint(mode, i, ok, checked, inResult) {
+  const kind = ok ? '필터를 통과한 점' : '필터를 통과하지 못한 점';
+  let state;
+  if (inResult) state = '결과로 반환되었습니다.';
+  else if (checked) state = ok ? '검사했지만 결과에는 들지 못했습니다.' : '검사했고 조건에 맞지 않아 버려졌습니다.';
+  else state = '아직 검사하지 않았습니다.';
+  const why = mode === 'post' ? ` post-filter는 가까운 후보 ${NUM}개만 검사합니다.` : mode === 'pre' ? ' pre-filter는 통과한 점만 전부 비교합니다.' : '';
+  return `${kind}입니다. ${state}${!checked && !inResult ? why : ''}`;
+}
+
 function Panel({mode, passCount, seq, cur}) {
+  const {tipProps, tipLayer} = useSvgTip();
   const pass = (i) => RANK[i] < passCount;
   const result = resultAt(mode.id, passCount, seq, cur);
   const resultSet = new Set(result);
@@ -88,6 +103,7 @@ function Panel({mode, passCount, seq, cur}) {
     <div>
       <div style={{fontWeight: 700, fontSize: '0.9rem'}}>{mode.t}</div>
       <div className={s.ts} style={{minHeight: '2.8em', marginBottom: 2}}>{mode.what}</div>
+      <div className={s.tipWrap}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -96,7 +112,7 @@ function Panel({mode, passCount, seq, cur}) {
       >
         <rect x="0.5" y="0.5" width={W - 1} height={H - 1} rx="6" fill="none" stroke="var(--ifm-color-emphasis-300)" />
         {reach > 0 ? (
-          <circle cx={Q[0]} cy={Q[1]} r={reach} fill="var(--vb)" fillOpacity="0.06" stroke="var(--vb)" strokeDasharray="4 3" />
+          <circle cx={Q[0]} cy={Q[1]} r={reach} fill="var(--vb)" fillOpacity="0.06" stroke="var(--vb)" strokeDasharray="4 3" {...tipProps(TIP_REACH)} />
         ) : null}
         {PTS.map((p, i) => (pass(i) ? null : <circle key={i} cx={p[0]} cy={p[1]} r={2.5} fill="var(--ifm-color-emphasis-400)" fillOpacity="0.7" />))}
         {PTS.map((p, i) =>
@@ -107,7 +123,14 @@ function Panel({mode, passCount, seq, cur}) {
         {PTS.map((p, i) => (checkedSet.has(i) ? <circle key={i} cx={p[0]} cy={p[1]} r={6.5} fill="none" stroke="var(--vb)" strokeWidth="1.2" /> : null))}
         <circle cx={Q[0]} cy={Q[1]} r={8} fill="var(--vc)" fillOpacity="0.25" stroke="var(--vc)" strokeWidth="1.5" />
         <text x={Q[0]} y={Q[1] + 4} textAnchor="middle" style={{fill: 'var(--vc)', fontWeight: 700, fontSize: 11}}>Q</text>
+        {/* hover 대상: 점마다 투명한 원을 맨 위에 겹친다 */}
+        {PTS.map((p, i) => (
+          <circle key={`tip-${i}`} cx={p[0]} cy={p[1]} r={5.5} fill="transparent" pointerEvents="all" {...tipProps(tipPoint(mode.id, i, pass(i), checkedSet.has(i), resultSet.has(i)))} />
+        ))}
+        <circle cx={Q[0]} cy={Q[1]} r={8} fill="transparent" pointerEvents="all" {...tipProps(TIP_Q)} />
       </svg>
+      {tipLayer}
+      </div>
       <div className={s.ts} style={{marginTop: 2}}>검사한 점 <b>{cur}개</b></div>
     </div>
   );

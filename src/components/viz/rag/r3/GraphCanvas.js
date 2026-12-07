@@ -1,6 +1,7 @@
 import React from 'react';
 import {styles as s} from '../../Viz';
-import {POS, ALL_NODES, FULL} from './graphToy';
+import {useSvgTip, TipMark} from '../../SvgTip';
+import {POS, ALL_NODES, FULL, CHUNKS} from './graphToy';
 
 const W = 560;
 const H = 290;
@@ -51,16 +52,29 @@ export default function GraphCanvas({
   onNode = null,
   label = '개체 10개와 관계가 이어진 작은 지식 그래프',
 }) {
+  const {tipProps, tipLayer} = useSvgTip();
   const drawn = edges.filter((e) => nodes.indexOf(e.a) >= 0 && nodes.indexOf(e.b) >= 0);
   const spot = showRel ? placeLabels(drawn, nodes) : {};
+  const nodeTip = (n) => {
+    const from = CHUNKS.filter((c) => c.ents.indexOf(n) >= 0).map((c) => c.id);
+    const tg = tag(n);
+    return `${n}: 청크에서 뽑은 개체이고 그래프에서는 노드 하나입니다. 청크 ${from.join(', ')}에 나옵니다.${tg ? ` 표지 ${tg}는 이 노드가 속한 커뮤니티를 가리킵니다.` : ''}`;
+  };
+  const edgeTip = (e) =>
+    `(${e.a}, ${e.rel}, ${e.b}): 청크 ${e.chunks.join(', ')}에서 뽑은 관계이고 선 하나가 됩니다.${e.w > 1 ? ` 같은 관계가 청크 ${e.w}개에서 나와 하나로 합쳐졌고, 그만큼 선이 굵습니다(가중치 ${e.w}).` : ''}${edgeOn(e) ? '' : ' 서로 다른 커뮤니티를 가로지르는 관계라 점선입니다.'}`;
+  // 노드는 클릭용 style(cursor)을 따로 갖기 때문에 tipProps의 style은 뺀다.
+  const hoverOnly = ({style, ...ev}) => ev; // eslint-disable-line no-unused-vars
+  // Viz가 넓은 그림의 바로 바깥 상자에 overflow를 걸기 때문에, 툴팁이 잘리지 않게 svg만 안쪽 상자에 둔다.
   return (
+    <div className={s.tipWrap}>
+    <div>
     <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={label}>
       {drawn.map((e) => {
         const [x1, y1] = POS[e.a];
         const [x2, y2] = POS[e.b];
         const on = edgeOn(e);
         return (
-          <g key={e.id}>
+          <g key={e.id} {...tipProps(edgeTip(e))}>
             <line
               x1={x1}
               y1={y1}
@@ -70,14 +84,17 @@ export default function GraphCanvas({
               strokeWidth={on ? 1.2 + e.w : 1}
               strokeDasharray={on ? undefined : '4 4'}
             />
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={12} pointerEvents="stroke" />
           </g>
         );
       })}
       {showRel
         ? drawn.map((e) => (
-            <text key={`l${e.id}`} x={spot[e.id].x} y={spot[e.id].y} textAnchor="middle" dominantBaseline="central" className={s.ts} style={{opacity: edgeOn(e) ? 1 : 0.5, paintOrder: 'stroke', stroke: 'var(--ifm-background-surface-color)', strokeWidth: 4}}>
-              {e.rel}
-            </text>
+            <g key={`l${e.id}`} {...tipProps(edgeTip(e))}>
+              <text x={spot[e.id].x} y={spot[e.id].y} textAnchor="middle" dominantBaseline="central" className={s.ts} style={{opacity: edgeOn(e) ? 1 : 0.5, paintOrder: 'stroke', stroke: 'var(--ifm-background-surface-color)', strokeWidth: 4}}>
+                {e.rel}
+              </text>
+            </g>
           ))
         : null}
       {nodes.map((n) => {
@@ -92,7 +109,8 @@ export default function GraphCanvas({
             key={n}
             opacity={on ? 1 : 0.35}
             onClick={onNode ? () => onNode(n) : undefined}
-            style={onNode ? {cursor: 'pointer'} : undefined}
+            {...hoverOnly(tipProps(nodeTip(n)))}
+            style={onNode ? {cursor: 'pointer'} : {cursor: 'help'}}
             role={onNode ? 'button' : undefined}
             tabIndex={onNode ? 0 : undefined}
             onKeyDown={onNode ? (ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), onNode(n)) : undefined}
@@ -112,5 +130,8 @@ export default function GraphCanvas({
         );
       })}
     </svg>
+    </div>
+    {tipLayer}
+    </div>
   );
 }

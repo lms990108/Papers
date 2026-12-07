@@ -125,7 +125,10 @@ const edgeEnd = (c, toward, w) => {
 };
 
 // nodes: {id,label,lit,tag}, edges: {key,s,p,o}. hlEdges, hlNodes, sel은 {키: true} 모양.
-export default function GraphView({nodes = [], edges = [], uid = 'gv', W = 560, H = 300, hlEdges = {}, hlNodes = {}, sel = null, onSelect, label, fixed}) {
+// 마우스를 올렸을 때 풀이를 띄우려면 바깥 그림이 useSvgTip의 tipProps와 함께 nodeTip(노드) → 문장, edgeTip(간선) → 문장을 넘긴다.
+const hoverOnly = ({style, ...ev}) => ev; // eslint-disable-line no-unused-vars
+
+export default function GraphView({nodes = [], edges = [], uid = 'gv', W = 560, H = 300, hlEdges = {}, hlNodes = {}, sel = null, onSelect, label, fixed, tipProps, nodeTip, edgeTip}) {
   const ref = useRef(null);
   const [over, setOver] = useState({});
   const sig = nodes.map((n) => n.id).join('|') + '#' + edges.map((e) => `${e.s}>${e.o}`).join('|');
@@ -181,8 +184,9 @@ export default function GraphView({nodes = [], edges = [], uid = 'gv', W = 560, 
         const hl = !!hlEdges[e.key];
         const dim = anyHl && !hl;
         return (
-          <g key={e.key} opacity={dim ? 0.3 : 1}>
+          <g key={e.key} opacity={dim ? 0.3 : 1} {...(tipProps && edgeTip ? hoverOnly(tipProps(edgeTip(e, hl))) : {})}>
             <path d={g.d} fill="none" stroke={hl ? 'var(--vb)' : 'var(--ifm-color-emphasis-600)'} strokeWidth={hl ? 3 : 1.5} markerEnd={`url(#${uid}-${hl ? 'h' : 'a'})`} />
+            {tipProps && edgeTip ? <path d={g.d} fill="none" stroke="transparent" strokeWidth={12} pointerEvents="stroke" style={{cursor: 'help'}} /> : null}
             <text x={g.lx} y={g.ly} textAnchor="middle" dominantBaseline="central" className={s.ts} style={{paintOrder: 'stroke', stroke: 'var(--ifm-background-surface-color)', strokeWidth: 4, fontWeight: hl ? 700 : 400}}>
               {e.p}
             </text>
@@ -198,6 +202,7 @@ export default function GraphView({nodes = [], edges = [], uid = 'gv', W = 560, 
           <g
             key={n.id}
             tabIndex={0}
+            {...(tipProps && nodeTip ? hoverOnly(tipProps(nodeTip(n, !!hlNodes[n.id]))) : {})}
             style={{cursor: 'grab', outline: 'none'}}
             onPointerDown={start(n.id)}
             onClick={() => onSelect && onSelect(sel === n.id ? null : n.id)}
@@ -205,7 +210,7 @@ export default function GraphView({nodes = [], edges = [], uid = 'gv', W = 560, 
               if (ev.key === 'Enter' && onSelect) onSelect(sel === n.id ? null : n.id);
             }}
           >
-            <title>{n.label}</title>
+            {nodeTip ? null : <title>{n.label}</title>}
             <rect
               x={x - w / 2}
               y={y - CY}

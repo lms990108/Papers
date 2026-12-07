@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip} from '../SvgTip';
 
 // 1억 × 1024차원, M = 16. 본문 계산표(원본 보관 + 양자화본 구성)와 같은 값이다.
 // 디스크에는 항상 모든 조각이 저장되고, RAM에는 검색 때마다 닿는 조각만 올라온다.
@@ -55,12 +56,24 @@ function layout(list) {
   });
 }
 
-function Panel({title, sum, rows, reduce, shrink, refLabel}) {
+// hover 풀이. 조각 풀이는 조각 종류와 구성에 따라, 제목과 기준선 풀이는 패널에 따라 정해진다.
+const TIP_TITLE = {
+  RAM: '검색 때마다 닿는 조각만 올라오는 메모리입니다. 모자라면 프로세스가 죽거나 느려집니다.',
+  'SSD 디스크': '모든 조각이 저장되는 디스크입니다. 원본은 여기 두고 후보 몇 개만 읽어 옵니다.',
+};
+const TIP_REF = 'FP32를 전부 RAM에 올렸을 때의 합 422.4GB입니다. 다른 구성이 이 선에서 얼마나 내려오는지 보면 됩니다.';
+const tipPiece = (r) => {
+  if (r.id === 'graph') return `HNSW 그래프입니다. 벡터 사이 이웃 링크 목록이라 양자화해도 줄지 않고 어느 구성에서나 ${gb(GRAPH)}입니다.`;
+  if (r.id === 'q') return `${r.name} 양자화본입니다. 거친 벡터로 후보를 뽑는 데 쓰고 RAM에 올라옵니다. 크기는 ${gb(r.gb)}입니다.`;
+  return `원본 FP32 벡터입니다. 1024차원 × 4B × 1억 개 = ${gb(ORIG)}입니다. rescoring 때 후보만 읽어 순위를 바로잡습니다.`;
+};
+
+function Panel({title, sum, rows, reduce, shrink, refLabel, tipProps}) {
   const tr = reduce ? 'none' : 'bottom 0.45s ease, height 0.45s ease, opacity 0.35s ease';
   return (
     <div style={{flex: '1 1 0', minWidth: 0}}>
       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4, fontSize: '0.85rem'}}>
-        <b>{title}</b>
+        <b {...tipProps(TIP_TITLE[title])} style={{cursor: 'help', borderBottom: '1px dotted var(--ifm-color-emphasis-500)'}}>{title}</b>
         <span style={{fontVariantNumeric: 'tabular-nums', color: 'var(--ifm-color-emphasis-700)'}}>합 {gb(sum)}</span>
       </div>
       <div
@@ -76,7 +89,10 @@ function Panel({title, sum, rows, reduce, shrink, refLabel}) {
         {rows.map((r) => (
           <div
             key={r.id}
+            {...(r.on ? tipProps(tipPiece(r)) : {})}
             style={{
+              cursor: r.on ? 'help' : undefined,
+              pointerEvents: r.on ? 'auto' : 'none',
               position: 'absolute',
               left: 8,
               width: '42%',
@@ -98,6 +114,18 @@ function Panel({title, sum, rows, reduce, shrink, refLabel}) {
             bottom: BASE * PX,
             borderTop: '1px dashed var(--ifm-color-emphasis-600)',
             pointerEvents: 'none',
+          }}
+        />
+        {/* 얇은 기준선에서도 잘 잡히도록 투명한 굵은 띠를 겹친다 */}
+        <div
+          {...tipProps(TIP_REF)}
+          style={{
+            cursor: 'help',
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: BASE * PX - 4,
+            height: 9,
           }}
         />
         <div
@@ -149,6 +177,7 @@ function Panel({title, sum, rows, reduce, shrink, refLabel}) {
 }
 
 export default function TierStack() {
+  const {tipProps, tipLayer} = useSvgTip();
   const [id, setId] = useState('int8');
   const [reduce, setReduce] = useState(false);
 
@@ -186,9 +215,10 @@ export default function TierStack() {
           <Btn key={c.id} on={id === c.id} onClick={() => setId(c.id)}>{c.t}</Btn>
         ))}
       </Controls>
-      <div style={{display: 'flex', gap: 12}} role="img" aria-label={`구성 ${cfg.t}. RAM 합 ${gb(ramSum)}, 디스크 합 ${gb(diskSum)}. 그래프 ${gb(GRAPH)}는 RAM에서도 줄지 않습니다.`}>
-        <Panel title="RAM" sum={ramSum} rows={ramRows} reduce={reduce} shrink refLabel={`FP32 전부 RAM ${gb(BASE)}`} />
-        <Panel title="SSD 디스크" sum={diskSum} rows={diskRows} reduce={reduce} refLabel={`${gb(BASE)}`} />
+      <div className={s.tipWrap} style={{display: 'flex', gap: 12}} role="img" aria-label={`구성 ${cfg.t}. RAM 합 ${gb(ramSum)}, 디스크 합 ${gb(diskSum)}. 그래프 ${gb(GRAPH)}는 RAM에서도 줄지 않습니다.`}>
+        <Panel title="RAM" sum={ramSum} rows={ramRows} reduce={reduce} shrink refLabel={`FP32 전부 RAM ${gb(BASE)}`} tipProps={tipProps} />
+        <Panel title="SSD 디스크" sum={diskSum} rows={diskRows} reduce={reduce} refLabel={`${gb(BASE)}`} tipProps={tipProps} />
+        {tipLayer}
       </div>
       <Stats>
         <Stat label="RAM 합" value={gb(ramSum)} tone={isBase ? undefined : 'good'} />

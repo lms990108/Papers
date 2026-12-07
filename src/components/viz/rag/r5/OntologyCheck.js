@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 추출기가 낸 트리플 7개를 온톨로지 검사에 한 개씩 통과시킨다.
 // 검사 수준 3가지: 검사 없음 / 종류(domain·range) / 종류 + 카디널리티(Team당 LEADS 최대 1).
@@ -68,6 +69,19 @@ function evaluate(level, upto) {
   return out;
 }
 
+// hover 풀이
+const LEVEL_TIPS = {
+  none: '검사 없이 추출기가 낸 트리플을 모두 그래프에 넣습니다.',
+  type: '관계마다 정해 둔 주어 종류와 목적어 종류에 맞는지 봅니다. 예를 들어 LEADS의 주어는 Person, 목적어는 Team이어야 합니다.',
+  full: '종류 검사에 개수 검사를 더합니다. Team 하나에 LEADS는 최대 한 명이라, 먼저 통과한 팀장이 있으면 뒤에 온 팀장은 거절합니다.',
+};
+const KIND_TIPS = {
+  wait: '아직 검사하지 않은 트리플입니다.',
+  pass: '검사를 통과했고 사실도 맞는 트리플입니다.',
+  reject: '검사가 거절한 트리플입니다. 그래프에 들어가지 못합니다.',
+  leak: '검사는 통과했지만 사실이 틀린 트리플입니다. 종류와 개수만 보는 검사로는 걸러지지 않습니다.',
+};
+
 const COLOR = {
   pass: 'var(--vok)',
   reject: 'var(--va)',
@@ -107,6 +121,12 @@ export default function OntologyCheck() {
     if (playing && step >= LAST) setPlaying(false);
   }, [playing, step]);
 
+  const {tipProps, tipLayer} = useSvgTip();
+  // HTML 요소에는 도우미가 주는 style을 빼고 쓴다.
+  const tp = (text) => {
+    const {style, ...rest} = tipProps(text);
+    return rest;
+  };
   const results = evaluate(level, step);
   const passed = results.filter((r) => r.verdict === 'pass');
   const rejected = results.filter((r) => r.verdict === 'reject');
@@ -131,20 +151,22 @@ export default function OntologyCheck() {
   const reset = () => { setPlaying(false); setStep(0); };
 
   const curColor = cur ? (cur.verdict === 'reject' ? COLOR.reject : cur.t.ok ? COLOR.pass : COLOR.leak) : null;
-  const arrow = (x, y1, y2, rel) => {
+  const arrow = (x, y1, y2, rel, tip) => {
     const on = cur && cur.t.r === rel;
     const c = on ? curColor : 'var(--ifm-color-emphasis-500)';
     return (
-      <g>
+      <g {...tipProps(tip)}>
+        <line x1={x} y1={y1} x2={x} y2={y2} stroke="transparent" strokeWidth={16} pointerEvents="stroke" />
         <line x1={x} y1={y1} x2={x} y2={y2 - 7} stroke={c} strokeWidth={on ? 3 : 2} />
         <polygon points={`${x},${y2} ${x - 6},${y2 - 10} ${x + 6},${y2 - 10}`} fill={c} />
       </g>
     );
   };
-  const box = (y, name) => (
-    <g>
+  const box = (y, name, tip) => (
+    <g {...tipProps(tip)}>
       <rect x={20} y={y} width={110} height={36} rx={8} fill="color-mix(in srgb, var(--vc) 12%, transparent)" stroke="var(--vc)" strokeWidth={1.5} />
       <text x={75} y={y + 23} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{name}</text>
+      <TipMark x={75} y={y + 23} text={name} bold />
     </g>
   );
 
@@ -171,10 +193,13 @@ export default function OntologyCheck() {
       title="온톨로지 검사가 걸러 내는 것과 통과시키는 것"
       caption="왼쪽이 온톨로지(종류와 관계의 약속)이고 오른쪽이 추출기가 낸 트리플 7개입니다. 초록은 통과한 맞는 사실, 파랑은 검사가 거절한 것, 빨강은 통과했지만 사실이 틀린 것입니다. 검사 수준을 바꿔 가며 빨강이 몇 개 남는지 보세요. 종류와 카디널리티를 모두 켜도 마지막 트리플이 빨강으로 남습니다."
     >
+      <div className={s.tipWrap}>
       <Controls>
         <span className={s.ts}>검사 수준</span>
         {LEVELS.map((l) => (
-          <Btn key={l.id} on={level === l.id} onClick={() => chooseLevel(l.id)}>{l.t}</Btn>
+          <span key={l.id} {...tp(LEVEL_TIPS[l.id])}>
+            <Btn on={level === l.id} onClick={() => chooseLevel(l.id)}>{l.t}</Btn>
+          </span>
         ))}
       </Controls>
       <Controls>
@@ -185,12 +210,12 @@ export default function OntologyCheck() {
       </Controls>
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 12, alignItems: 'start'}}>
         <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="온톨로지: Person, Team, Rule 세 종류와 LEADS, MEMBER_OF, MANAGES 관계의 방향">
-          {arrow(45, 46, 120, 'LEADS')}
-          {arrow(105, 46, 120, 'MEMBER_OF')}
-          {arrow(75, 156, 230, 'MANAGES')}
-          {box(10, 'Person')}
-          {box(120, 'Team')}
-          {box(230, 'Rule')}
+          {arrow(45, 46, 120, 'LEADS', 'LEADS: 사람이 팀을 이끈다는 관계입니다. 주어는 Person, 목적어는 Team이고 Team 하나에 최대 한 명입니다.')}
+          {arrow(105, 46, 120, 'MEMBER_OF', 'MEMBER_OF: 사람이 팀에 속한다는 관계입니다. 팀원은 여러 명일 수 있습니다.')}
+          {arrow(75, 156, 230, 'MANAGES', 'MANAGES: 팀이 규정을 관리한다는 관계입니다. 주어는 Team, 목적어는 Rule입니다.')}
+          {box(10, 'Person', 'Person: 사람 종류입니다. 김민수, 박지영, 이서연이 여기에 속합니다.')}
+          {box(120, 'Team', 'Team: 팀 종류입니다. 인사팀이 여기에 속합니다.')}
+          {box(230, 'Rule', 'Rule: 규정 종류입니다. 연차 규정과 출장비 정산이 여기에 속합니다.')}
           <text x={140} y={62} className={s.t} style={{fontWeight: 700}}>LEADS</text>
           <text x={140} y={77} className={s.ts}>Person → Team</text>
           <text x={140} y={92} className={s.ts}>Team당 최대 1명</text>
@@ -209,7 +234,9 @@ export default function OntologyCheck() {
             return (
               <div
                 key={i}
+                {...tp(`주어 ${t.s}(${t.sc}), 목적어 ${t.o}(${t.oc}). ${KIND_TIPS[kind]}`)}
                 style={{
+                  cursor: 'help',
                   marginBottom: 6,
                   padding: '5px 8px',
                   borderRadius: 8,
@@ -239,6 +266,8 @@ export default function OntologyCheck() {
         <Stat label="거절" value={rejected.length} />
         <Stat label="통과한 틀린 사실" value={leaked.length} tone={leaked.length > 0 ? 'bad' : undefined} />
       </Stats>
+      {tipLayer}
+      </div>
       <Note>{note}</Note>
     </Viz>
   );
