@@ -7,6 +7,7 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import SpecDecodeAnim from '@site/src/components/viz/trends/SpecDecodeAnim';
+import EfficientInferenceMemoryWall from '@site/src/components/viz/trends/EfficientInferenceMemoryWall';
 
 효율적 추론은 같은 품질의 답을 더 싼 비용과 더 낮은 지연으로 내려는 기법 묶음입니다. 출발점은 [프리필과 디코드](./prefill-decode.md)의 전제입니다. decode는 token 하나마다 가중치 전체를 읽는 memory-bound라서, 읽는 바이트를 줄이거나 한 번 읽을 때 얻는 token을 늘리면 빨라집니다. 앞의 것이 quantization(가중치를 낮은 비트로 저장)이고, 뒤의 것이 speculative decoding(작은 모델이 먼저 쓴 token을 큰 모델이 한꺼번에 검증)입니다. distillation은 큰 모델로 작은 모델을 가르쳐 처음부터 읽을 가중치를 줄입니다. 2026년 11월 기준 정리이고 모델 이름은 예시입니다.
 
@@ -19,9 +20,11 @@ import SpecDecodeAnim from '@site/src/components/viz/trends/SpecDecodeAnim';
 
 ## 한계
 
-모델을 서비스에 올리면 메모리와 속도가 곧 문제가 됩니다. 70B 모델의 가중치는 fp16으로 140GB(아래 계산)라서 80GB GPU 한 장에 들어가지 않습니다. 속도는 decode가 token마다 가중치 전체를 읽기 때문에, 가중치가 클수록 token 사이 간격(TPOT)이 길어지고 그동안 GPU를 다른 요청이 쓰지 못합니다.
+모델을 서비스에 올리면 메모리와 속도가 곧 문제가 됩니다. 70B 모델(파라미터 700억 개)의 가중치, 곧 모델을 이루는 숫자들은 fp16(숫자 하나를 2바이트로 저장하는 방식)으로 140GB(아래 계산)라서 80GB GPU 한 장에 들어가지 않습니다. 속도는 decode가 token마다 가중치 전체를 읽기 때문에, 가중치가 클수록 token 사이 간격(TPOT)이 길어지고 그동안 GPU를 다른 요청이 쓰지 못합니다. 아래 그림은 이 두 문제를 한 장에 놓은 것입니다. 위쪽은 GPU 메모리와 가중치를 같은 눈금의 막대로 비교한 것이고 가운데는 token을 만들 때마다 가중치 전체를 읽는 모습입니다.
 
-단순한 대응은 세 가지이고 각각 한계가 있습니다. GPU를 여러 장 묶으면 올라가지만 장비 비용이 그대로 늘고 장 사이 통신이 생깁니다([병렬화](./parallel.md)). 처음부터 작은 모델을 쓰면 어려운 요청에서 품질이 떨어집니다. 모든 요청에 큰 모델을 쓰면 쉬운 요청도 큰 모델의 비용을 냅니다. 장비를 늘리지 않고 품질도 크게 잃지 않는 길이 필요하고, 도입부의 기법과 요청 단위 절약(라우팅, prompt caching)이 그 길입니다. 어느 기법이 어느 병목을 겨냥하는지는 맨 아래 표에 모았습니다.
+<EfficientInferenceMemoryWall />
+
+단순한 대응은 그림 아래쪽의 세 가지이고 각각 한계가 있습니다. GPU를 여러 장 묶으면 올라가지만 장비 비용이 그대로 늘고 장 사이 통신이 생깁니다([병렬화](./parallel.md)). 처음부터 작은 모델을 쓰면 어려운 요청에서 품질이 떨어집니다. 모든 요청에 큰 모델을 쓰면 쉬운 요청도 큰 모델의 비용을 냅니다. 장비를 늘리지 않고 품질도 크게 잃지 않는 길이 필요하고 도입부의 기법과 요청 단위 절약(라우팅, prompt caching)이 그 길입니다. 어느 기법이 어느 병목을 겨냥하는지는 맨 아래 표에 모았습니다.
 
 ## 계산
 

@@ -7,6 +7,10 @@ mdx:
 
 import KvCacheAnim from '@site/src/components/viz/nlp/g6/KvCacheAnim';
 import Quiz from '@site/src/components/viz/Quiz';
+import KvCacheStoreExample from '@site/src/components/viz/inference/i1/KvCacheStoreExample';
+import KvCacheHeadShare from '@site/src/components/viz/inference/i1/KvCacheHeadShare';
+import KvCacheMemoryBudget from '@site/src/components/viz/inference/i1/KvCacheMemoryBudget';
+import KvCacheDecodeRead from '@site/src/components/viz/inference/i1/KvCacheDecodeRead';
 
 KV cache는 token마다 앞 token의 key와 value를 GPU 메모리에 저장해 두고 다시 계산하지 않게 하는 저장 공간입니다. 계산을 아끼는 대신 메모리를 씁니다. 그 메모리가 서빙에서 동시에 받을 수 있는 요청 수와 decode 속도를 정합니다.
 
@@ -21,11 +25,11 @@ KV cache는 token마다 앞 token의 key와 value를 GPU 메모리에 저장해 
 
 KV cache 없이 생성하면 token을 하나 만들 때마다 prompt와 지금까지의 출력 전체를 처음부터 다시 계산합니다. prompt가 4,000 token이고 출력이 500 token이라고 합시다. token 하나를 처리하는 일을 1로 세면(어텐션이 길이에 따라 커지는 효과는 뺀 단순화입니다), 매번 다시 계산할 때는 \(4{,}000 + 4{,}001 + \dots + 4{,}499 = 2{,}124{,}750\)입니다. 앞 token의 key와 value를 남겨 두면 prompt 4,000에 새 token 500을 더한 4,500 안팎이라 약 470배 차이가 납니다. 앞 token의 key와 value는 뒤에 무엇이 붙어도 바뀌지 않으므로([프리필과 디코드](./prefill-decode.md)) 한 번 계산해 저장하면 됩니다. 그래서 모든 서빙 엔진이 KV cache를 씁니다.
 
-아래 그림은 prompt 4 token을 prefill로 읽은 뒤 decode를 4번 하는 과정을 자동으로 재생합니다. 위 줄은 KV cache를 쓰는 경우, 아래 줄은 쓰지 않는 경우입니다. 칸 하나는 token 하나의 key 또는 value이고, 색은 그 칸을 어떻게 얻었는지를 뜻합니다. 파랑은 캐시에서 읽은 칸, 주황은 그 step에 새로 계산한 칸, 점선은 아직 없거나 남아 있지 않은 칸입니다. token이 하나 붙을 때마다 위 줄은 새 칸만 주황이 되고, 아래 줄은 앞 token까지 전부 주황이 됩니다. 일시정지한 뒤 이전과 다음으로 한 장면씩 넘기면 연산 횟수가 어떻게 달라지는지 따라갈 수 있습니다. 연산은 4×4 가중치(수 16개)에 곱셈과 덧셈을 한 번씩 하는 \(2 \times 16\)으로 token 하나에 32번이라고 셉니다.
+아래 그림은 prompt 4 token을 prefill로 읽은 뒤 decode를 4번 하는 과정입니다. 위 줄은 KV cache를 쓰는 경우, 아래 줄은 쓰지 않는 경우입니다. 칸 하나는 token 하나의 key 또는 value이고 색은 그 칸을 어떻게 얻었는지를 뜻합니다. 파랑은 캐시에서 읽은 칸, 주황은 그 step에 새로 계산한 칸, 점선은 아직 없거나 남아 있지 않은 칸입니다. token이 하나 붙을 때마다 위 줄은 새 칸만 주황이 되고 아래 줄은 앞 token까지 전부 주황이 됩니다. 연산은 4×4 가중치(수 16개)에 곱셈과 덧셈을 한 번씩 하는 \(2 \times 16\)으로 token 하나에 32번이라고 셉니다.
 
 <KvCacheAnim />
 
-그림의 마지막 장면에서 누적 연산은 캐시 있음 256번, 캐시 없음 960번입니다. 길이가 길수록 이 차이는 커져서 4,000 token 예에서는 약 470배가 됩니다. 대신 위 줄은 token마다 수 8개(key 4개와 value 4개)를 메모리에 남깁니다.
+그림은 자동으로 재생되고 일시정지한 뒤 이전과 다음으로 한 장면씩 넘기면 연산 횟수가 어떻게 달라지는지 따라갈 수 있습니다. 마지막 장면에서 누적 연산은 캐시 있음 256번, 캐시 없음 960번입니다. 길이가 길수록 이 차이는 커져서 4,000 token 예에서는 약 470배가 됩니다. 대신 위 줄은 token마다 수 8개(key 4개와 value 4개)를 메모리에 남깁니다.
 
 다만 이 저장은 공짜가 아닙니다. 가중치는 모델 하나에 한 벌이라 요청이 늘어도 크기가 그대로입니다. KV cache는 요청마다, token마다 따로 쌓입니다. 요청이 길어지고 많아질수록 가중치보다 더 큰 메모리가 됩니다. 그 결과가 세 군데에 나타납니다. 동시에 받을 수 있는 요청 수가 줄고, 요청이 많을수록 decode가 느려지고, 메모리가 모자라면 엔진이 요청을 미루거나 다시 계산합니다. 이 문서는 무엇이 저장되는지부터 시작해서 크기를 계산하고, 줄이는 방법이 어디를 건드리는지, 실제 모델에서 값을 어떻게 읽는지까지 봅니다.
 
@@ -42,7 +46,11 @@ B       (0, 1)   (0, 2)
 C       (1, 1)   (1, 1)
 ```
 
-새 token D가 들어옵니다. 모델은 D의 query, key, value를 계산합니다. 이 장면에서는 query \(q_D = (1, 1)\), key \(k_D = (1, 0)\), value \(v_D = (3, 1)\)입니다.
+새 token D가 들어옵니다. 모델은 D의 query, key, value를 계산합니다. 이 장면에서는 query \(q_D = (1, 1)\), key \(k_D = (1, 0)\), value \(v_D = (3, 1)\)입니다. 아래 그림은 캐시의 A, B, C와 새로 들어온 D를 한 표에 놓고 여기서 일어나는 일을 1에서 4까지 번호로 보여 줍니다.
+
+<KvCacheStoreExample />
+
+그림의 번호를 따라 숫자로 풀어 봅니다.
 
 1. D의 key와 value를 캐시 끝에 덧붙입니다. 캐시는 token 4개가 됩니다.
 2. \(q_D\)와 캐시의 key 네 개를 내적합니다. A는 1, B는 1, C는 2, D는 1입니다(원래는 \(\sqrt{2}\)로 나누지만 생략합니다).
@@ -63,14 +71,9 @@ token 하나의 캐시 크기는 이렇습니다.
 
 2는 key와 value를 모두 저장한다는 뜻입니다. 이 문서에서 볼 값은 KV 헤드 수입니다. 어텐션은 헤드를 여러 개 두는데([트랜스포머](../nlp/transformer.md)), 헤드마다 key와 value를 따로 저장하면 그만큼 캐시가 큽니다. 모델 모양을 층 32, query 헤드 32, 헤드 크기 128(헤드 하나가 다루는 벡터의 칸 수), bfloat16(2바이트)으로 두고 KV 헤드 수만 바꿔 봅니다.
 
-```text
-query   q1 q2 q3 q4 q5 q6 q7 q8     (그림은 8개로 줄임)
-MHA     k1 k2 k3 k4 k5 k6 k7 k8     query마다 key/value를 따로 둠
-GQA     k1 k1 k1 k1 k2 k2 k2 k2     query 4개가 한 벌을 같이 씀
-MQA     k1 k1 k1 k1 k1 k1 k1 k1     모두 한 벌을 같이 씀
-```
+<KvCacheHeadShare />
 
-그림의 k1, k2는 저장해 둔 key와 value 한 벌입니다. query는 그대로 두고 key와 value를 나눠 쓰는 방식입니다. MHA(multi-head attention)가 원래 방식, MQA(multi-query)가 극단, GQA(grouped-query)가 그 중간입니다. 위 모양에 8,000 token 요청 하나와 동시 32개를 넣으면 이렇습니다(GB는 \(10^9\)바이트, KiB는 1,024바이트).
+그림의 KV1, KV2는 저장해 둔 key와 value 한 벌입니다. query는 그대로 두고 key와 value를 나눠 쓰는 방식입니다. MHA(multi-head attention)가 원래 방식, MQA(multi-query)가 극단, GQA(grouped-query)가 그 중간입니다. 위 모양에 8,000 token 요청 하나와 동시 32개를 넣으면 이렇습니다(GB는 \(10^9\)바이트, KiB는 1,024바이트).
 
 | 방식 | KV 헤드 | token당 | 요청 하나 (8,000 token) | 동시 32개 |
 | --- | --- | --- | --- | --- |
@@ -95,7 +98,11 @@ GPU 메모리는 캐시 혼자 쓰지 않습니다. 네 몫으로 나뉩니다.
 80 \times 0.9 - 16 - 4 = 52\ \text{GB}
 \]
 
-위 GQA 모델은 token당 131,072바이트이므로 52GB에는 약 396,700 token이 들어갑니다. 이 token 수는 요청 수와 요청 길이를 나눠 쓰는 총량입니다. 요청 하나가 \(C\) token이면 동시에 받을 수 있는 요청은 대략 \(396{,}700 / C\)입니다.
+위 GQA 모델은 token당 131,072바이트이므로 52GB에는 약 396,700 token이 들어갑니다. 이 token 수는 요청 수와 요청 길이를 나눠 쓰는 총량입니다. 요청 하나가 \(C\) token이면 동시에 받을 수 있는 요청은 대략 \(396{,}700 / C\)입니다. 아래 그림은 80GB가 나뉘는 모습(위)과, 그중 KV cache 52GB에 context 길이별 요청이 몇 개 들어가는지(아래)를 같은 눈금으로 그린 것입니다.
+
+<KvCacheMemoryBudget />
+
+같은 값을 표로 적으면 이렇습니다.
 
 | context 길이 | 요청 하나의 캐시 | 동시 요청 (bfloat16) | 동시 요청 (fp8 캐시) |
 | --- | --- | --- | --- |
@@ -123,7 +130,11 @@ context를 4배로 늘리면 요청 수는 4분의 1이 됩니다. fp8 열은 �
 - 캐시 읽기: 요청 하나당 \(1.05 / 2000 \approx 0.52\)ms. 요청 수만큼 늘어납니다.
 - 요청 1개: \(8 + 0.52 \approx 8.5\)ms, 32개: \(8 + 32 \times 0.52 \approx 24.8\)ms.
 
-token 사이 간격(TPOT)은 3배쯤 늘지만 한 걸음에 token을 32개 얻어 서버 전체 처리량은 10배 넘게 늡니다. 요청 하나의 속도와 서버 처리량은 다른 값입니다. 같은 식으로 context가 길어져도 캐시 읽기가 늘어납니다. 요청 8개가 각각 32,000 token이면 읽는 캐시는 총 약 33.5GB로 32 × 8,000 token과 같아서 한 걸음이 약 24.8ms입니다. 읽는 캐시 총량이 같으면 걸음 시간도 같습니다. 이 계산은 대역폭이 시간을 정한다고 본 하한이고, 실제 엔진은 커널 효율과 통신 때문에 더 걸립니다.
+아래 그림은 이 값을 시간 막대로 쌓은 것입니다. 첫째와 둘째 줄이 위 목록의 요청 1개와 32개이고 셋째 줄은 바로 뒤에서 다룹니다.
+
+<KvCacheDecodeRead />
+
+token 사이 간격(TPOT)은 3배쯤 늘지만 한 걸음에 token을 32개 얻어 서버 전체 처리량은 10배 넘게 늡니다. 요청 하나의 속도와 서버 처리량은 다른 값입니다. 같은 식으로 context가 길어져도 캐시 읽기가 늘어납니다. 그림 셋째 줄처럼 요청 8개가 각각 32,000 token이면 읽는 캐시는 총 약 33.5GB로 32 × 8,000 token과 같아서 한 걸음이 약 24.8ms입니다. 읽는 캐시 총량이 같으면 걸음 시간도 같습니다. 이 계산은 대역폭이 시간을 정한다고 본 하한이고 실제 엔진은 커널 효율과 통신 때문에 더 걸립니다.
 
 ## 줄이는 방법
 

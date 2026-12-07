@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // 추론 모델의 생각 token이 비용과 지연을 늘리는 과정을 자동 재생한다. 장면은 셋이다.
 //  1) compare: 같은 질문에 일반 모델(바로 답)과 추론 모델(생각 후 답)을 나란히 놓는다.
@@ -115,6 +116,23 @@ const ROLE = {
   answer: {name: '답', color: 'var(--va)', mix: 14},
 };
 
+// hover 설명
+const TIP_ROLE = {
+  user: '사용자 요청입니다. 모델이 읽기만 하는 입력 token이라 출력 비용에 들어가지 않습니다.',
+  think: '생각 token입니다. 모델이 답을 내기 전에 풀이를 적어 둔 것이고, 출력 token이라 비용에 들어갑니다.',
+  call: '도구 호출입니다. 모델이 호출을 글로 적으면 harness가 실행합니다. 출력 token이라 비용에 들어갑니다.',
+  result: '도구 결과입니다. 모델이 읽기만 하는 입력 token이라 출력 비용에 들어가지 않습니다.',
+  answer: '최종 답입니다. 출력 token이라 비용에 들어갑니다.',
+};
+const TIP_Q = '일반 모델과 추론 모델에 똑같이 보내는 질문입니다. 여러 단계를 거쳐야 풀리는 문제입니다.';
+const TIP_CLOCK = '두 모델이 함께 쓰는 시계입니다. 요청을 보낸 때부터 잰 시간이고, 아래 막대는 이 시각까지 쓴 출력 token입니다.';
+const TIP_NORMAL = '바로 답 token을 쓰는 일반 모델입니다. 막대의 파랑이 지금까지 쓴 답 token입니다.';
+const TIP_REASON = '답 앞에 생각 token을 먼저 쓰는 추론 모델입니다. 막대의 보라가 생각 token, 파랑이 답 token입니다.';
+const TIP_TRACK = `막대 전체는 추론 모델이 끝났을 때의 ${comma(FULL)} token(생각 ${comma(THINK)} + 답 ${ANS})입니다. 일반 모델은 답 ${ANS} token이라 전체의 작은 부분만 채웁니다.`;
+const TIP_LANE = `비용은 출력 token 수 x 100만 token당 ${PRICE}달러로, 시간은 ${TTFT}초 + token 수 x ${TPOT}초로 계산합니다.`;
+const TIP_LEGEND = '보라는 생각 token으로, 추론 모델이 답을 내기 전에 쓴 풀이입니다. 사용자에게 보여 줄 답이 아니어도 비용과 시간이 듭니다. 파랑은 사용자에게 보여 줄 최종 답 token입니다.';
+const TIP_ACC = `출력 token이 쌓인 막대입니다. 막대 전체는 두 방식 중 긴 쪽의 ${comma(MAX_OUT)} token입니다. 사용자 요청과 도구 결과는 입력이라 넣지 않습니다.`;
+
 const SCENES = [
   {id: 'compare', button: '일반 응답 vs 추론 모델'},
   {id: 'once', button: AGENT.once.button},
@@ -139,6 +157,7 @@ export default function ThinkingBudgetAnim({scene = 'all'}) {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   const isCmp = sceneId === 'compare';
   const rows = isCmp ? [] : (AGENT[sceneId] || AGENT.once).rows;
@@ -188,29 +207,53 @@ export default function ThinkingBudgetAnim({scene = 'all'}) {
     aria = '같은 질문에 일반 모델은 답 200 token을 바로 쓰고, 추론 모델은 생각 token 4,000개를 먼저 쓴 뒤 답 200 token을 쓰는 과정을 시간순으로 비교하는 막대 그림';
     cap = p.cap;
     body = (
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} 262`} className={s.svg} style={{maxWidth: 560, margin: '0 auto', display: 'block'}} role="img" aria-label={aria}>
-        <rect x={4} y={6} width={W - 8} height={40} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
-        <text x={14} y={24} className={s.t} style={{fontWeight: 700}}>같은 질문: 여러 단계를 거쳐야 푸는 문제</text>
-        <text x={14} y={39} className={s.ts}>일반 모델과 추론 모델에 똑같이 보냅니다</text>
+        <g {...tipProps(TIP_Q)}>
+          <rect x={4} y={6} width={W - 8} height={40} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
+          <text x={14} y={24} className={s.t} style={{fontWeight: 700}}>같은 질문: 여러 단계를 거쳐야 푸는 문제</text>
+          <text x={14} y={39} className={s.ts}>일반 모델과 추론 모델에 똑같이 보냅니다</text>
+        </g>
 
-        <text x={W / 2} y={68} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>경과 시간 {p.t}초 · {p.label}</text>
+        <g {...tipProps(TIP_CLOCK)}>
+          <text x={W / 2} y={68} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>경과 시간 {p.t}초 · {p.label}</text>
+        </g>
 
-        <text x={14} y={94} className={s.t} style={{fontWeight: 700}}>일반 모델</text>
+        <g {...tipProps(TIP_NORMAL)}>
+          <text x={14} y={94} className={s.t} style={{fontWeight: 700}}>일반 모델</text>
+          <TipMark x={14} y={94} text="일반 모델" bold anchor="start" />
+        </g>
         <text x={90} y={94} className={s.ts}>바로 답을 씁니다</text>
-        <rect x={14} y={102} width={BAR_W} height={18} rx={3} style={track} />
-        <rect x={14} y={102} width={px(p.aA)} height={18} rx={3} style={{fill: 'var(--va)', stroke: 'none', strokeWidth: 0}} />
-        <text x={14} y={138} className={s.ts}>{aTxt}</text>
+        <g {...tipProps(TIP_TRACK)}>
+          <rect x={14} y={102} width={BAR_W} height={18} rx={3} style={track} />
+          <rect x={14} y={102} width={px(p.aA)} height={18} rx={3} style={{fill: 'var(--va)', stroke: 'none', strokeWidth: 0}} />
+        </g>
+        <g {...tipProps(TIP_LANE)}>
+          <text x={14} y={138} className={s.ts}>{aTxt}</text>
+        </g>
 
-        <text x={14} y={164} className={s.t} style={{fontWeight: 700}}>추론 모델</text>
+        <g {...tipProps(TIP_REASON)}>
+          <text x={14} y={164} className={s.t} style={{fontWeight: 700}}>추론 모델</text>
+          <TipMark x={14} y={164} text="추론 모델" bold anchor="start" />
+        </g>
         <text x={90} y={164} className={s.ts}>생각 token을 쓴 뒤 답을 씁니다</text>
-        <rect x={14} y={172} width={BAR_W} height={18} rx={3} style={track} />
-        <rect x={14} y={172} width={px(p.bT)} height={18} rx={3} style={{fill: 'var(--vc)', stroke: 'none', strokeWidth: 0}} />
-        <rect x={14 + px(p.bT)} y={172} width={px(p.bA)} height={18} style={{fill: 'var(--va)', stroke: 'none', strokeWidth: 0}} />
-        <text x={14} y={208} className={s.ts}>{bTxt}</text>
+        <g {...tipProps(TIP_TRACK)}>
+          <rect x={14} y={172} width={BAR_W} height={18} rx={3} style={track} />
+          <rect x={14} y={172} width={px(p.bT)} height={18} rx={3} style={{fill: 'var(--vc)', stroke: 'none', strokeWidth: 0}} />
+          <rect x={14 + px(p.bT)} y={172} width={px(p.bA)} height={18} style={{fill: 'var(--va)', stroke: 'none', strokeWidth: 0}} />
+        </g>
+        <g {...tipProps(TIP_LANE)}>
+          <text x={14} y={208} className={s.ts}>{bTxt}</text>
+        </g>
 
-        <text x={14} y={232} className={s.ts}>보라: 생각 token · 파랑: 답 token</text>
+        <g {...tipProps(TIP_LEGEND)}>
+          <text x={14} y={232} className={s.ts}>보라: 생각 token · 파랑: 답 token</text>
+          <TipMark x={14} y={232} text="보라: 생각 token · 파랑: 답 token" size={11.5} anchor="start" />
+        </g>
         <text x={14} y={250} className={s.ts}>막대 전체 길이 = {comma(FULL)} token (추론 모델이 끝났을 때)</text>
       </svg>
+      {tipLayer}
+      </div>
     );
     const bTok = p.bT + p.bA;
     stats = (
@@ -241,6 +284,7 @@ export default function ThinkingBudgetAnim({scene = 'all'}) {
       return {x, w};
     });
     body = (
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${barY + 58}`} className={s.svg} style={{maxWidth: 560, margin: '0 auto', display: 'block'}} role="img" aria-label={aria}>
         <text x={14} y={18} className={s.t} style={{fontWeight: 700}}>한 번의 일이 위에서 아래로 진행됩니다</text>
         <rect x={4} y={26} width={W - 8} height={boxBottom - 26} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
@@ -251,8 +295,9 @@ export default function ThinkingBudgetAnim({scene = 'all'}) {
           const role = ROLE[r.role];
           const out = IS_OUT[r.role];
           return (
-            <g key={`row-${sceneId}-${j}`} style={{opacity: vis ? 1 : 0, transition: tr}}>
+            <g key={`row-${sceneId}-${j}`} {...(vis ? tipProps(`${TIP_ROLE[r.role]} 이 줄은 ${comma(r.tok)} token입니다.`) : {})} style={{opacity: vis ? 1 : 0, transition: tr, cursor: vis ? 'help' : undefined}}>
               <rect
+                pointerEvents="all"
                 x={10}
                 y={y - 11}
                 width={W - 20}
@@ -272,7 +317,10 @@ export default function ThinkingBudgetAnim({scene = 'all'}) {
           );
         })}
 
-        <text x={14} y={barY - 8} className={s.ts}>출력 token 누적 (막대 전체 = {comma(MAX_OUT)} token)</text>
+        <g {...tipProps(TIP_ACC)}>
+          <text x={14} y={barY - 8} className={s.ts}>출력 token 누적 (막대 전체 = {comma(MAX_OUT)} token)</text>
+          <TipMark x={14} y={barY - 8} text={`출력 token 누적 (막대 전체 = ${comma(MAX_OUT)} token)`} size={11.5} anchor="start" />
+        </g>
         <rect x={14} y={barY} width={BAR_W} height={16} rx={3} style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'none', strokeWidth: 0}} />
         {rows.map((r, j) => (
           <rect
@@ -287,6 +335,8 @@ export default function ThinkingBudgetAnim({scene = 'all'}) {
         <text x={14} y={barY + 34} className={s.ts}>보라: 생각 · 파랑: 도구 호출과 답</text>
         <text x={14} y={barY + 50} className={s.ts}>사용자 요청과 도구 결과는 입력이라 이 막대에 넣지 않습니다</text>
       </svg>
+      {tipLayer}
+      </div>
     );
     stats = (
       <Stats>

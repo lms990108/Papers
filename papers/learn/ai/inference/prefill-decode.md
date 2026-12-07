@@ -8,6 +8,8 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import PrefillDecodeFlow from '@site/src/components/viz/inference/i1/PrefillDecodeFlow';
+import PrefillDecodeTimeBars from '@site/src/components/viz/inference/i1/PrefillDecodeTimeBars';
 
 LLM 서빙은 두 구간으로 나뉩니다. prompt의 token을 한꺼번에 읽는 구간이 prefill이고, 그다음부터 token을 하나씩 이어 쓰는 구간이 decode입니다. 응답이 느릴 때 어느 구간이 느린지에 따라 고칠 곳이 완전히 달라집니다.
 
@@ -20,7 +22,13 @@ LLM 서빙은 두 구간으로 나뉩니다. prompt의 token을 한꺼번에 읽
 
 LLM은 token을 하나씩 이어 쓰고([다음 token](../nlp/next-token.md)), 새 token 하나를 만들려면 그 앞의 모든 token을 읽어야 합니다. 그래서 서빙에는 성격이 다른 일이 둘 생깁니다. 사용자가 보낸 prompt를 읽는 일은 token이 이미 다 주어져 있어서 한꺼번에 처리할 수 있습니다. 답을 쓰는 일은 다음 token이 앞 token을 고른 뒤에야 정해져서 하나씩 순서대로 할 수밖에 없습니다. 앞의 일이 prefill, 뒤의 일이 decode입니다.
 
-두 구간은 KV cache로 이어집니다. prefill은 prompt를 읽으면서 token마다 key와 value([셀프 어텐션](../nlp/self-attention.md)에서 어텐션 점수와 출력을 만드는 데 쓰는 값)를 만들어 GPU 메모리에 남깁니다. 생성용 모델의 어텐션은 각 token이 자기와 앞만 읽으므로, 앞 token의 key와 value는 뒤에 무엇이 붙어도 바뀌지 않습니다. 그래서 decode는 한 걸음마다 새 token의 key와 value만 계산해 덧붙이고, 앞의 것은 남겨 둔 값을 읽습니다. 저장하지 않으면 token마다 앞부분 전체를 다시 계산해야 하고 저장하면 그만큼 메모리를 씁니다. 그 계산과 메모리는 [KV 캐시](./kv-cache.md)에서 다룹니다. 이 문서는 두 구간의 시간을 재서 어느 쪽이 느린지 가려내고 구간별로 줄이는 방법을 다룹니다.
+모델을 한 번 돌린다는 것은 가중치(모델이 학습으로 얻은 숫자 묶음으로, 70억 파라미터 모델은 bfloat16에서 14GB입니다)를 메모리에서 읽어 token의 숫자에 곱하는 일입니다. 아래 그림은 같은 모델이 prompt 4 token을 읽는 prefill과, 이어서 token을 하나씩 쓰는 decode를 나란히 보여 줍니다.
+
+<PrefillDecodeFlow />
+
+그림 위쪽의 prefill은 token 4개가 처음부터 다 있어서 모델 한 번에 함께 처리됩니다. 아래쪽의 decode는 앞 단계의 출력이 다음 단계의 입력이 되므로 모델을 token마다 한 번씩, 차례로 돌립니다. 두 구간에서 가중치를 한 번 읽는 것은 같은데 그 사이에 처리하는 token이 4개와 1개로 다르다는 점이 뒤에서 시간 차이의 이유가 됩니다.
+
+두 구간은 KV cache로 이어집니다. 그림의 보라색 칸이 그것으로, prefill은 prompt를 읽으면서 token마다 key와 value([셀프 어텐션](../nlp/self-attention.md)에서 어텐션 점수와 출력을 만드는 데 쓰는 값)를 만들어 GPU 메모리에 남깁니다. 생성용 모델의 어텐션은 각 token이 자기와 앞만 읽으므로, 앞 token의 key와 value는 뒤에 무엇이 붙어도 바뀌지 않습니다. 그래서 decode는 한 걸음마다 새 token의 key와 value만 계산해 덧붙이고(아래쪽의 주황색 칸) 앞의 것은 남겨 둔 값을 읽습니다. 저장하지 않으면 token마다 앞부분 전체를 다시 계산해야 하고 저장하면 그만큼 메모리를 씁니다. 그 계산과 메모리는 [KV 캐시](./kv-cache.md)에서 다룹니다. 이 문서는 두 구간의 시간을 재서 어느 쪽이 느린지 가려내고 구간별로 줄이는 방법을 다룹니다.
 
 ## 계산
 
@@ -42,7 +50,11 @@ token 하나당 걸리는 시간은 prefill이 decode보다 훨씬 짧습니다.
 에이전트 한 단계  30,000     80     3.0초      80 × 25ms =  2.0초     5.0초
 ```
 
-챗 답변은 시간의 98%가 decode입니다. 답을 짧게 쓰게 하면 시간이 줄어듭니다. 에이전트 한 단계는 반대로 60%가 prefill입니다. 대화 기록과 도구 결과가 쌓여 입력은 긴데, 내놓는 것은 짧은 도구 호출이기 때문입니다. 이 단계에서 출력을 80 token에서 40 token으로 줄여도 1초가 줄지만 입력 30,000 token 중 26,000 token이 캐시에 적중하면 prefill이 약 2.6초 줄어듭니다. 같은 "느리다"라도 어디를 고칠지는 두 구간을 나눠 재야 정해집니다.
+이 표를 같은 눈금의 막대로 그리면 아래와 같습니다. 파랑이 prefill, 주황이 decode입니다. 아래 두 줄은 에이전트 한 단계를 고치는 두 가지 방법을 더한 것입니다.
+
+<PrefillDecodeTimeBars />
+
+그림 첫 줄의 챗 답변은 시간의 98%가 decode입니다. 답을 짧게 쓰게 하면 시간이 줄어듭니다. 둘째 줄의 에이전트 한 단계는 반대로 60%가 prefill입니다. 대화 기록과 도구 결과가 쌓여 입력은 긴데, 내놓는 것은 짧은 도구 호출이기 때문입니다. 셋째 줄처럼 이 단계에서 출력을 80 token에서 40 token으로 줄여도 1초가 줄지만 넷째 줄처럼 입력 30,000 token 중 26,000 token이 캐시에 적중하면 prefill이 약 2.6초 줄어듭니다. 같은 "느리다"라도 어디를 고칠지는 두 구간을 나눠 재야 정해집니다.
 
 ## 느린 구간 가려내기
 
