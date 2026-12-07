@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip} from '../SvgTip';
 
 // messages(system, user, assistant)가 chat template을 거쳐 하나의 token 열이 되는 과정을 단계별로 자동 재생한다.
 // 마지막 두 단계는 같은 열이 SFT 데이터 한 건으로 쓰일 때 오차가 걸리는 자리와, 서빙 때 모델이 직접 내는 자리를 보여 준다.
@@ -139,13 +140,15 @@ function chipLook(kind, color, state) {
   return {fill: `color-mix(in srgb, ${color} 10%, ${surface})`, stroke: color, sw: 1.2, dash: 'none', tfill: 'var(--ifm-font-color-base)', tw: 400};
 }
 
-function Chip({x, y, w, label, look, show, under, underOk, still}) {
+function Chip({x, y, w, label, look, show, under, underOk, still, tip}) {
   const tr = still ? 'none' : 'transform 900ms ease, opacity 600ms ease';
+  const extra = show && tip ? tip : {};
   return (
-    <g style={{transform: `translate(${x}px, ${y}px)`, opacity: show ? 1 : 0, transition: tr}}>
+    <g {...extra} style={{...extra.style, transform: `translate(${x}px, ${y}px)`, opacity: show ? 1 : 0, transition: tr, pointerEvents: show ? undefined : 'none'}}>
       <rect
         width={w}
         height={24}
+        pointerEvents="all"
         rx={6}
         style={{fill: look.fill, stroke: look.stroke, strokeWidth: look.sw, strokeDasharray: look.dash, transition: still ? 'none' : 'fill 500ms ease, stroke 500ms ease'}}
       />
@@ -160,6 +163,7 @@ export default function ChatTemplateAnim() {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   const tpl = TEMPLATES.find((t) => t.id === tplId) || TEMPLATES[0];
   const b = build(tpl);
@@ -202,6 +206,22 @@ export default function ChatTemplateAnim() {
     return String(idx);
   };
 
+  // hover 풀이: 칸의 종류와 단계에 따라 달라진다.
+  const lossNote = (loss) => {
+    if (ph === 4 || ph === 5) return loss ? ' 이 자리는 답 구간이라 오차를 둡니다.' : ' 이 자리는 질문 구간이라 오차를 두지 않습니다.';
+    if (ph === 6) return loss ? ' 서빙할 때는 모델이 이 자리를 직접 냅니다.' : ' 서빙할 때는 template이 이 자리까지 만들어 넘깁니다.';
+    return '';
+  };
+  const headTip = (l) => tipProps(`${l.role} 메시지가 시작된다는 역할 표시이고, token 하나입니다. 뒤에 오는 내용이 ${l.role}의 말이라고 알립니다.${lossNote(false)}`);
+  const endTip = (l) =>
+    tipProps(
+      l.endLoss
+        ? `assistant 메시지가 끝났다는 표시이고, token 하나입니다. 모델이 답을 끝내는 법을 배우는 자리입니다.${lossNote(true)}`
+        : `${l.role} 메시지가 끝났다는 표시이고, token 하나입니다.${lossNote(false)}`
+    );
+  const tokTip = (t) => tipProps(`${t.label}: 내용 token입니다. 쪼갠 모양은 설명용이고 실제 모델은 다르게 쪼갤 수 있습니다.${lossNote(t.loss)}`);
+  const blockTip = (l) => tipProps(`${l.role} 메시지의 내용입니다. 아직 token으로 쪼개지 않은 글자 덩어리입니다.`);
+
   const errShown = ph === 5;
   const lossShown = ph === 4 || ph === 5;
 
@@ -222,6 +242,8 @@ export default function ChatTemplateAnim() {
           <Btn key={t.id} on={t.id === tplId} onClick={() => pick(t.id)}>{t.button}</Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
+      <div style={{overflowX: 'auto'}}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
@@ -244,29 +266,32 @@ export default function ChatTemplateAnim() {
                 rx={8}
                 style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}}
               />
-              <text x={PAD} y={T + 15} className={s.ts} style={{fontWeight: 700, fill: l.color}}>{l.role} 메시지</text>
+              <g {...tipProps({system: 'system 메시지는 모델에게 역할과 규칙을 알리는 지시입니다.', user: 'user 메시지는 사용자가 한 말입니다.', assistant: 'assistant 메시지는 모델의 답입니다. SFT 데이터에서는 이 부분이 정답입니다.'}[l.role])}>
+                <text x={PAD} y={T + 15} className={s.ts} style={{fontWeight: 700, fill: l.color}}>{l.role} 메시지</text>
+                <rect x={PAD - 2} y={T + 4} width={90} height={15} fill="none" pointerEvents="all" />
+              </g>
               <Chip
                 x={PAD} y={cy} w={l.headW} label={l.head}
                 look={chipLook('head', l.color, stateOf(false))}
-                show={ph >= 1} under={underOf(l.headIdx, false)} underOk={false} still={still}
+                show={ph >= 1} under={underOf(l.headIdx, false)} underOk={false} still={still} tip={headTip(l)}
               />
               <Chip
                 x={ph === 0 ? PAD : l.blockX1} y={cy} w={l.blockW} label={l.text}
                 look={chipLook('block', l.color, 'base')}
-                show={ph <= 1} under="" underOk={false} still={still}
+                show={ph <= 1} under="" underOk={false} still={still} tip={blockTip(l)}
               />
               {l.toks.map((t, k) => (
                 <Chip
                   key={key(`t${k}`)}
                   x={t.x} y={cy} w={t.w} label={t.label}
                   look={chipLook('tok', l.color, stateOf(t.loss))}
-                  show={ph >= 2} under={underOf(t.idx, t.loss)} underOk={errShown && t.loss} still={still}
+                  show={ph >= 2} under={underOf(t.idx, t.loss)} underOk={errShown && t.loss} still={still} tip={tokTip(t)}
                 />
               ))}
               <Chip
                 x={ph >= 2 ? l.endX2 : l.endX1} y={cy} w={l.endW} label={l.end}
                 look={chipLook('end', l.color, stateOf(l.endLoss))}
-                show={ph >= 1} under={underOf(l.endIdx, l.endLoss)} underOk={errShown && l.endLoss} still={still}
+                show={ph >= 1} under={underOf(l.endIdx, l.endLoss)} underOk={errShown && l.endLoss} still={still} tip={endTip(l)}
               />
               {ph === 3 && li < 2 ? (
                 <text x={W - 14} y={T + 58} textAnchor="end" className={s.ts}>아래 줄로 이어짐</text>
@@ -276,6 +301,9 @@ export default function ChatTemplateAnim() {
         })}
         <text x={PAD} y={252} className={s.ts}>{LEGENDS[ph]}</text>
       </svg>
+      </div>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="messages" value={`${b.lanes.length}개`} />
         <Stat label="특수 token" value={ph >= 1 ? `${b.specials}개` : '-'} />

@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Note, styles as s} from '../../Viz';
+import {useSvgTip} from '../../SvgTip';
 
 const TAGS = ['O', 'B-LOC', 'I-LOC', 'B-PER', 'I-PER'];
 const PRESETS = [
@@ -8,6 +9,22 @@ const PRESETS = [
   {name: '시작 없는 I', words: ['서울', '특별시', '날씨', '좋다'], tags: ['O', 'I-LOC', 'O', 'O']},
   {name: 'B-PER 뒤 I-LOC', words: ['서울', '특별시', '날씨', '좋다'], tags: ['B-PER', 'I-LOC', 'O', 'O']},
 ];
+
+// hover 풀이: 표지 버튼과 표 머리글. 설명이 있는 머리글에는 점선 밑줄을 긋는다.
+const MARK = {cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3};
+const TAG_TIP = {
+  O: 'O(outside): 이름이 아닌 칸입니다. 이 token은 어떤 이름에도 속하지 않습니다.',
+  'B-LOC': 'B-LOC: 장소 이름이 시작되는 칸(begin)입니다. 장소 이름은 항상 B-LOC에서 시작합니다.',
+  'I-LOC': 'I-LOC: 장소 이름의 속(inside)입니다. 바로 앞 칸이 B-LOC나 I-LOC일 때만 올 수 있습니다.',
+  'B-PER': 'B-PER: 사람 이름이 시작되는 칸(begin)입니다. 사람 이름은 항상 B-PER에서 시작합니다.',
+  'I-PER': 'I-PER: 사람 이름의 속(inside)입니다. 바로 앞 칸이 B-PER나 I-PER일 때만 올 수 있습니다.',
+};
+const TH_TIP = {
+  name: '추출된 이름: 표지 열에서 B로 시작해 같은 종류의 I가 이어지는 동안을 한 구간으로 묶어 꺼낸 이름입니다.',
+  kind: '종류: 이름의 종류입니다. LOC는 장소, PER는 사람입니다.',
+  span: '구간: 문장에서 그 이름이 차지하는 단어 번호입니다. 번호는 1부터 셉니다.',
+};
+const WORD_TIP = (w) => `${w}: token 하나입니다. 아래 버튼으로 이 token의 표지를 바꿉니다.`;
 
 // 개체 구간 추출: 원문 코드와 같은 규칙(끝은 포함하지 않음)
 function spans(tags) {
@@ -40,6 +57,12 @@ const errors = (tags) =>
     .filter((x) => x !== null);
 
 export default function BioTagger() {
+  const {tipProps, tipLayer} = useSvgTip();
+  const T = (k, label) => (
+    <span {...tipProps(TH_TIP[k])} style={MARK}>
+      {label}
+    </span>
+  );
   const [preset, setPreset] = useState(0);
   const [tags, setTags] = useState(PRESETS[0].tags);
   const words = PRESETS[0].words;
@@ -68,6 +91,7 @@ export default function BioTagger() {
           </Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
       <div style={{display: 'flex', gap: 10, flexWrap: 'wrap', margin: '6px 0 12px'}}>
         {words.map((w, i) => {
           const inEnt = ents.some((e) => i >= e[1] && i < e[2]);
@@ -75,7 +99,9 @@ export default function BioTagger() {
           return (
             <div key={i} style={{textAlign: 'center'}}>
               <div
+                {...tipProps(WORD_TIP(w))}
                 style={{
+                  cursor: 'help',
                   padding: '6px 14px',
                   borderRadius: 8,
                   border: '1.5px solid ' + (isBad ? 'var(--vbad)' : inEnt ? 'var(--vb)' : 'var(--ifm-color-emphasis-300)'),
@@ -87,6 +113,7 @@ export default function BioTagger() {
               <button
                 type="button"
                 className={s.btn}
+                {...tipProps(TAG_TIP[tags[i]])}
                 style={{marginTop: 6, minWidth: '5.5em', color: isBad ? 'var(--vbad)' : color(tags[i]), fontWeight: 600}}
                 onClick={() => cycle(i)}
                 aria-label={w + '의 표지 ' + tags[i] + ', 누르면 바뀝니다'}
@@ -100,9 +127,9 @@ export default function BioTagger() {
       <table className={s.grid}>
         <thead>
           <tr>
-            <th>추출된 이름</th>
-            <th>종류</th>
-            <th>구간</th>
+            <th>{T('name', '추출된 이름')}</th>
+            <th>{T('kind', '종류')}</th>
+            <th>{T('span', '구간')}</th>
           </tr>
         </thead>
         <tbody>
@@ -138,6 +165,8 @@ export default function BioTagger() {
       ) : (
         <Note>규칙에 맞는 표지 열입니다. B는 이름의 시작, I는 그 이름의 속, O는 이름이 아닌 칸입니다.</Note>
       )}
+      {tipLayer}
+      </div>
     </Viz>
   );
 }

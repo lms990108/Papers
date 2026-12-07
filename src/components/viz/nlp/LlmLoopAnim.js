@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // LLM이 글을 만드는 루프와 context window가 차오르는 과정을 자동으로 재생한다.
 // 장면 1(작은 예): 입력 token -> 모델 -> 다음 token 후보의 비율 -> 하나 고름 -> 입력 뒤에 붙임 -> 반복.
@@ -84,6 +85,12 @@ function buildB() {
 }
 
 const STAGES = ['① 입력', '② 모델', '③ 비율', '④ 고름·붙임'];
+const STAGE_TIPS = [
+  'window 안에 있는 token 전체가 모델에 들어가는 입력입니다. 처음에는 "오늘" 하나입니다.',
+  '모델이 window 안의 token을 처음부터 끝까지 읽습니다. token 하나를 만들 때마다 이 일을 한 번 합니다.',
+  '모델이 다음에 올 token 후보마다 비율을 냅니다. 후보 전체의 합은 1입니다.',
+  '비율에서 token 하나를 골라 입력 맨 뒤에 붙입니다. 그다음 ①로 돌아가 같은 일을 되풀이합니다.',
+];
 const STEP_MS = 2800;
 const W = 460;
 
@@ -95,11 +102,13 @@ const W = 460;
 //  막대 시작 x 244, 길이 = 비율 * 180 (최대 약 128), 값 글자는 막대 끝 + 6 (최대 x 약 380)
 //  반복 안내 글자: x 10, y 244 (모델 상자 아래)
 function SceneA({ph, still}) {
+  const {tipProps, tipLayer} = useSvgTip();
   const tr = still ? 'none' : 'opacity 500ms ease';
   const trBox = still ? 'none' : 'fill 400ms ease, stroke 400ms ease, stroke-width 400ms ease';
   const colorOf = (kind) => (kind === 'prompt' ? 'var(--vc)' : 'var(--va)');
   const windowStroke = ph.full ? 'var(--vbad)' : 'var(--ifm-color-emphasis-300)';
   return (
+    <div className={s.tipWrap}>
     <svg
       viewBox={`0 0 ${W} 262`}
       className={s.svg}
@@ -110,7 +119,7 @@ function SceneA({ph, still}) {
       {STAGES.map((name, i) => {
         const on = ph.stage === i;
         return (
-          <g key={`stage-${i}`} transform={`translate(${10 + i * 112}, 4)`}>
+          <g key={`stage-${i}`} transform={`translate(${10 + i * 112}, 4)`} {...tipProps(STAGE_TIPS[i])}>
             <rect
               width={104}
               height={26}
@@ -121,19 +130,34 @@ function SceneA({ph, still}) {
                 strokeWidth: on ? 2.5 : 1,
                 transition: trBox,
               }}
+              pointerEvents="all"
             />
             <text x={52} y={18} textAnchor="middle" className={s.ts} style={{fontWeight: on ? 700 : 400}}>{name}</text>
+            <TipMark x={52} y={18} text={name} size={11.5} bold={on} />
           </g>
         );
       })}
 
-      <text x={10} y={50} className={s.ts}>context window: 한도 {LIMIT_A}칸 (설명용). 입력과 출력이 같은 칸을 씁니다.</text>
+      <g {...tipProps(`context window는 모델이 한 번에 읽을 수 있는 token의 한도입니다. 실제 한도는 훨씬 크지만 설명하려고 ${LIMIT_A}칸으로 줄였습니다. 입력과 모델이 만든 출력이 같은 칸을 나눠 씁니다.`)}>
+        <text x={10} y={50} className={s.ts}>context window: 한도 {LIMIT_A}칸 (설명용). 입력과 출력이 같은 칸을 씁니다.</text>
+        <TipMark x={10} y={50} text={`context window: 한도 ${LIMIT_A}칸 (설명용).`} size={11.5} anchor="start" />
+      </g>
       {[0, 1, 2].map((i) => {
         const c = ph.cells[i];
         const isNew = i === ph.newIdx;
         const col = c ? colorOf(c.kind) : 'var(--ifm-color-emphasis-400)';
         return (
-          <g key={`cell-${i}`} transform={`translate(${10 + i * 150}, 58)`}>
+          <g
+            key={`cell-${i}`}
+            transform={`translate(${10 + i * 150}, 58)`}
+            {...tipProps(
+              c
+                ? c.kind === 'prompt'
+                  ? `처음 입력한 token "${c.word}"입니다. window 한도 ${LIMIT_A}칸 중 1칸을 씁니다.`
+                  : `모델이 만든 token "${c.word}"입니다. 만들어 붙이는 순간 입력과 같은 window 칸을 씁니다.`
+                : '아직 비어 있는 칸입니다. 한도 3칸이 다 차면 더 붙일 수 없습니다.'
+            )}
+          >
             <rect
               width={140}
               height={44}
@@ -145,6 +169,7 @@ function SceneA({ph, still}) {
                 strokeDasharray: c ? 'none' : '4 3',
                 transition: trBox,
               }}
+              pointerEvents="all"
             />
             {c ? (
               <g>
@@ -159,8 +184,9 @@ function SceneA({ph, still}) {
       })}
       <rect x={6} y={54} width={448} height={52} rx={10} fill="none" style={{stroke: windowStroke, strokeWidth: ph.full ? 2 : 0.8, transition: trBox}} />
 
-      <g transform="translate(10, 160)">
+      <g transform="translate(10, 160)" {...tipProps('모델은 window 안의 token 전체를 읽고 다음 token 후보의 비율을 냅니다. token 하나를 만들 때마다 한 번 돕니다.')}>
         <rect
+          pointerEvents="all"
           width={140}
           height={64}
           rx={8}
@@ -178,10 +204,16 @@ function SceneA({ph, still}) {
         <line x1={152} y1={192} x2={178} y2={192} stroke="var(--ifm-color-emphasis-500)" strokeWidth={2} />
         <polygon points="184,192 177,187 177,197" fill="var(--ifm-color-emphasis-500)" />
       </g>
-      <text x={10} y={244} className={s.ts}>④ 다음에는 ①로 돌아가 반복</text>
+      <g {...tipProps('고른 token을 붙인 입력으로 ①부터 다시 합니다. 칸이 다 찰 때까지 되풀이됩니다.')}>
+        <text x={10} y={244} className={s.ts}>④ 다음에는 ①로 돌아가 반복</text>
+        <TipMark x={10} y={244} text="④ 다음에는 ①로 돌아가 반복" size={11.5} anchor="start" />
+      </g>
 
       <rect x={186} y={130} width={264} height={120} rx={8} style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
-      <text x={196} y={148} className={s.ts} style={{fontWeight: 700}}>다음 token 후보의 비율</text>
+      <g {...tipProps('모델이 후보 단어마다 낸 비율입니다. 네 후보의 합은 1이고, 이 예는 네 단어만 둔 장난감 사전입니다.')}>
+        <text x={196} y={148} className={s.ts} style={{fontWeight: 700}}>다음 token 후보의 비율</text>
+        <TipMark x={196} y={148} text="다음 token 후보의 비율" size={11.5} bold anchor="start" />
+      </g>
       {ph.pick >= 0 ? (
         <text x={442} y={148} textAnchor="end" className={s.ts} style={{fontWeight: 700, fill: 'var(--vok)'}}>고른 것: {VOCAB[ph.pick]}</text>
       ) : null}
@@ -189,8 +221,9 @@ function SceneA({ph, still}) {
         const p = ph.bars ? ph.bars[i] : 0;
         const picked = ph.pick === i;
         const y = 156 + i * 24;
+        const tp = tipProps(`${w}의 비율 ${p3(p)}입니다.${picked ? ' 가장 큰 칸이라 이 예에서는 이 token을 골랐습니다.' : ''}`);
         return (
-          <g key={`bar-${w}`} style={{opacity: ph.bars ? 1 : 0, transition: tr}}>
+          <g key={`bar-${w}`} {...(ph.bars ? tp : {})} style={{...(ph.bars ? tp.style : null), opacity: ph.bars ? 1 : 0, transition: tr, pointerEvents: ph.bars ? undefined : 'none'}}>
             <rect x={190} y={y - 3} width={256} height={22} rx={5} style={{fill: picked ? 'color-mix(in srgb, var(--vok) 16%, var(--ifm-background-surface-color))' : 'var(--ifm-background-surface-color)', stroke: picked ? 'var(--vok)' : 'var(--ifm-background-surface-color)', strokeWidth: 1.5}} />
             <text x={196} y={y + 12} className={s.t} style={{fontWeight: picked ? 700 : 400}}>{w}</text>
             <rect x={244} y={y} width={p * 180} height={16} rx={3} style={{fill: picked ? 'var(--vok)' : 'var(--vb)', stroke: 'none', strokeWidth: 0}} />
@@ -199,6 +232,8 @@ function SceneA({ph, still}) {
         );
       })}
     </svg>
+    {tipLayer}
+    </div>
   );
 }
 
@@ -207,10 +242,12 @@ function SceneA({ph, still}) {
 //  남은 칸 괄호: y 98 (가로선), 설명 글자 x 10, y 118
 //  한도 초과 상자: x 10~450, y 130~160 (11번째 결과가 못 들어감)
 function SceneB({ph, still}) {
+  const {tipProps, tipLayer} = useSvgTip();
   const trBox = still ? 'none' : 'fill 400ms ease, stroke 400ms ease, stroke-width 400ms ease';
   const bx = 10 + ph.filled * 44;
   const full = ph.rem === 0;
   return (
+    <div className={s.tipWrap}>
     <svg
       viewBox={`0 0 ${W} 172`}
       className={s.svg}
@@ -218,15 +255,27 @@ function SceneB({ph, still}) {
       role="img"
       aria-label="단계마다 도구 결과 2,000 token씩 context window에 쌓여 10번째 요청에서 한도 20,000 token에 닿고 답을 쓸 칸이 없어지는 과정"
     >
-      <text x={10} y={16} className={s.ts}>context window: 한도 {comma(LIMIT_B)} token (설명용), 한 칸 = {comma(STEP)} token</text>
+      <g {...tipProps(`context window의 한도입니다. 설명하려고 ${comma(LIMIT_B)} token으로 정했고, 칸 하나가 도구 결과 ${comma(STEP)} token입니다. 실제 한도는 모델마다 다릅니다.`)}>
+        <text x={10} y={16} className={s.ts}>context window: 한도 {comma(LIMIT_B)} token (설명용), 한 칸 = {comma(STEP)} token</text>
+        <TipMark x={10} y={16} text={`context window: 한도 ${comma(LIMIT_B)} token (설명용)`} size={11.5} anchor="start" />
+      </g>
       {Array.from({length: SEG}, (_, i) => {
         const on = i < ph.filled;
         const isNew = on && i === ph.filled - 1 && !ph.over;
         return (
-          <g key={`seg-${i}`} transform={`translate(${10 + i * 44}, 26)`}>
+          <g
+            key={`seg-${i}`}
+            transform={`translate(${10 + i * 44}, 26)`}
+            {...tipProps(
+              on
+                ? `${i + 1}번째 도구 결과 ${comma(STEP)} token입니다. 에이전트 루프는 매 요청에 앞의 결과를 전부 다시 보내므로 이 칸은 ${i + 1}번째 요청부터 계속 입력에 들어 있습니다.`
+                : `아직 비어 있는 칸입니다. ${i + 1}번째 도구 결과(${comma(STEP)} token)가 들어올 자리입니다.`
+            )}
+          >
             <rect
               width={44}
               height={44}
+              pointerEvents="all"
               style={{
                 fill: on ? 'color-mix(in srgb, var(--vb) 20%, var(--ifm-background-surface-color))' : 'var(--ifm-background-surface-color)',
                 stroke: full && on ? 'var(--vbad)' : on ? 'var(--vb)' : 'var(--ifm-color-emphasis-400)',
@@ -241,22 +290,31 @@ function SceneB({ph, still}) {
         );
       })}
       {full ? (
-        <text x={10} y={118} className={s.t} style={{fontWeight: 700, fill: 'var(--vbad)'}}>남은 칸 0 token: 모델이 답을 쓸 자리가 없습니다</text>
+        <g {...tipProps('입력이 한도를 다 채워서 모델이 답을 쓸 token 칸이 하나도 없습니다. 오래된 도구 결과를 지우거나 요약해 칸을 비워야 합니다.')}>
+          <text x={10} y={118} className={s.t} style={{fontWeight: 700, fill: 'var(--vbad)'}}>남은 칸 0 token: 모델이 답을 쓸 자리가 없습니다</text>
+          <TipMark x={10} y={118} text="남은 칸 0 token: 모델이 답을 쓸 자리가 없습니다" bold anchor="start" />
+        </g>
       ) : (
         <g>
           <line x1={bx} y1={98} x2={450} y2={98} stroke="var(--vok)" strokeWidth={2} />
           <line x1={bx} y1={92} x2={bx} y2={104} stroke="var(--vok)" strokeWidth={2} />
           <line x1={450} y1={92} x2={450} y2={104} stroke="var(--vok)" strokeWidth={2} />
-          <text x={10} y={120} className={s.t} style={{fontWeight: 700, fill: 'var(--vok)'}}>남은 칸 {comma(ph.rem)} token: 답과 새 도구 결과가 들어갈 자리</text>
+          <g {...tipProps(`한도 ${comma(LIMIT_B)}에서 지금 입력 ${comma(ph.input)}을 뺀 ${comma(ph.rem)} token이 남았습니다. 모델의 답과 다음 도구 결과가 이 칸에 들어갑니다.`)}>
+            <rect x={bx} y={90} width={450 - bx} height={32} fill="none" pointerEvents="all" />
+            <text x={10} y={120} className={s.t} style={{fontWeight: 700, fill: 'var(--vok)'}}>남은 칸 {comma(ph.rem)} token: 답과 새 도구 결과가 들어갈 자리</text>
+            <TipMark x={10} y={120} text={`남은 칸 ${comma(ph.rem)} token: 답과 새 도구 결과가 들어갈 자리`} bold anchor="start" />
+          </g>
         </g>
       )}
       {ph.over ? (
-        <g>
+        <g {...tipProps(`다음 도구 결과 ${comma(STEP)} token을 더하면 입력이 ${comma(STEP * 11)} token이 되어 한도 ${comma(LIMIT_B)}를 넘습니다. 서비스에서는 요청이 거절되는 경우가 많습니다.`)}>
           <rect x={10} y={130} width={440} height={32} rx={6} style={{fill: 'color-mix(in srgb, var(--vbad) 12%, var(--ifm-background-surface-color))', stroke: 'var(--vbad)', strokeWidth: 2, strokeDasharray: '5 3'}} />
           <text x={230} y={151} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>11번째 도구 결과 2,000 token: 넣을 자리가 없습니다</text>
         </g>
       ) : null}
     </svg>
+    {tipLayer}
+    </div>
   );
 }
 
