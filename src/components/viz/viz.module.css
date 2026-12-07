@@ -324,3 +324,32 @@
 .scrollHint::after {
   content: ' →';
 }
+
+.tipWrap {
+  position: relative;
+}
+
+.tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(260px, 100%);
+  padding: 6px 10px;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.tipOn {
+  visibility: visible;
+}
