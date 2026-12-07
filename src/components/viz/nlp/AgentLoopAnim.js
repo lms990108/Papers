@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // 에이전트 루프를 자동으로 재생한다.
 // 사용자 목표 -> 모델 호출(도구 호출을 출력) -> harness가 도구 실행 -> 결과가 context에 쌓임 -> 다음 호출 -> 최종 답.
@@ -49,6 +50,23 @@ const ACTORS = [
   {id: 'harness', name: 'harness', sub: '도구를 실행', color: 'var(--vok)'},
   {id: 'tool', name: '도구', sub: '함수·API', color: 'var(--vb)'},
 ];
+
+// hover 설명
+const ACTOR_TIP = {
+  user: '에이전트에게 목표를 말하는 사람입니다.',
+  model: '모델(LLM)입니다. 도구 호출을 글로 출력할 뿐 실행하지는 않습니다.',
+  harness: '모델을 부르고, 도구를 실행하고, 결과를 context에 붙이는 반복을 돌리는 코드입니다.',
+  tool: '모델이 적은 이름으로 실행되는 함수나 API입니다. 실행하는 쪽은 모델이 아니라 harness입니다.',
+};
+const TIP_CTX = '모델은 앞선 호출을 기억하지 못합니다. 그래서 harness는 모델을 부를 때마다 도구 정의와 지금까지 쌓인 메시지 전부를 다시 보냅니다. 이 메시지 목록이 context입니다.';
+const TIP_DEF = '도구의 이름, 설명, 인자 규격입니다. 모델을 부를 때마다 요청에 붙기 때문에 이 3,000 token(설명용)이 호출 횟수만큼 입력으로 들어갑니다.';
+const rowTip = (r) => {
+  if (r.role === 'user') return `사용자가 한 말입니다(${comma(r.tok)} token). context의 첫 줄이 됩니다.`;
+  if (r.role === 'result') return `도구를 실행한 결과를 harness가 붙인 메시지입니다(${comma(r.tok)} token). 결과가 길수록 다음 호출의 입력이 그만큼 커집니다.`;
+  if (r.final) return `도구 호출이 없는 최종 답입니다(${comma(r.tok)} token). 이 답이 나오면 루프가 끝납니다.`;
+  return `모델이 출력한 글입니다(${comma(r.tok)} token). 도구를 실행한 것이 아니라 호출을 적은 것이고, 이 출력도 context에 붙어 다음 호출의 입력이 됩니다.`;
+};
+const TIP_BAR = '메시지가 차지한 token을 줄과 같은 색으로 나눈 막대입니다. 폭이 넓은 조각이 context를 많이 차지한 메시지입니다. 막대 전체는 이 예의 마지막 context입니다.';
 
 const comma = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const sumTo = (rows, n) => rows.slice(0, n).reduce((a, r) => a + r.tok, 0);
@@ -113,6 +131,7 @@ export default function AgentLoopAnim() {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   const sc = SCENARIOS.find((x) => x.id === scnId) || SCENARIOS[0];
   const rows = sc.rows;
@@ -176,6 +195,7 @@ export default function AgentLoopAnim() {
           <Btn key={x.id} on={x.id === scnId} onClick={() => pick(x.id)}>{x.button}</Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
       <svg
         viewBox={`0 0 ${W} ${height}`}
         className={s.svg}
@@ -186,7 +206,7 @@ export default function AgentLoopAnim() {
         {ACTORS.map((a, k) => {
           const on = ph.active.includes(a.id);
           return (
-            <g key={a.id} transform={`translate(${6 + k * 110}, 8)`}>
+            <g key={a.id} transform={`translate(${6 + k * 110}, 8)`} {...tipProps(ACTOR_TIP[a.id])}>
               <rect
                 width={98}
                 height={46}
@@ -197,8 +217,10 @@ export default function AgentLoopAnim() {
                   strokeWidth: on ? 2.5 : 1,
                   transition: trBox,
                 }}
+                pointerEvents="all"
               />
               <text x={49} y={21} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{a.name}</text>
+              <TipMark x={49} y={21} text={a.name} bold />
               <text x={49} y={37} textAnchor="middle" className={s.ts}>{a.sub}</text>
             </g>
           );
@@ -213,11 +235,15 @@ export default function AgentLoopAnim() {
           rx={8}
           style={{fill: 'var(--ifm-background-surface-color)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}}
         />
-        <text x={14} y={CTX_TOP + 15} className={s.ts}>context: 모델을 부를 때마다 통째로 보내는 목록</text>
+        <g {...tipProps(TIP_CTX)}>
+          <text x={14} y={CTX_TOP + 15} className={s.ts}>context: 모델을 부를 때마다 통째로 보내는 목록</text>
+          <TipMark x={14} y={CTX_TOP + 15} text="context: 모델을 부를 때마다 통째로 보내는 목록" size={11.5} anchor="start" dy={2.5} />
+        </g>
 
-        <g>
+        <g {...tipProps(TIP_DEF)}>
           <rect x={10} y={DEF_Y - 10} width={W - 20} height={ROW_H - 2} rx={5} style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'var(--ifm-color-emphasis-300)', strokeWidth: 1}} />
           <text x={16} y={DEF_Y + 4} className={s.ts} style={{fontWeight: 700}}>도구 정의</text>
+          <TipMark x={16} y={DEF_Y + 4} text="도구 정의" size={11.5} bold anchor="start" dy={2.5} />
           <text x={84} y={DEF_Y + 4} className={s.ts}>이름·설명·인자 규격 (매 호출에 붙음)</text>
           <text x={W - 16} y={DEF_Y + 4} textAnchor="end" className={s.ts} style={{fontWeight: 700}}>{comma(TOOL_DEF)}</text>
         </g>
@@ -228,7 +254,7 @@ export default function AgentLoopAnim() {
           const isNew = k === ph.newIdx;
           const role = ROLE[r.role];
           return (
-            <g key={`row-${scnId}-${k}`} style={{opacity: vis ? 1 : 0, transition: tr}}>
+            <g key={`row-${scnId}-${k}`} {...(vis ? tipProps(rowTip(r)) : {})} style={{opacity: vis ? 1 : 0, transition: tr, cursor: vis ? 'help' : undefined}}>
               <rect
                 x={10}
                 y={y - 10}
@@ -241,6 +267,7 @@ export default function AgentLoopAnim() {
                   strokeWidth: isNew ? 2 : 1,
                   transition: trBox,
                 }}
+                pointerEvents="all"
               />
               <text x={16} y={y + 4} className={s.ts} style={{fontWeight: 700, fill: role.color}}>{role.name}</text>
               <text x={84} y={y + 4} className={s.t} style={{fontSize: 12}}>{r.text}</text>
@@ -249,8 +276,11 @@ export default function AgentLoopAnim() {
           );
         })}
 
-        <text x={14} y={barY - 8} className={s.ts}>메시지가 차지한 token (막대 전체 = 이 예의 마지막 context, {comma(grandTotal)} token)</text>
-        <rect x={14} y={barY} width={barW} height={16} rx={3} style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'none', strokeWidth: 0}} />
+        <g {...tipProps(TIP_BAR)}>
+          <text x={14} y={barY - 8} className={s.ts}>메시지가 차지한 token (막대 전체 = 이 예의 마지막 context, {comma(grandTotal)} token)</text>
+          <TipMark x={14} y={barY - 8} text="메시지가 차지한 token" size={11.5} anchor="start" dy={2.5} />
+          <rect x={14} y={barY} width={barW} height={16} rx={3} pointerEvents="all" style={{fill: 'var(--ifm-color-emphasis-100)', stroke: 'none', strokeWidth: 0}} />
+        </g>
         {rows.map((r, k) => (
           <rect
             key={`seg-${scnId}-${k}`}
@@ -258,11 +288,14 @@ export default function AgentLoopAnim() {
             y={barY}
             width={segs[k].w}
             height={16}
-            style={{fill: ROLE[r.role].color, stroke: 'var(--ifm-background-surface-color)', strokeWidth: 0.5, opacity: k < ph.n ? 1 : 0, transition: tr}}
+            {...(k < ph.n ? tipProps(`${ROLE[r.role].name} 메시지가 ${comma(r.tok)} token을 차지합니다. 막대 전체의 ${Math.round((r.tok / grandTotal) * 100)}%입니다.`) : {})}
+            style={{fill: ROLE[r.role].color, stroke: 'var(--ifm-background-surface-color)', strokeWidth: 0.5, opacity: k < ph.n ? 1 : 0, transition: tr, cursor: k < ph.n ? 'help' : undefined}}
           />
         ))}
         <text x={14} y={barY + 34} className={s.ts}>보라: 사용자 · 파랑: 모델 출력 · 주황: 도구 결과</text>
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="모델 호출" value={`${ph.calls}번`} />
         <Stat label="context 메시지" value={`${comma(ctxNow)} token`} />

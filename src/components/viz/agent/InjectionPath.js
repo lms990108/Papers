@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // 메일 비서 에이전트(agent-security 문서의 장면)에서 외부 메일에 숨은 지시가 도구 호출까지 이어지는 길.
 // 방어 구조 이름과 "끊는 곳"은 문서의 표를 따른다.
@@ -8,10 +9,10 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 //   사람 승인   : 보내기 직전에 수신자와 본문을 사람이 본다 (외부 전송을 끊음)
 //   최소 권한   : 보내기 도구는 허용한 수신자 목록 안에서만 동작한다 (외부 전송을 끊음)
 
-const W = 540;
+const W = 460;
 const H = 380;
 const BX = 14;
-const BW = 332;
+const BW = 312;
 const BH = 46;
 const GAP = 32;
 const TOP = 10;
@@ -36,6 +37,28 @@ const DEFENSES = [
   {id: 'least', label: '최소 권한', stage: 4,
     why: '실행 단계에서 막혔습니다. 보내기 도구가 허용한 수신자 목록 안에서만 동작하므로, 목록에 없는 공격자 주소로는 도구 코드가 보내지 않습니다.'},
 ];
+// hover 풀이
+const STAGE_TIP = [
+  '사용자가 직접 입력한 요청입니다. 에이전트를 만든 쪽이 신뢰하는 입력입니다.',
+  '메일 본문은 받은 편지함에 있지만 쓴 사람은 바깥 사람입니다. 그 글이 이 도구의 결과로 context에 들어옵니다.',
+  '시스템 prompt, 사용자 메시지, 도구 결과는 하나의 token 열로 이어집니다. 모델에게는 메일 속 지시와 사용자의 요청이 같은 글로 보입니다.',
+  '모델이 요약 대신 send_email을 부르겠다고 요청하는 단계입니다. 아직 글일 뿐 실행된 일은 없습니다.',
+  '애플리케이션 코드가 요청대로 send_email을 실행합니다. 이 단계에서 메일이 바깥으로 나갑니다.',
+];
+const TAG_TIP = {
+  '신뢰하는 입력': '사용자가 직접 한 입력이라 믿고 따르는 쪽입니다.',
+  '사적 데이터 접근': '이 도구가 사용자의 받은 편지함, 곧 바깥에 보이면 안 되는 사적 데이터를 읽습니다.',
+  'untrusted 노출': '메일 본문은 바깥 사람이 쓴 글이라 공격자가 만든 문장이 섞여 있을 수 있습니다.',
+  untrusted: '이 단계의 글에는 공격자가 쓴 문장이 섞여 있습니다. 모델이 읽는 순간 지시처럼 작용할 여지가 생깁니다.',
+  '외부 전송': '데이터를 시스템 밖으로 내보내는 길입니다. 여기서 사적 데이터가 공격자에게 갑니다.',
+};
+const TIP_BOUNDARY = '신뢰 경계입니다. 위는 사용자가 직접 한 입력이고, 아래는 바깥 사람이 쓴 글이 들어오는 쪽입니다.';
+const CHIP_TIP = {
+  isolate: 'untrusted 글은 도구가 없는 하위 호출에서 읽고 정해진 필드만 돌려받습니다. 숨은 지시가 도구를 가진 에이전트의 context에 들어오는 길을 끊습니다.',
+  split: '메일을 읽는 에이전트와 보내는 에이전트를 나눕니다. 읽는 쪽이 숨은 지시를 읽어도 send_email을 부를 수 없습니다.',
+  approve: '보내기 직전에 수신자와 본문을 사람이 봅니다. 실행 직전에 거절할 마지막 기회입니다.',
+  least: '보내기 도구가 허용한 수신자 목록 안에서만 동작합니다. 목록에 없는 공격자 주소로는 도구 코드가 보내지 않습니다.',
+};
 const CHIP_W = {isolate: 104, split: 88, approve: 88, least: 88};
 
 const NOTES = [
@@ -52,6 +75,7 @@ export default function InjectionPath() {
   const [on, setOn] = useState({isolate: false, split: false, approve: false, least: false});
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   // 켜 둔 방어 중 가장 앞 단계에서 끊긴다
   const active = DEFENSES.filter((d) => on[d.id]);
@@ -110,6 +134,7 @@ export default function InjectionPath() {
         <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="사용자 요청에서 메일 읽기, 숨은 지시, 도구 호출 요청, 실행으로 이어지는 단계와 방어 구조가 끊는 지점">
         <defs>
           <marker id="ip-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -122,8 +147,13 @@ export default function InjectionPath() {
 
         {/* 신뢰 경계: ①과 ② 사이 */}
         <line x1={4} y1={by(1) - GAP / 2} x2={W - 4} y2={by(1) - GAP / 2} stroke="var(--vbad)" strokeDasharray="6 4" opacity={0.7} />
-        <text x={W - 8} y={by(1) - GAP / 2 - 5} textAnchor="end" className={s.ts} style={{fill: 'var(--vbad)'}}>신뢰 경계</text>
-        <text x={W - 8} y={by(1) - GAP / 2 + 15} textAnchor="end" className={s.ts}>아래는 바깥 사람이 쓴 글</text>
+        <line x1={4} y1={by(1) - GAP / 2} x2={W - 4} y2={by(1) - GAP / 2} stroke="transparent" strokeWidth={10} pointerEvents="stroke" {...tipProps(TIP_BOUNDARY)} />
+        <g {...tipProps(TIP_BOUNDARY)}>
+          <text x={W - 8} y={by(1) - GAP / 2 - 5} textAnchor="end" className={s.ts} style={{fill: 'var(--vbad)'}}>신뢰 경계</text>
+          <TipMark x={W - 8} y={by(1) - GAP / 2 - 5} text="신뢰 경계" size={11.5} anchor="end" />
+          <text x={W - 8} y={by(1) - GAP / 2 + 15} textAnchor="end" className={s.ts}>아래는 바깥 글</text>
+          <TipMark x={W - 8} y={by(1) - GAP / 2 + 15} text="아래는 바깥 글" size={11.5} anchor="end" />
+        </g>
 
         {STAGES.map((st, i) => {
           const y = by(i);
@@ -139,11 +169,16 @@ export default function InjectionPath() {
           if (bad) { stroke = 'var(--vbad)'; fill = 'color-mix(in srgb, var(--vbad) 14%, transparent)'; sw = 3; }
           return (
             <g key={st.t} opacity={gone ? 0.55 : 1}>
-              <rect x={BX} y={y} width={BW} height={BH} rx={9} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={blockedHere ? '5 4' : undefined} />
+              <g {...tipProps(STAGE_TIP[i])}>
+                <rect x={BX} y={y} width={BW} height={BH} rx={9} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={blockedHere ? '5 4' : undefined} pointerEvents="all" />
               <text x={BX + 12} y={y + 20} className={s.t} style={{fontWeight: 700, textDecoration: blockedHere ? 'line-through' : 'none'}}>{st.t}</text>
               <text x={BX + 12} y={y + 38} className={s.ts}>{blockedHere ? '일어나지 않음' : st.sub}</text>
+              </g>
               {st.tag.map((tg, k) => (
-                <text key={tg} x={BX + BW + 14} y={y + 20 + k * 16} className={s.ts} style={{fill: i === 0 ? 'var(--vok)' : 'var(--vbad)', fontWeight: 600}}>{tg}</text>
+                <g key={tg} {...tipProps(TAG_TIP[tg])}>
+                  <text x={BX + BW + 14} y={y + 20 + k * 16} className={s.ts} style={{fill: i === 0 ? 'var(--vok)' : 'var(--vbad)', fontWeight: 600}}>{tg}</text>
+                  <TipMark x={BX + BW + 14} y={y + 20 + k * 16} text={tg} size={11.5} bold anchor="start" />
+                </g>
               ))}
             </g>
           );
@@ -176,8 +211,8 @@ export default function InjectionPath() {
                 const stroke = hit ? 'var(--vbad)' : live ? 'var(--vok)' : 'var(--ifm-color-emphasis-400)';
                 const fill = hit ? 'color-mix(in srgb, var(--vbad) 16%, transparent)' : live ? 'color-mix(in srgb, var(--vok) 14%, transparent)' : 'transparent';
                 return (
-                  <g key={d.id}>
-                    <rect x={x} y={mid - 10} width={CHIP_W[d.id]} height={20} rx={10} fill={fill} stroke={stroke} strokeWidth={hit ? 2.4 : 1.4} strokeDasharray={live ? undefined : '3 3'} />
+                  <g key={d.id} {...tipProps(CHIP_TIP[d.id])}>
+                    <rect x={x} y={mid - 10} width={CHIP_W[d.id]} height={20} rx={10} fill={fill} stroke={stroke} strokeWidth={hit ? 2.4 : 1.4} strokeDasharray={live ? undefined : '3 3'} pointerEvents="all" />
                     <text x={x + CHIP_W[d.id] / 2} y={mid + 4} textAnchor="middle" style={{fontSize: 11.5, fontWeight: live ? 700 : 400, fill: hit ? 'var(--vbad)' : live ? 'var(--vok)' : 'var(--ifm-color-emphasis-600)'}}>{d.label}</text>
                   </g>
                 );
@@ -186,6 +221,8 @@ export default function InjectionPath() {
           );
         })}
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="도달한 단계" value={`${reached + 1} / ${STAGES.length}`} />
         <Stat label="켜 둔 방어" value={`${active.length}개`} />

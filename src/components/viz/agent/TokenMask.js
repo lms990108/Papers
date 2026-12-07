@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // schema {"age": 정수}에서 {"age": 32}를 token 한 걸음씩 쓴다.
 // 매 걸음 후보 10칸의 비율(소프트맥스)과, 문법이 허용하지 않는 칸을 가린 뒤 다시 계산한 비율을 보여 준다.
@@ -56,6 +57,27 @@ function noteOff(i, f) {
   return `마스크가 없어도 이번 걸음은 가장 높은 칸이 문법 안에 있어 지나갑니다. 다만 문법 밖 token에도 비율 합 ${fmt(f.outside, 3)}이 남아 있어서, 이 비율이 큰 걸음에서는 언제든 문법 밖 칸이 뽑힐 수 있습니다.`;
 }
 
+// hover 설명
+const TIP_OUT = '지금까지 모델이 쓴 글입니다. 굵은 글자가 이번 걸음에 뽑힌 token이고, 뒤의 ▌는 다음에 올 자리입니다.';
+const TIP_STATE = 'schema를 문법으로 바꾼 것이 지금 어느 자리에 와 있는지입니다. 이 자리에서 올 수 있는 token이 정해집니다.';
+const tokTip = (i, allowed, mask) => {
+  const kind = HINT[i] || '숫자 token';
+  const base = `${VOCAB[i]}: ${kind}.`;
+  if (allowed) return `${base} 이 자리에서 문법이 허용하는 token입니다.`;
+  if (mask) return `${base} 이 자리에서는 문법이 허용하지 않아 가려집니다. logit이 -∞가 되어 비율이 0이 되므로 뽑힐 수 없습니다.`;
+  return `${base} 이 자리에서는 문법 밖입니다. 마스크가 꺼져 있어서 비율만 있으면 뽑힐 수 있습니다.`;
+};
+const tipP = (p) => `모델이 준 비율입니다. logit(소프트맥스 전의 점수)에 소프트맥스를 적용한 값이고 이 칸은 ${fmt(p, 3)}입니다.`;
+const tipQ = (q) => `허용된 칸의 합이 1이 되도록 다시 계산한 비율입니다. 가려진 칸의 몫이 사라지고 남은 칸끼리 원래 비율 그대로 나누어 이 칸은 ${fmt(q, 3)}입니다.`;
+const tipNum = (mask) => (mask ? '왼쪽 숫자는 모델이 준 비율, 오른쪽 숫자는 가린 뒤 다시 계산한 비율입니다. 0이면 이 칸은 뽑힐 수 없습니다.' : '모델이 준 비율입니다. 마스크가 꺼져 있어 이 비율이 그대로 뽑는 근거가 됩니다.');
+const tipTag = (hidden, bad, isPick) => {
+  const what = hidden ? '가림: 문법이 허용하지 않아 마스크가 지운 칸입니다.' : bad ? '문법 밖: 문법이 허용하지 않는데 마스크가 없어 남아 있는 칸입니다.' : '허용: 이 자리에서 문법이 허용하는 칸입니다.';
+  return isPick ? `${what} 뽑힘: 이번 걸음에 남은 칸 중 비율이 가장 높아 뽑혔습니다.` : what;
+};
+const TIP_LEG_P = '위쪽 막대입니다. 모델이 준 logit에 소프트맥스를 적용한 비율입니다.';
+const TIP_LEG_Q = '아래쪽 초록 막대입니다. 문법이 허용하지 않는 칸을 가린 뒤, 남은 칸의 합이 1이 되도록 다시 계산한 비율입니다.';
+const TIP_LEG_BAD = '마스크를 끄면 문법이 허용하지 않는 칸에도 비율이 남습니다. 그 칸은 빨간 막대로 보입니다.';
+
 const W = 540;
 const H = 356;
 const Y0 = 66;
@@ -67,6 +89,7 @@ export default function TokenMask() {
   const [step, setStep] = useState(0);
   const [mask, setMask] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
   const last = mask ? STEPS.length - 1 : BREAK_OFF;
   const cur = Math.min(step, last);
 
@@ -109,17 +132,26 @@ export default function TokenMask() {
         <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="token 후보 열 칸의 확률 막대와 문법 마스크로 가려지는 칸">
-        <text x={12} y={20} className={s.ts}>지금까지 출력</text>
-        <text x={104} y={20} className={s.t} style={mono}>
-          <tspan>{before}</tspan>
-          <tspan fill={outCol} fontWeight={700}>{OUT[f.pick]}</tspan>
-          <tspan fill="var(--ifm-color-emphasis-500)">{cur === STEPS.length - 1 && f.valid ? '' : '▌'}</tspan>
-        </text>
-        <text x={12} y={42} className={s.ts}>문법 상태</text>
-        <text x={104} y={42} className={s.t} style={{fill: broken ? 'var(--vbad)' : undefined}}>
-          {broken ? `${st.state} (형식 깨짐)` : st.state}
-        </text>
+        <g {...tipProps(TIP_OUT)}>
+          <rect x={10} y={4} width={W - 20} height={22} fill="none" pointerEvents="all" />
+          <text x={12} y={20} className={s.ts}>지금까지 출력</text>
+          <TipMark x={12} y={20} text="지금까지 출력" size={11.5} anchor="start" dy={2.5} />
+          <text x={104} y={20} className={s.t} style={mono}>
+            <tspan>{before}</tspan>
+            <tspan fill={outCol} fontWeight={700}>{OUT[f.pick]}</tspan>
+            <tspan fill="var(--ifm-color-emphasis-500)">{cur === STEPS.length - 1 && f.valid ? '' : '▌'}</tspan>
+          </text>
+        </g>
+        <g {...tipProps(TIP_STATE)}>
+          <rect x={10} y={28} width={W - 20} height={22} fill="none" pointerEvents="all" />
+          <text x={12} y={42} className={s.ts}>문법 상태</text>
+          <TipMark x={12} y={42} text="문법 상태" size={11.5} anchor="start" dy={2.5} />
+          <text x={104} y={42} className={s.t} style={{fill: broken ? 'var(--vbad)' : undefined}}>
+            {broken ? `${st.state} (형식 깨짐)` : st.state}
+          </text>
+        </g>
         <line x1={10} y1={52} x2={W - 10} y2={52} stroke="var(--vgrid)" />
 
         {VOCAB.map((tk, i) => {
@@ -137,31 +169,56 @@ export default function TokenMask() {
           if (hidden) { tag = '가림'; tagCol = 'var(--ifm-color-emphasis-600)'; }
           if (bad) { tag = '문법 밖'; tagCol = 'var(--vbad)'; }
           return (
-            <g key={tk}>
+            <g key={tk} {...tipProps(tokTip(i, allowed, mask))}>
+              <rect x={6} y={y - 3} width={W - 12} height={ROW - 2} fill="none" pointerEvents="all" />
               {isPick ? (
                 <rect x={6} y={y - 3} width={W - 12} height={ROW - 2} rx={6} fill={`color-mix(in srgb, ${outCol} 10%, transparent)`} stroke={outCol} strokeWidth={2.2} />
               ) : null}
               <text x={14} y={y + 14} className={s.t} style={{...mono, fill: hidden ? 'var(--ifm-color-emphasis-500)' : undefined, textDecoration: hidden ? 'line-through' : 'none'}}>
                 {tk}
               </text>
+              <TipMark x={14} y={y + 14} text={tk} size={13} anchor="start" dy={2.5} w={tk.length * 7.8} />
               <text x={BX - 8} y={y + 14} textAnchor="end" className={s.ts} style={{fontSize: 10.5}}>{HINT[i]}</text>
-              <rect x={BX} y={y + 1} width={BW} height={7} rx={2} fill="var(--ifm-color-emphasis-100)" />
-              <rect x={BX} y={y + 1} width={Math.max(0, p * BW)} height={7} rx={2} fill={topFill} opacity={hidden ? 0.9 : 1} />
-              {mask && allowed ? <rect x={BX} y={y + 10} width={Math.max(0, q * BW)} height={7} rx={2} fill="var(--vok)" /> : null}
-              <text x={BX + BW + 10} y={y + 14} className={s.ts} style={{fontVariantNumeric: 'tabular-nums', fill: hidden ? 'var(--ifm-color-emphasis-500)' : undefined}}>{num}</text>
-              <text x={W - 14} y={y + 14} textAnchor="end" className={s.ts} style={{fill: tagCol, fontWeight: isPick ? 700 : 400}}>{isPick ? `${tag} · 뽑힘` : tag}</text>
+              <g {...tipProps(tipP(p))}>
+                <rect x={BX} y={y + 1} width={BW} height={7} rx={2} fill="var(--ifm-color-emphasis-100)" />
+                <rect x={BX} y={y + 1} width={Math.max(0, p * BW)} height={7} rx={2} fill={topFill} opacity={hidden ? 0.9 : 1} />
+                <rect x={BX} y={y - 2} width={BW} height={12} fill="none" pointerEvents="all" />
+              </g>
+              {mask && allowed ? (
+                <g {...tipProps(tipQ(q))}>
+                  <rect x={BX} y={y + 10} width={Math.max(0, q * BW)} height={7} rx={2} fill="var(--vok)" />
+                  <rect x={BX} y={y + 9} width={BW} height={9} fill="none" pointerEvents="all" />
+                </g>
+              ) : null}
+              <g {...tipProps(tipNum(mask))}>
+                <text x={BX + BW + 10} y={y + 14} className={s.ts} style={{fontVariantNumeric: 'tabular-nums', fill: hidden ? 'var(--ifm-color-emphasis-500)' : undefined}}>{num}</text>
+              </g>
+              <g {...tipProps(tipTag(hidden, bad, isPick))}>
+                <text x={W - 14} y={y + 14} textAnchor="end" className={s.ts} style={{fill: tagCol, fontWeight: isPick ? 700 : 400}}>{isPick ? `${tag} · 뽑힘` : tag}</text>
+              </g>
             </g>
           );
         })}
         <g>
-          <rect x={14} y={H - 20} width={10} height={7} rx={2} fill="var(--va)" />
-          <text x={30} y={H - 13} className={s.ts}>모델 비율</text>
-          <rect x={110} y={H - 20} width={10} height={7} rx={2} fill="var(--vok)" />
-          <text x={126} y={H - 13} className={s.ts}>가린 뒤 다시 계산한 비율</text>
-          <rect x={290} y={H - 20} width={10} height={7} rx={2} fill="var(--vbad)" />
-          <text x={306} y={H - 13} className={s.ts}>마스크 없이 문법 밖인 칸</text>
+          <g {...tipProps(TIP_LEG_P)}>
+            <rect x={14} y={H - 20} width={10} height={7} rx={2} fill="var(--va)" />
+            <text x={30} y={H - 13} className={s.ts}>모델 비율</text>
+            <TipMark x={30} y={H - 13} text="모델 비율" size={11.5} anchor="start" dy={2.5} />
+          </g>
+          <g {...tipProps(TIP_LEG_Q)}>
+            <rect x={110} y={H - 20} width={10} height={7} rx={2} fill="var(--vok)" />
+            <text x={126} y={H - 13} className={s.ts}>가린 뒤 다시 계산한 비율</text>
+            <TipMark x={126} y={H - 13} text="가린 뒤 다시 계산한 비율" size={11.5} anchor="start" dy={2.5} />
+          </g>
+          <g {...tipProps(TIP_LEG_BAD)}>
+            <rect x={290} y={H - 20} width={10} height={7} rx={2} fill="var(--vbad)" />
+            <text x={306} y={H - 13} className={s.ts}>마스크 없이 문법 밖인 칸</text>
+            <TipMark x={306} y={H - 13} text="마스크 없이 문법 밖인 칸" size={11.5} anchor="start" dy={2.5} />
+          </g>
         </g>
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="걸음" value={mask ? `${cur + 1} / ${STEPS.length}` : `${cur + 1} / ${BREAK_OFF + 1} (중단)`} />
         <Stat label="문법이 허용한 칸" value={`${f.allowN} / ${VOCAB.length}`} />

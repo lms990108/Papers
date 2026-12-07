@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // 연결 직후부터 도구 목록이 바뀌는 순간까지, host / client / server 사이를 오가는 메시지를 한 걸음씩 따라간다.
 // 메시지 이름과 JSON 요지는 mcp.md 본문 예시와 같다(연차 조회 도구 get_leave_balance, id 순서도 같음).
@@ -246,6 +247,38 @@ const PHASE = {
   변경: '목록 변경 알림',
 };
 
+// hover 설명: 세 칸의 이름, 통로, 파이프 쪽, 메시지 이름
+const TIP_BOX = {
+  host: '사용자가 쓰는 AI 앱입니다. 모델을 부르고, 서버 연결과 사용자 동의를 맡습니다.',
+  client: 'host가 서버 하나마다 만드는 부분입니다. 서버와 1:1로 연결되어 MCP 메시지를 주고받습니다.',
+  server: '도구를 내놓는 프로그램입니다. 여기서는 연차 조회 도구를 가진 로컬 서버이고, host가 자식 프로세스로 실행합니다.',
+};
+const TIP_STDIO = 'client와 server 사이의 통로입니다. 서버를 자식 프로세스로 띄우고 표준 입출력(stdin, stdout)으로 JSON 메시지를 한 줄에 하나씩 주고받습니다.';
+const TIP_TAG = {
+  stdin: 'client가 서버로 메시지를 쓰는 파이프(서버의 표준 입력)입니다.',
+  stdout: '서버가 client로 메시지를 쓰는 파이프(서버의 표준 출력)입니다.',
+  spawn: 'host가 설정의 command를 자식 프로세스로 띄우는 동작입니다.',
+};
+const TIP_ROW = {
+  '서버 프로세스 실행': 'host가 설정에 적힌 command를 자식 프로세스로 띄우는 단계입니다. 아직 MCP 메시지는 없습니다.',
+  'server/discover': '서버가 어떤 버전과 기능을 지원하는지 묻는 요청입니다. 2026-07-28에서는 client가 보내도 되고 안 보내도 됩니다.',
+  'discover 결과': '서버가 지원하는 버전과 기능(capability)을 답합니다. tools의 listChanged가 true면 도구 목록 변경 알림을 구독할 수 있습니다.',
+  'subscriptions/listen': '도구 목록이 바뀌면 알려 달라는 구독 요청입니다. 이 요청을 열어 둔 경우에만 알림이 옵니다.',
+  acknowledged: '서버가 구독을 받아들였다는 첫 알림입니다. 알림은 응답을 기다리지 않는 메시지입니다.',
+  'tools/list': '서버가 가진 도구의 목록을 달라는 요청입니다.',
+  '도구 목록': '도구마다 이름, 설명, 인자 형식(스키마)이 담겨 옵니다. 이 설명이 모델이 읽는 글이 됩니다.',
+  '도구를 모델에': 'MCP 메시지가 아니라 host 안에서 일어나는 일입니다. host가 받은 정의를 모델 API의 tools 형식으로 바꿔 모델 입력에 넣습니다.',
+  '모델이 도구 선택': '모델이 도구 이름과 인자(예: user="me")를 출력하는 단계입니다. 실행은 모델이 아니라 host가 합니다.',
+  'tools/call': '도구를 실제로 실행해 달라는 요청입니다. 도구 이름과 인자를 담습니다.',
+  '실행 결과': '도구 실행 결과가 content에 담겨 옵니다. 이 예에서는 남은 연차 7일입니다.',
+  'tools/list_changed': '도구 목록이 바뀌었다는 알림입니다. 새 목록은 들어 있지 않고 바뀌었다는 사실만 알립니다.',
+  '도구 2개': '다시 받은 목록에 도구가 두 개 있습니다. 하지만 모델 입력에는 아직 도구가 한 개만 들어 있습니다.',
+  'prompt 도구 갱신': 'host가 모델 입력의 도구 정의를 새 목록으로 바꾸는 단계입니다. 이 뒤의 모델 호출부터 새 도구를 고를 수 있습니다.',
+  initialize: '이전 버전에서 연결 직후 반드시 보내는 첫 요청입니다. client가 지원하는 버전과 기능을 알립니다.',
+  'initialize 결과': '서버가 같은 버전으로 응답하고 자기 기능(capability)을 알립니다.',
+  'notifications/initialized': 'client가 준비를 마쳤다고 알리는 알림입니다. 이 알림 뒤에 일반 요청을 보냅니다.',
+};
+
 function defaultTag(row) {
   if (row.tag) return row.tag;
   if (row.k === 'int') return '';
@@ -256,6 +289,7 @@ export default function McpFlow() {
   const [era, setEra] = useState('modern');
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   const rows = ERAS[era];
   const last = rows.length - 1;
@@ -288,9 +322,10 @@ export default function McpFlow() {
   const ry = (i) => ROW0 + i * RH + RH / 2;
 
   const box = (x, name, sub) => (
-    <g key={name}>
+    <g key={name} {...tipProps(TIP_BOX[name])}>
       <rect x={x - 46} y={6} width={92} height={38} rx={7} fill="color-mix(in srgb, var(--ifm-color-emphasis-300) 35%, transparent)" stroke="var(--ifm-color-emphasis-500)" strokeWidth={1.4} />
       <text x={x} y={22} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{name}</text>
+      <TipMark x={x} y={22} text={name} bold />
       <text x={x} y={37} textAnchor="middle" className={s.ts}>{sub}</text>
     </g>
   );
@@ -310,11 +345,16 @@ export default function McpFlow() {
         <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>다음 걸음</Btn>
         <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="host, client, server 사이에서 연결 설정, 도구 목록 조회, 도구 호출, 목록 변경 알림이 차례로 오가는 순서도">
         {/* client와 server 사이 통로: stdio 파이프 */}
-        <line x1={CX + 46} y1={25} x2={SX - 46} y2={25} stroke="var(--ifm-color-emphasis-500)" strokeWidth={4} />
-        <rect x={(CX + SX) / 2 - 24} y={14} width={48} height={22} rx={4} fill="var(--ifm-background-surface-color)" />
-        <text x={(CX + SX) / 2} y={29} textAnchor="middle" className={s.ts}>stdio</text>
+        <g {...tipProps(TIP_STDIO)}>
+          <line x1={CX + 46} y1={25} x2={SX - 46} y2={25} stroke="var(--ifm-color-emphasis-500)" strokeWidth={4} />
+          <line x1={CX + 46} y1={25} x2={SX - 46} y2={25} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
+          <rect x={(CX + SX) / 2 - 24} y={14} width={48} height={22} rx={4} fill="var(--ifm-background-surface-color)" />
+          <text x={(CX + SX) / 2} y={29} textAnchor="middle" className={s.ts}>stdio</text>
+          <TipMark x={(CX + SX) / 2} y={29} text="stdio" size={11.5} dy={2.5} />
+        </g>
         {box(HX, 'host', '앱 + 모델')}
         {box(CX, 'client', 'host 안, 1:1')}
         {box(SX, 'server', '자식 프로세스')}
@@ -344,12 +384,21 @@ export default function McpFlow() {
                 {r.label}
               </text>
               {tag && r.k !== 'int' ? (
-                <text x={SX + 8} y={y + 6} className={s.ts} style={{fontSize: 10.5}}>{tag}</text>
+                <g {...tipProps(TIP_TAG[tag])}>
+                  <rect x={SX + 6} y={y - 5} width={46} height={16} fill="none" pointerEvents="all" />
+                  <text x={SX + 8} y={y + 6} className={s.ts} style={{fontSize: 10.5}}>{tag}</text>
+                  <TipMark x={SX + 8} y={y + 6} text={tag} size={10.5} anchor="start" dy={2} />
+                </g>
               ) : null}
+              <g {...tipProps(TIP_ROW[r.label] || r.msg)}>
+                <rect x={Math.min(x1, x2) - 4} y={y - RH / 2 + 1} width={Math.abs(x2 - x1) + 8} height={RH - 2} fill="none" pointerEvents="all" />
+              </g>
             </g>
           );
         })}
       </svg>
+      {tipLayer}
+      </div>
       <div
         aria-live="polite"
         style={{

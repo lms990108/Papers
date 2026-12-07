@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
-import {buildFrames, LIMIT, TRIG} from './contextBudgetSim';
+import {useSvgTip, TipMark} from '../SvgTip';
+import {buildFrames, LIMIT, TRIG, SYS, RES, SUMM} from './contextBudgetSim';
 
 // 코딩 에이전트의 12단계 작업을 한 걸음씩 따라가며 context가 자라는 모습을 전략 세 가지로 비교한다.
 // 계산은 contextBudgetSim.js에 있고 문서 "계산" 절의 표와 같은 값이다(모두 설명용 가정).
@@ -35,15 +36,6 @@ const FILL = {
   old: 'color-mix(in srgb, var(--ifm-color-emphasis-300) 70%, transparent)',
   sum: 'color-mix(in srgb, var(--vok) 75%, transparent)',
 };
-const KIND_LABEL = {
-  sys: '시스템 prompt와 도구 정의',
-  chat: '모델 출력',
-  res: '도구 결과',
-  clr: '지워진 도구 결과(자리표시자)',
-  old: '요약 대상',
-  sum: '요약',
-};
-
 const LEGEND = {
   sys: '시스템·도구 정의',
   chat: '모델 출력',
@@ -52,6 +44,40 @@ const LEGEND = {
 };
 
 const num = (n) => n.toLocaleString('en-US');
+
+// hover 풀이: 막대 조각 종류별 설명
+const segTip = (seg) => {
+  const n = num(seg.tokens);
+  switch (seg.kind) {
+    case 'sys':
+      return `시스템 prompt와 도구 정의입니다. ${n} token이고 모든 호출의 맨 앞에 같은 내용으로 실립니다.`;
+    case 'chat':
+      return `모델이 낸 출력 ${n} token입니다. 이 단계의 응답이 기록에 남아 다음 호출에도 다시 실립니다.`;
+    case 'res':
+      return `도구가 돌려준 결과 ${n} token입니다. 파일 내용이나 로그처럼 단계마다 붙고 보통 가장 빨리 커집니다.`;
+    case 'clr':
+      return `지워진 도구 결과입니다. 원문 ${num(RES)} token이 자리표시자 ${n} token으로 바뀌어 내용은 context에 없습니다.`;
+    case 'old':
+      return `요약 대상입니다. 시스템 부분을 뺀 기록 전체가 곧 요약 하나(${num(SUMM)} token)로 바뀝니다.`;
+    default:
+      return `요약 ${n} token입니다. 요약 대상이던 기록이 이 크기로 줄었고 요약이 빠뜨린 내용은 복구할 수 없습니다.`;
+  }
+};
+const TIP_LIMIT = `context 한계입니다. 이 설명용 예에서는 ${num(LIMIT)} token이고 입력이 이보다 크면 요청을 보낼 수 없습니다. 실제 모델의 한도는 더 큽니다.`;
+const TIP_TRIG = `compaction이 작동하는 기준선입니다. context가 ${num(TRIG)} token 이상이 되면 기록을 요약합니다.`;
+const TIP_AXIS = '모델을 한 번 부르고 도구 결과를 받아 붙인 것이 한 걸음입니다. 막대 하나는 그 걸음이 끝난 뒤의 context 전체입니다.';
+const tipStep = (label) =>
+  label === '요약'
+    ? '요약이 끝난 직후의 막대입니다. 바로 앞 막대의 기록이 초록 요약 한 칸으로 줄었습니다.'
+    : label === '0'
+      ? `작업을 시작하는 시점입니다. context에는 시스템 prompt와 도구 정의 ${num(SYS)} token뿐입니다.`
+      : `${label}단계가 끝난 뒤의 context입니다.`;
+const TIP_LEGEND = {
+  sys: '시스템 prompt와 도구 정의입니다. 모든 호출의 맨 앞에 같은 내용으로 실립니다.',
+  chat: '모델이 단계마다 낸 출력입니다.',
+  res: '도구가 단계마다 돌려준 결과입니다. 파일 내용, 로그, 검색 결과가 여기에 들어갑니다.',
+  sum: 'compaction이 기록을 줄여 만든 요약입니다.',
+};
 const hpx = (t) => (t / MAXTOK) * MAXH;
 
 function reducedMotion() {
@@ -66,6 +92,7 @@ export default function ContextBudget() {
   const [mode, setMode] = useState('none');
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
   const frames = buildFrames(mode);
   const last = frames.length - 1;
   const f = frames[Math.min(idx, last)];
@@ -117,6 +144,7 @@ export default function ContextBudget() {
         <Btn on={playing} onClick={() => (playing ? setPlaying(false) : idx >= last ? restart() : setPlaying(true))}>{playing ? '일시정지' : '재생'}</Btn>
         <Btn onClick={() => manual(idx + 1)}>다음 걸음</Btn>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${MODES[mode]} 전략으로 12단계 작업을 할 때 걸음마다의 context 크기`}>
         <line x1={X0 - 6} y1={BASE} x2={X1} y2={BASE} stroke="var(--ifm-color-emphasis-500)" />
         {[0, 20000].map((t) => (
@@ -125,10 +153,15 @@ export default function ContextBudget() {
         <line x1={X0 - 6} y1={limitY} x2={X1} y2={limitY} stroke="var(--vbad)" strokeWidth={1.5} strokeDasharray="6 4" />
         <text x={X0 - 10} y={limitY + 4} textAnchor="end" className={s.ts} style={{fill: 'var(--vbad)', fontWeight: 700}}>40k</text>
         <text x={X1} y={limitY - 5} textAnchor="end" className={s.ts} style={{fill: 'var(--vbad)', fontWeight: 700}}>한계 {num(LIMIT)}</text>
+        <TipMark x={X1} y={limitY - 5} text={`한계 ${num(LIMIT)}`} size={11.5} bold anchor="end" />
+        <line x1={X0 - 6} y1={limitY} x2={X1} y2={limitY} stroke="transparent" strokeWidth={12} pointerEvents="stroke" {...tipProps(TIP_LIMIT)} />
+        <rect x={X1 - 80} y={limitY - 18} width={80} height={14} fill="none" pointerEvents="all" {...tipProps(TIP_LIMIT)} />
         {mode === 'compact' ? (
           <g>
             <line x1={X0 - 6} y1={trigY} x2={X1} y2={trigY} stroke="var(--vc)" strokeWidth={1} strokeDasharray="2 4" />
             <text x={X1} y={trigY - 4} textAnchor="end" className={s.ts} style={{fill: 'var(--vc)', fontWeight: 700}}>trigger {num(TRIG)}</text>
+            <TipMark x={X1} y={trigY - 4} text={`trigger ${num(TRIG)}`} size={11.5} bold anchor="end" />
+            <line x1={X0 - 6} y1={trigY} x2={X1} y2={trigY} stroke="transparent" strokeWidth={12} pointerEvents="stroke" {...tipProps(TIP_TRIG)} />
           </g>
         ) : null}
         {shown.map((fr, i) => {
@@ -152,9 +185,8 @@ export default function ContextBudget() {
                     stroke={dashed ? 'var(--ifm-color-emphasis-600)' : 'var(--ifm-background-color)'}
                     strokeWidth={dashed ? 0.75 : 0.5}
                     strokeDasharray={dashed ? '3 2' : undefined}
-                  >
-                    <title>{`${KIND_LABEL[seg.kind]} ${num(seg.tokens)} token`}</title>
-                  </rect>
+                    {...tipProps(segTip(seg))}
+                  />
                 );
               })}
               {cur ? (
@@ -163,18 +195,28 @@ export default function ContextBudget() {
               {cur ? (
                 <text x={x + BW / 2} y={y - 6} textAnchor="middle" className={s.t} style={{fontWeight: 700, fill: fr.over ? 'var(--vbad)' : undefined}}>{num(fr.ctx)}</text>
               ) : null}
-              <text x={x + BW / 2} y={BASE + 15} textAnchor="middle" className={s.ts} style={cur ? {fontWeight: 700} : undefined}>{fr.label}</text>
+              <g {...tipProps(tipStep(fr.label))}>
+                <rect x={x - 3} y={BASE + 3} width={BW + 6} height={16} fill="none" pointerEvents="all" />
+                <text x={x + BW / 2} y={BASE + 15} textAnchor="middle" className={s.ts} style={cur ? {fontWeight: 700} : undefined}>{fr.label}</text>
+              </g>
             </g>
           );
         })}
-        <text x={(X0 + X1) / 2} y={BASE + 33} textAnchor="middle" className={s.ts}>걸음(단계)</text>
+        <g {...tipProps(TIP_AXIS)}>
+          <rect x={(X0 + X1) / 2 - 36} y={BASE + 21} width={72} height={16} fill="none" pointerEvents="all" />
+          <text x={(X0 + X1) / 2} y={BASE + 33} textAnchor="middle" className={s.ts}>걸음(단계)</text>
+          <TipMark x={(X0 + X1) / 2} y={BASE + 33} text="걸음(단계)" size={11.5} />
+        </g>
         {[['sys', 8], ['chat', 142], ['res', 222], ['sum', 302]].map(([k, lx]) => (
-          <g key={k} transform={`translate(${lx}, ${H - 18})`}>
+          <g key={k} transform={`translate(${lx}, ${H - 18})`} {...tipProps(TIP_LEGEND[k])}>
             <rect width={12} height={12} fill={FILL[k]} />
             <text x={18} y={11} className={s.ts}>{LEGEND[k]}</text>
+            <TipMark x={18} y={11} text={LEGEND[k]} size={11.5} anchor="start" />
           </g>
         ))}
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="현재 context (token)" value={num(f.ctx)} tone={f.over ? 'bad' : undefined} />
         <Stat label="누적 입력 token" value={num(f.cum)} />

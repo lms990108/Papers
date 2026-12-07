@@ -7,6 +7,8 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import MultiAgentFlow from '@site/src/components/viz/agent/MultiAgentFlow';
+import MultiAgentContextSplit from '@site/src/components/viz/agent/MultiAgentContextSplit';
+import MultiAgentControlHandoff from '@site/src/components/viz/agent/MultiAgentControlHandoff';
 
 멀티 에이전트는 에이전트 여러 개가 역할을 나눠 한 일을 하는 구조입니다. 에이전트 하나는 [에이전트와 도구](./agents-and-tools.md)에서 본 루프 하나이고, 멀티 에이전트는 그 루프를 여러 개 두고 서로 일을 넘기고 결과를 받게 짠 것입니다. 2026년 12월 기준 정리이고 SDK 이름과 옵션은 버전마다 바뀌므로 쓰기 전에 공식 문서를 확인하세요.
 
@@ -19,9 +21,13 @@ import MultiAgentFlow from '@site/src/components/viz/agent/MultiAgentFlow';
 
 ## 한계
 
-경쟁사 세 곳의 가격 정책을 조사해 비교하는 에이전트를 만든다고 합시다. 에이전트 하나가 회사마다 검색하고 페이지를 읽습니다. 검색 결과가 한 건에 10,000 token이면 세 건을 읽는 동안 context에 30,000 token이 쌓입니다. 쌓인 결과는 다음 호출 때마다 다시 모델에 들어가고, 필요 없어진 내용이 끼어 있으면 모델이 중요한 부분을 놓치기 쉽습니다. 조사할 회사가 열 곳이 되면 context window가 모자라기도 합니다.
+경쟁사 세 곳의 가격 정책을 조사해 비교하는 에이전트를 만든다고 합시다. 에이전트 하나가 회사마다 검색하고 페이지를 읽습니다. 검색 결과가 한 건에 10,000 token이면 세 건을 읽는 동안 context(모델이 호출마다 읽는 입력 전체)에 30,000 token이 쌓입니다. 쌓인 결과는 다음 호출 때마다 다시 모델에 들어가고 필요 없어진 내용이 끼어 있으면 모델이 중요한 부분을 놓치기 쉽습니다. 조사할 회사가 열 곳이 되면 context window가 모자라기도 합니다.
 
-멀티 에이전트는 이 일을 나눕니다. 회사마다 하위 에이전트를 하나씩 띄우고, 각자 자기 context에서 검색하고 읽습니다. 끝나면 요약 500 token만 주 에이전트에게 돌려줍니다. Claude Code 공식 문서는 이 용도를 이렇게 씁니다. 검색 결과, 로그, 파일 내용처럼 다시 안 볼 내용이 주 대화에 넘치는 부작업이면, 하위 에이전트가 자기 context에서 일하고 요약만 돌려줍니다. 이득은 세 가지입니다.
+멀티 에이전트는 이 일을 나눕니다. 회사마다 하위 에이전트를 하나씩 띄우고 각자 자기 context에서 검색하고 읽습니다. 끝나면 요약 500 token만 일을 맡긴 주 에이전트에게 돌려줍니다. 그림 위쪽이 에이전트 하나가 모두 읽는 경우이고 아래쪽이 이렇게 나눈 경우입니다.
+
+<MultiAgentContextSplit />
+
+그림 아래쪽에서 주 에이전트의 context에 올라오는 것은 요약 3개 1,500 token뿐이고 원문 30,000 token은 하위 에이전트 안에만 남습니다. Claude Code 공식 문서는 이 용도를 이렇게 씁니다. 검색 결과, 로그, 파일 내용처럼 다시 안 볼 내용이 주 대화에 넘치는 부작업이면, 하위 에이전트가 자기 context에서 일하고 요약만 돌려줍니다. 이득은 세 가지입니다.
 
 - **context 격리**: 하위 에이전트가 읽은 원문은 그 안에 남고 주 에이전트에는 요약만 올라옵니다.
 - **병렬**: 서로 상관없는 조사는 동시에 돌릴 수 있습니다.
@@ -45,7 +51,11 @@ import MultiAgentFlow from '@site/src/components/viz/agent/MultiAgentFlow';
 
 orchestrator-worker와 병렬 팬아웃은 비슷해 보이지만 차이가 있습니다. Anthropic의 정의에서 orchestrator-workers는 중앙 LLM이 일을 동적으로 쪼갭니다. 하위 작업이 무엇인지 미리 알 수 없을 때 맞습니다. 병렬 팬아웃은 나눌 일이 정해져 있고 코드가 동시에 돌립니다. CrewAI의 hierarchical은 `manager_llm`이나 `manager_agent`를 반드시 지정해야 하고, 그 manager가 작업을 에이전트에 배정하고 결과를 검토합니다.
 
-handoff는 제어권이 넘어가는 방식입니다. OpenAI Agents SDK 문서에서 handoff는 모델에게 `transfer_to_<agent_name>` 도구로 보입니다. 모델이 이 도구를 부르면 받은 에이전트가 이어서 응답합니다. 같은 문서가 agents as tools와 이렇게 구분합니다. manager가 최종 답을 책임지고 전문가 결과를 합칠 때는 agents as tools, 전문가가 사용자에게 직접 답해야 할 때는 handoffs입니다. 한 에이전트가 handoff로 넘겨받은 뒤에도 좁은 부작업은 다른 에이전트를 도구로 부를 수 있습니다.
+handoff는 제어권이 넘어가는 방식입니다. OpenAI Agents SDK 문서에서 handoff는 모델에게 `transfer_to_<agent_name>` 도구로 보입니다. 모델이 이 도구를 부르면 받은 에이전트가 이어서 응답합니다. 같은 문서가 agents as tools와 이렇게 구분합니다. manager가 최종 답을 책임지고 전문가 결과를 합칠 때는 agents as tools, 전문가가 사용자에게 직접 답해야 할 때는 handoffs입니다. 한 에이전트가 handoff로 넘겨받은 뒤에도 좁은 부작업은 다른 에이전트를 도구로 부를 수 있습니다. 아래 그림은 두 방식에서 사용자와 말하는 쪽이 어떻게 다른지 보여 줍니다.
+
+<MultiAgentControlHandoff />
+
+그림 위쪽에서는 사용자가 끝까지 주 에이전트하고만 말하고 하위 에이전트의 결과는 주 에이전트가 합쳐서 돌려줍니다. 아래쪽에서는 접수 에이전트가 제어권을 넘긴 뒤로 결제 전문 에이전트가 사용자와 직접 말하며 접수 에이전트는 더 끼어들지 않습니다.
 
 ## 에이전트끼리 주고받는 것
 
@@ -98,7 +108,9 @@ Anthropic은 자기네 multi-agent research system에서 에이전트가 chat보
 
 이 총합은 각 token을 한 번씩만 센 값입니다. 모델을 부를 때마다 context 전체를 다시 보내는 입력까지 세면 이 예에서는 하나가 72,400, orchestrator-worker가 58,400으로 순서가 뒤집힙니다(아래 "더 깊이" 참고). 어느 쪽이 싸다는 일반 법칙이 없고, 하위 에이전트 수, 호출 횟수, 캐시에 따라 달라집니다. 그래서 Anthropic처럼 실제 작업으로 측정해야 합니다.
 
-아래 그림은 같은 질문 "세 경쟁사의 가격 정책을 조사해 비교해 줘"를 세 방식으로 한 걸음씩 처리합니다. 막대 하나가 에이전트 하나의 context입니다. 회색은 system prompt와 도구 정의(3,000), 파랑은 질문과 위임 메시지, 주황은 검색 결과, 초록은 요약과 최종 답입니다. 막대 아래에는 실행 중, 대기, 종료, 멈춤이 표시되고, 맨 아래 값들은 지금 걸음까지의 숫자입니다. 먼저 "에이전트 하나"의 주황이 막대에 계속 쌓이는 모습을 끝까지 보세요. 그다음 orchestrator-worker로 바꿔 lead의 막대는 낮게 남고 하위 에이전트 막대가 각각 따로 자라는 것을 확인하고, 마지막 걸음의 총 token이 어떻게 달라지는지 비교해 보세요. handoff에서는 앞 에이전트가 멈추고 받은 에이전트의 막대가 하나일 때처럼 자랍니다.
+아래 그림은 같은 질문 "세 경쟁사의 가격 정책을 조사해 비교해 줘"를 세 방식으로 한 걸음씩 처리합니다. 막대 하나가 에이전트 하나의 context입니다. 회색은 system prompt와 도구 정의(3,000), 파랑은 질문과 위임 메시지, 주황은 검색 결과, 초록은 요약과 최종 답입니다. 막대 아래에는 실행 중, 대기, 종료, 멈춤이 표시되고 맨 아래 값들은 지금 걸음까지의 숫자입니다.
+
+보는 순서는 이렇습니다. 먼저 "에이전트 하나"의 주황이 막대에 계속 쌓이는 모습을 끝까지 보세요. 그다음 orchestrator-worker로 바꿔 lead의 막대는 낮게 남고 하위 에이전트 막대가 각각 따로 자라는 것을 확인하고 마지막 걸음의 총 token이 어떻게 달라지는지 비교해 보세요. handoff에서는 앞 에이전트가 멈추고 받은 에이전트의 막대가 하나일 때처럼 자랍니다.
 
 <MultiAgentFlow />
 

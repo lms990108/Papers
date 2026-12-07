@@ -7,6 +7,8 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import StateGraphAnim from '@site/src/components/viz/agent/StateGraphAnim';
+import WorkflowsLoopVsGraph from '@site/src/components/viz/agent/WorkflowsLoopVsGraph';
+import WorkflowsReplayFork from '@site/src/components/viz/agent/WorkflowsReplayFork';
 
 LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노드 사이의 간선(edge)으로 짜는 오픈소스 라이브러리입니다. 여기서 그래프는 "다음에 어느 함수를 실행할까"를 나타내는 실행 흐름입니다. 개체와 관계를 저장하는 [지식 그래프](../rag/graph/knowledge-graph.md)와는 관계가 없습니다. 2026년 11월 기준 정리이고 직접 설치해 확인한 버전은 langgraph 1.2.24입니다. API 이름은 버전마다 바뀌므로 쓰기 전에 공식 문서를 확인하세요.
 
@@ -43,7 +45,11 @@ LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노
 승인 대기 중 서버 재배포    지역 변수가 사라져 처음부터 다시 해야 함
 ```
 
-문제는 "지금 어느 단계이고 지금까지 무엇이 쌓였는가"가 지역 변수와 호출 스택에 흩어져 있다는 점입니다. 밖에서 저장하거나 재개하려면 그 둘을 직접 꺼내 저장하는 코드를 따로 써야 합니다. 그래프 방식은 이 둘을 구조로 만듭니다. 단계를 노드로, 지금까지 쌓인 것을 state로 이름 붙여 두면, 프레임워크가 노드가 끝날 때마다 state를 저장할 수 있습니다.
+마지막 두 줄을 그림으로 따라가 봅니다. 3만 원이 넘어 사람의 승인을 기다리는 중에 서버를 새 버전으로 재배포한 장면입니다. 그림 아래쪽에는 처음 보는 말이 셋 나옵니다. 노드는 단계 하나를 맡은 함수이고 state는 지금까지 쌓인 값(금액, 실행 기록 같은 것)이며 checkpoint는 노드가 끝날 때마다 그 state를 저장해 둔 기록입니다.
+
+<WorkflowsLoopVsGraph />
+
+그림 위쪽처럼 "지금 어느 단계이고 지금까지 무엇이 쌓였는가"가 지역 변수와 호출 스택에 흩어져 있는 것이 문제입니다. 둘 다 프로세스 메모리에만 있어서 프로세스가 끝나면 함께 사라집니다. 밖에서 저장하거나 재개하려면 그 둘을 직접 꺼내 저장하는 코드를 따로 써야 합니다. 그래프 방식은 이 둘을 구조로 만듭니다. 그림 아래쪽처럼 단계를 노드로, 지금까지 쌓인 것을 state로 이름 붙여 두면, 프레임워크가 노드가 끝날 때마다 state를 저장할 수 있습니다. 새 프로세스는 저장된 곳에서 이어 가면 됩니다.
 
 ## 동작 방식
 
@@ -131,7 +137,11 @@ app.invoke(Command(resume=True), cfg)          # 같은 thread_id로 재개. int
 | replay | `app.invoke(None, 과거_체크포인트_config)` | 그 시점 뒤의 노드를 다시 실행. 앞 노드는 저장된 결과를 씀. LLM을 부르는 노드는 다시 부르므로 결과가 달라질 수 있음 |
 | fork | `app.update_state(과거_체크포인트_config, 새 값)` 후 `invoke(None, fork_config)` | 과거 시점에서 값을 바꿔 새 갈래를 만듦 |
 
-체크포인트 목록은 `app.get_state_history(cfg)`로 봅니다. 위 그래프에서 `approve` 직전 체크포인트로 replay하면 `approve`가 다시 돌고 `interrupt`도 다시 걸립니다. 같은 지점에서 `amount`를 5,000으로 바꿔 fork하면 질문이 "5000원 환불 승인?"으로 바뀌어 나옵니다. 문서의 주의대로 `update_state`는 원래 thread를 되감는 기능이 아니고 기록을 새로 갈라 냅니다. 원래 기록은 그대로 남습니다. 이미 끝난 실행의 마지막 체크포인트에서 replay하면 다시 돌 노드가 없어 아무 일도 일어나지 않습니다.
+체크포인트 목록은 `app.get_state_history(cfg)`로 봅니다. 아래 그림은 위 그래프가 승인까지 받고 끝난 thread에서 `approve` 직전 체크포인트(초록 테두리)로 돌아가 두 방식으로 다시 시작한 모습입니다.
+
+<WorkflowsReplayFork />
+
+그림 가운데 replay에서는 `approve`가 다시 돌고 `interrupt`도 다시 걸립니다. 아래 fork에서는 같은 지점에서 `amount`를 5,000으로 바꿨고 질문이 "5000원 환불 승인?"으로 바뀌어 나옵니다. 문서의 주의대로 `update_state`는 원래 thread를 되감는 기능이 아니고 기록을 새로 갈라 냅니다. 원래 기록은 그대로 남습니다. 이미 끝난 실행의 마지막 체크포인트(그림 맨 위 오른쪽의 `pay` 끝)에서 replay하면 다시 돌 노드가 없어 아무 일도 일어나지 않습니다.
 
 저장소는 공식 문서가 이렇게 안내합니다. `InMemorySaver`는 RAM에 두므로 재시작하면 사라지고 운영에는 맞지 않습니다. `SqliteSaver`는 파일 기반이라 개발용으로 권합니다. 운영에는 PostgreSQL 기반의 `PostgresSaver`를 권합니다. 대화가 길어지면 체크포인트가 쌓여 지연과 저장 비용이 늘 수 있어 정리 정책이 필요하다고도 적습니다.
 
@@ -139,7 +149,9 @@ app.invoke(Command(resume=True), cfg)          # 같은 thread_id로 재개. int
 
 ### 실행 따라가기
 
-아래 그림은 위의 두 예제를 한 걸음씩 재생합니다. 왼쪽이 그래프이고 오른쪽이 state와 checkpoint입니다. 주황 테두리가 방금 실행한 노드, 파랑이 이미 지난 노드와 edge, 점선이 아직 쓰이지 않은 conditional edge입니다. state 상자에서 주황 줄이 이번 노드가 바꾼 값이고, 노드가 끝날 때마다 그 아래 checkpoint 목록이 한 줄씩 늘어납니다. 먼저 환불 문의에서 `ok=False` 때문에 `refund`가 한 번 더 도는 루프를 보고, 배송 문의로 바꿔 같은 `classify`가 다른 edge를 고르는 모습을 확인해 보세요. 마지막 예에서는 `approve`에서 멈췄다가 재개할 때 어느 노드가 다시 도는지 보세요.
+아래 그림은 위의 두 예제를 한 걸음씩 재생합니다. 왼쪽이 그래프이고 오른쪽이 state와 checkpoint입니다. 주황 테두리가 방금 실행한 노드, 파랑이 이미 지난 노드와 edge, 점선이 아직 쓰이지 않은 conditional edge입니다. state 상자에서 주황 줄이 이번 노드가 바꾼 값이고 노드가 끝날 때마다 그 아래 checkpoint 목록이 한 줄씩 늘어납니다.
+
+보는 순서는 이렇습니다. 먼저 환불 문의에서 `ok=False` 때문에 `refund`가 한 번 더 도는 루프를 보고 배송 문의로 바꿔 같은 `classify`가 다른 edge를 고르는 모습을 확인해 보세요. 마지막 예에서는 `approve`에서 멈췄다가 재개할 때 어느 노드가 다시 도는지 보세요.
 
 <StateGraphAnim />
 
