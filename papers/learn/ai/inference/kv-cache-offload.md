@@ -6,6 +6,10 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import KvOffloadSessionsFit from '@site/src/components/viz/inference/i1/KvOffloadSessionsFit';
+import KvOffloadFetchVsRecompute from '@site/src/components/viz/inference/i1/KvOffloadFetchVsRecompute';
+import KvOffloadRouting from '@site/src/components/viz/inference/i1/KvOffloadRouting';
+import KvOffloadDisaggTimeline from '@site/src/components/viz/inference/i1/KvOffloadDisaggTimeline';
 
 KV cache 확장은 GPU 메모리 한 장에 담기지 않는 KV를 CPU 메모리·디스크·다른 서버로 넓혀 두고 그것을 다시 쓰도록 요청을 보내는 운영 기법의 묶음입니다. KV를 GPU 밖에 두는 offloading, prefill과 decode를 서버로 나누는 disaggregated serving, 캐시를 가진 서버로 요청을 보내는 routing이 여기에 들어갑니다.
 
@@ -24,7 +28,11 @@ KV cache 확장은 GPU 메모리 한 장에 담기지 않는 KV를 CPU 메모리
 - 100세션: 약 393GB
 - GPU 한 장(80GB)에서 가중치와 여유를 빼고 KV 몫이 56GB라면 담기는 token은 약 427,000개, 세션으로 약 14개
 
-[prompt caching](./prompt-caching.md)이 효과를 내려면 이 KV가 다음 요청이 올 때까지 남아 있어야 합니다. 에이전트는 도구를 부르는 동안, 사용자가 답을 읽는 동안 몇 초에서 몇 분을 쉬었다가 같은 prefix로 돌아옵니다. 그사이 다른 세션의 요청이 GPU 메모리를 차지하면 엔진은 오래된 캐시부터 지웁니다. 지운 캐시는 다시 오면 처음부터 prefill해야 합니다. 위 예에서 86개 세션은 돌아올 때마다 30,000 token을 다시 읽습니다.
+아래 그림은 이 100세션을 한 칸씩 그리고(위) 자리가 없어 밀려난 세션이 돌아왔을 때 일어나는 일을 이어서(아래) 보여 줍니다.
+
+<KvOffloadSessionsFit />
+
+[prompt caching](./prompt-caching.md)이 효과를 내려면 이 KV가 다음 요청이 올 때까지 남아 있어야 합니다. 에이전트는 도구를 부르는 동안, 사용자가 답을 읽는 동안 몇 초에서 몇 분을 쉬었다가 같은 prefix로 돌아옵니다(그림 아래쪽의 '쉬는 중'과 '돌아옴'). 그사이 다른 세션의 요청이 GPU 메모리를 차지하면 엔진은 오래된 캐시부터 지웁니다. 지운 캐시는 다시 오면 처음부터 prefill해야 합니다. 위 예에서 그림의 점선 칸 86개 세션은 돌아올 때마다 30,000 token을 다시 읽습니다.
 
 그렇다고 GPU를 늘려 전부 담는 것은 비쌉니다. 쉬고 있는 세션의 KV 때문에 GPU를 사는 셈입니다. 한편 서버에는 GPU보다 훨씬 큰 CPU 메모리와 디스크가 있고, 서버가 여러 대이면 그 사이에 네트워크가 있습니다. 밀려난 KV를 그쪽에 두었다가 다시 가져올 수 있다면, 다시 계산하는 것보다 빠를 때 이득입니다. 이 문서는 그 판단과 그것을 구현한 운영 기법을 순서대로 봅니다.
 
@@ -45,7 +53,11 @@ token 하나에 다시 계산은 \(1 / 10{,}000 = 100\mu s\)입니다. 가져오
 | 원격 서버 (100Gbps) | 10.5\(\mu s\) | 약 9.5배 빠름 | 0.31초 |
 | 로컬 SSD (5GB/s) | 26.2\(\mu s\) | 약 3.8배 빠름 | 0.79초 |
 
-이 가정에서는 어느 쪽에서 가져와도 다시 계산보다 빠릅니다. 이유는 token당 KV(128KiB)를 읽는 일이 token당 prefill(가중치 곱셈 수십억 번)보다 가볍기 때문입니다. 판단식은 이렇습니다.
+표의 마지막 열을 같은 눈금의 막대로 그리면 이렇습니다. 파랑이 다시 계산, 보라가 가져오기입니다.
+
+<KvOffloadFetchVsRecompute />
+
+그림처럼 이 가정에서는 어느 쪽에서 가져와도 다시 계산보다 빠릅니다. token당 KV(128KiB)를 읽는 일이 token당 prefill(가중치 곱셈 수십억 번)보다 가볍기 때문입니다. 판단식은 이렇습니다.
 
 \[
 \text{가져오는 쪽이 이득} \iff \frac{\text{token당 KV 크기}}{\text{전송 대역폭}} + \frac{\text{고정 지연}}{\text{token 수}} < \frac{1}{\text{prefill 속도}}
@@ -106,12 +118,11 @@ CPU 메모리     수백 GB 수준(서버마다 다름)
 
 [프리필과 디코드](./prefill-decode.md)에서 본 것처럼 prefill은 계산 속도가 시간을 정하고(compute-bound) decode는 메모리 읽기가 시간을 정합니다(memory-bound). 같은 GPU에서 둘을 섞으면 서로 방해합니다. 긴 prompt를 prefill하는 회전이 길어지면 같은 회전에 있는 decode 요청의 token 간격(TPOT)이 늘어지고, decode 요청이 자리를 차지하면 새 요청의 prefill이 밀려 TTFT가 늘어집니다. chunked prefill([컨티뉴어스 배칭](./serving.md))은 이 방해를 줄이지만 같은 GPU 안의 타협입니다.
 
-분리 서빙은 아예 서버를 나눕니다. prefill 전용 서버가 prompt를 읽어 KV를 만들고, 그 KV를 decode 전용 서버로 보냅니다. 두 서버는 GPU 수와 병렬화 방식을 따로 정할 수 있습니다.
+분리 서빙은 아예 서버를 나눕니다. prefill 전용 서버가 prompt를 읽어 KV를 만들고 그 KV를 decode 전용 서버로 보냅니다. 두 서버는 GPU 수와 병렬화 방식을 따로 정할 수 있습니다. 아래 그림은 한 GPU에 섞을 때(위)와 서버를 나눌 때(아래)를 시간 순서로 비교한 개념도입니다. 블록 길이는 모양만 나타냅니다.
 
-```text
-요청 --> [prefill 서버] --KV 전송--> [decode 서버] --> token 스트림
-          계산 위주              메모리 읽기 위주
-```
+<KvOffloadDisaggTimeline />
+
+그림 위쪽에서는 긴 prompt의 prefill이 끝날 때까지 같은 GPU의 decode 요청이 멈춥니다. 아래쪽에서는 prefill이 다른 서버에서 돌아 decode 간격이 일정하게 이어지지만 가운데 화살표의 KV 전송이 새로 생깁니다.
 
 이 구조는 DistServe와 Mooncake(Kimi 서빙 플랫폼) 논문에서 체계화되었고, vLLM(실험 기능), NVIDIA Dynamo, llm-d 같은 서빙 도구가 지원합니다. 논문들은 큰 처리량 향상을 보고하지만 각자의 조건에서 잰 값입니다. vLLM 문서는 분리 서빙이 TTFT와 token 간격을 따로 조정하고 지연을 안정시키는 데는 도움이 되지만 처리량은 개선하지 않는다고 적습니다.
 
@@ -125,10 +136,12 @@ KV 확장과 분리 서빙은 함께 쓰이기도 합니다. Mooncake는 분리 
 
 서버가 여러 대이면 prefix cache는 서버마다 따로 있습니다. 로드밸런서가 라운드로빈으로 요청을 나누면 같은 세션의 요청이 서버를 옮겨 다닙니다.
 
-작은 숫자 예입니다. 서버 4대에 시스템 prompt가 5,000 token이고, 사용자 한 명이 매 턴 2,000 token씩 늘리는 대화를 합니다. 5턴째 prompt는 \(5{,}000 + 4 \times 2{,}000 = 13{,}000\) token입니다.
+작은 숫자 예입니다. 서버 4대에 시스템 prompt가 5,000 token이고 사용자 한 명이 매 턴 2,000 token씩 늘리는 대화를 합니다. 5턴째 prompt는 \(5{,}000 + 4 \times 2{,}000 = 13{,}000\) token입니다. 아래 그림이 두 경우를 나란히 놓은 것입니다.
 
-- 같은 서버로 고정되면 4턴째까지 쌓인 11,000 token이 hit이고 새로 계산할 것은 2,000 token입니다.
-- 라운드로빈이면 5턴째는 1턴째가 간 서버로 돌아옵니다. 그 서버에는 1턴째 prompt 5,000 token만 있어서 새로 계산할 것이 8,000 token입니다. 2~4턴째에 다른 서버로 간 내용은 못 씁니다.
+<KvOffloadRouting />
+
+- 같은 서버로 고정되면(그림 아래쪽) 4턴째까지 쌓인 11,000 token이 hit이고 새로 계산할 것은 2,000 token입니다.
+- 라운드로빈이면(그림 위쪽) 5턴째는 1턴째가 간 서버로 돌아옵니다. 그 서버에는 1턴째 prompt 5,000 token만 있어서 새로 계산할 것이 8,000 token입니다. 2~4턴째에 다른 서버로 간 내용은 못 씁니다.
 
 서버 수가 늘수록 hit율이 낮아집니다. 서버를 늘려 처리량을 얻으려다 hit가 깨지는 이 증상이 자체 서빙에서 흔히 걸리는 첫 함정입니다. 해법은 요청을 캐시가 있는 서버로 보내는 것입니다.
 

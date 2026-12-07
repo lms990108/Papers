@@ -1,14 +1,15 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {BASE, BLOCK, TAIL, CACHED, SCENARIOS, lookup} from './prefixMatchSim';
+import {useSvgTip, TipMark} from '../SvgTip';
 
 // 이전 요청이 남긴 block 사슬(위)과 이번 요청의 사슬(아래)을 앞에서부터 한 블록씩 비교한다.
 // 블록 하나 = 4 token, hash는 (앞 블록 hash, 이 블록 내용)으로 만든다. 계산은 prefixMatchSim.js에 있다.
 
-const W = 500;
-const X0 = 8;
-const PITCH = 41;
-const BW = 38;
+const W = 460;
+const X0 = 6;
+const PITCH = 37;
+const BW = 34;
 const BH = 44;
 const YA = 26; // 저장된 사슬
 const YB = 106; // 이번 요청
@@ -22,6 +23,22 @@ const KIND = {
   new: {fill: mix('--va', 18), stroke: 'var(--va)', tag: '새 내용', tagColor: 'var(--va)'},
 };
 const bx = (i) => X0 + i * PITCH;
+
+// hover 설명
+const KIND_OF = {T: '도구 정의', S: 'system prompt', U: 'user 메시지', A: 'assistant 응답', R: '도구 결과', D: '시각'};
+const kindOf = (id) => KIND_OF[id[0]] || id;
+const TIP_CHAIN = '이전 요청의 token 열을 4 token씩 잘라 블록으로 만들고 블록마다 hash를 붙여 저장해 둔 것입니다. 가득 찬 블록만 저장됩니다.';
+const TIP_STORED = (id, hash) => `${id}: 저장된 블록입니다. ${kindOf(id)} 내용이고, 아래 ${hash}는 처음부터 이 블록까지를 대표하는 hash입니다.`;
+const TIP_TAIL = `블록을 다 채우지 못한 마지막 ${TAIL} token입니다. 가득 찬 블록만 캐시하므로 같아도 매번 다시 계산합니다.`;
+const TIP_UNSEEN = '아직 조회하지 않은 블록입니다. 걸음을 진행하면 앞에서부터 하나씩 hash를 계산해 저장된 목록에서 찾습니다.';
+const TIP_SEEN = {
+  hit: (r) => `${r.id}: hash ${r.hash}가 저장된 목록에 있어서 hit입니다. 이 블록의 key와 value는 다시 계산하지 않습니다.`,
+  changed: (r) => `${r.id}: 내용이 저장된 것과 달라 처음으로 miss가 난 블록입니다. 사슬이 여기서 끊깁니다.`,
+  cascade: (r) => `${r.id}: 내용은 저장된 블록과 같습니다. 그런데 hash에 앞 블록의 hash가 들어가므로 앞이 달라지면 이 블록의 hash도 ${r.hash}로 달라져 miss입니다.`,
+  new: (r) => `${r.id}: 저장된 적 없는 새 내용이라 miss입니다. 새로 계산하고 저장합니다.`,
+};
+const TIP_HITLINE = '같은 자리의 저장된 블록과 hash가 같아서 그 블록의 key와 value를 그대로 씁니다.';
+const TIP_CASCADELINE = '내용이 같은 블록이 저장돼 있지만 hash가 달라서 쓰지 못합니다.';
 
 export default function PrefixMatch() {
   const [sid, setSid] = useState('time');
@@ -79,8 +96,12 @@ export default function PrefixMatch() {
     note = `${sc.why} 마지막 ${TAIL} token은 블록이 다 차지 않아 어느 경우에도 캐시하지 않습니다.`;
   }
 
+  const {tipProps, tipLayer} = useSvgTip();
   const hitLine = (i) => (
-    <line key={`l${i}`} x1={bx(i) + BW / 2} y1={YA + BH} x2={bx(i) + BW / 2} y2={YB} stroke="var(--vok)" strokeWidth={2} />
+    <g key={`l${i}`} {...tipProps(TIP_HITLINE)}>
+      <line x1={bx(i) + BW / 2} y1={YA + BH} x2={bx(i) + BW / 2} y2={YB} stroke="var(--vok)" strokeWidth={2} />
+      <line x1={bx(i) + BW / 2} y1={YA + BH} x2={bx(i) + BW / 2} y2={YB} stroke="transparent" strokeWidth={12} pointerEvents="stroke" />
+    </g>
   );
 
   return (
@@ -101,18 +122,23 @@ export default function PrefixMatch() {
         <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>이전 걸음</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
-      <div style={{overflowX: 'auto'}}>
-      <svg viewBox={`0 0 ${W} 246`} style={{minWidth: 440}} className={s.svg} role="img" aria-label="이전 요청이 저장한 블록 hash 사슬과 이번 요청의 블록을 앞에서부터 비교해 어디까지 hit이고 어디부터 miss인지 보여 주는 그림">
-        <text x={X0} y={YA - 8} className={s.ts}>저장된 사슬 (이전 요청, 가득 찬 블록만)</text>
+      <div className={s.tipWrap}>
+      <svg viewBox={`0 0 ${W} 246`} className={s.svg} role="img" aria-label="이전 요청이 저장한 블록 hash 사슬과 이번 요청의 블록을 앞에서부터 비교해 어디까지 hit이고 어디부터 miss인지 보여 주는 그림">
+        <g {...tipProps(TIP_CHAIN)}>
+          <text x={X0} y={YA - 8} className={s.ts}>저장된 사슬 (이전 요청, 가득 찬 블록만)</text>
+          <TipMark x={X0} y={YA - 8} text="저장된 사슬" size={11.5} anchor="start" dy={2.5} />
+        </g>
         {BASE.map((id, i) => (
-          <g key={`a${i}`}>
+          <g key={`a${i}`} {...tipProps(TIP_STORED(id, CACHED[i]))}>
             <rect x={bx(i)} y={YA} width={BW} height={BH} rx={5} fill="var(--ifm-color-emphasis-100)" stroke="var(--ifm-color-emphasis-400)" />
             <text x={bx(i) + BW / 2} y={YA + 19} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{id}</text>
             <text x={bx(i) + BW / 2} y={YA + 36} textAnchor="middle" className={s.ts}>{CACHED[i]}</text>
           </g>
         ))}
-        <rect x={bx(BASE.length)} y={YA} width={22} height={BH} rx={5} fill="none" stroke="var(--ifm-color-emphasis-400)" strokeDasharray="3 3" />
-        <text x={bx(BASE.length) + 11} y={YA + 27} textAnchor="middle" className={s.ts}>{TAIL}</text>
+        <g {...tipProps(TIP_TAIL)}>
+          <rect x={bx(BASE.length)} y={YA} width={22} height={BH} rx={5} fill="none" stroke="var(--ifm-color-emphasis-400)" strokeDasharray="3 3" pointerEvents="all" />
+          <text x={bx(BASE.length) + 11} y={YA + 27} textAnchor="middle" className={s.ts}>{TAIL}</text>
+        </g>
 
         {/* 연결선: hit는 같은 자리, 내용은 같은데 miss인 블록은 점선 */}
         {shown.map((r, i) => {
@@ -120,7 +146,10 @@ export default function PrefixMatch() {
           if (r.kind === 'cascade') {
             const j = BASE.indexOf(r.id);
             return (
-              <line key={`l${i}`} x1={bx(j) + BW / 2} y1={YA + BH} x2={bx(i) + BW / 2} y2={YB} stroke="var(--vb)" strokeWidth={1.8} strokeDasharray="4 3" />
+              <g key={`l${i}`} {...tipProps(TIP_CASCADELINE)}>
+                <line x1={bx(j) + BW / 2} y1={YA + BH} x2={bx(i) + BW / 2} y2={YB} stroke="var(--vb)" strokeWidth={1.8} strokeDasharray="4 3" />
+                <line x1={bx(j) + BW / 2} y1={YA + BH} x2={bx(i) + BW / 2} y2={YB} stroke="transparent" strokeWidth={12} pointerEvents="stroke" />
+              </g>
             );
           }
           return null;
@@ -130,7 +159,7 @@ export default function PrefixMatch() {
           const seen = i < step;
           const k = KIND[r.kind];
           return (
-            <g key={`b${i}`}>
+            <g key={`b${i}`} {...tipProps(seen ? TIP_SEEN[r.kind](r) : TIP_UNSEEN)}>
               <rect
                 x={bx(i)}
                 y={YB}
@@ -150,8 +179,10 @@ export default function PrefixMatch() {
             </g>
           );
         })}
-        <rect x={bx(n)} y={YB} width={22} height={BH} rx={5} fill="none" stroke="var(--ifm-color-emphasis-400)" strokeDasharray="3 3" />
-        <text x={bx(n) + 11} y={YB + 27} textAnchor="middle" className={s.ts}>{TAIL}</text>
+        <g {...tipProps(TIP_TAIL)}>
+          <rect x={bx(n)} y={YB} width={22} height={BH} rx={5} fill="none" stroke="var(--ifm-color-emphasis-400)" strokeDasharray="3 3" pointerEvents="all" />
+          <text x={bx(n) + 11} y={YB + 27} textAnchor="middle" className={s.ts}>{TAIL}</text>
+        </g>
         {done ? <text x={bx(n) + 11} y={YB + BH + 18} textAnchor="middle" className={s.ts}>캐시 안 됨</text> : null}
         {step > 0 && step <= n ? (
           <polygon points={`${bx(step - 1) + BW / 2},${YB - 3} ${bx(step - 1) + BW / 2 - 5},${YB - 11} ${bx(step - 1) + BW / 2 + 5},${YB - 11}`} fill="var(--vc)" />
@@ -166,7 +197,7 @@ export default function PrefixMatch() {
           ['new', '새 내용'],
         ].map(([kind, label], i) => {
           const k = KIND[kind];
-          const x = X0 + (i % 2) * 232;
+          const x = X0 + (i % 2) * 222;
           const y = 202 + Math.floor(i / 2) * 20;
           return (
             <g key={kind}>
@@ -176,6 +207,7 @@ export default function PrefixMatch() {
           );
         })}
       </svg>
+      {tipLayer}
       </div>
       <Stats>
         <Stat label="걸음" value={`${step} / ${n}`} />

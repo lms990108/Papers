@@ -7,6 +7,7 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAnim';
+import ReasoningDirectVsSteps from '@site/src/components/viz/trends/ReasoningDirectVsSteps';
 
 추론 모델은 최종 답을 내기 전에 긴 생각 token(reasoning token, thinking token)을 먼저 만들도록 학습한 LLM입니다. 생각 token은 모델이 답을 내기 전에 풀이를 글로 적어 둔 것입니다.
 
@@ -30,7 +31,11 @@ import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAn
 
 일반 LLM은 token 하나를 만들 때마다 같은 크기의 계산을 합니다. 그래서 답이 한 줄이면 그 답을 내는 데 쓸 수 있는 계산도 정해져 있습니다. 여러 단계를 거쳐야 풀리는 문제에 곧바로 답부터 내게 하면 중간 결과를 글로 남기지 못합니다. 모든 계산을 한 번에 처리해야 하므로 틀리기 쉽습니다.
 
-"17 × 24는?"을 예로 들어 보겠습니다. 숫자를 바로 내는 것보다 풀이를 쓰고 답하는 쪽이 맞히기 쉽습니다. 풀이는 이렇습니다. \(17 \times 20 = 340\), \(17 \times 4 = 68\), \(340 + 68 = 408\)입니다. 풀이 token을 쓰는 동안 계산이 그만큼 늘어납니다. 또 앞 단계의 결과가 글로 남아 있어서 다음 단계가 그것을 읽을 수 있습니다.
+"17 × 24는?"을 예로 들어 보겠습니다. 숫자를 바로 내는 것보다 풀이를 쓰고 답하는 쪽이 맞히기 쉽습니다. 아래 그림은 두 경우를 위아래로 놓은 것입니다. 위쪽은 모델이 숫자를 곧바로 쓰는 경우이고 아래쪽은 풀이를 한 줄씩 글로 쓴 뒤 답하는 경우입니다. 풀이 줄(보라)은 모델이 답을 내기 전에 적어 두는 생각 token이고 마지막 줄(파랑)이 사용자에게 보여 줄 답입니다.
+
+<ReasoningDirectVsSteps />
+
+그림 아래쪽의 풀이는 \(17 \times 20 = 340\), \(17 \times 4 = 68\), \(340 + 68 = 408\)입니다. 풀이 token을 쓰는 동안 계산이 그만큼 늘어납니다. 또 앞 단계의 결과가 글로 남아 있어서 셋째 줄처럼 다음 단계가 그것을 읽을 수 있습니다. 위쪽은 중간 결과를 적어 둘 곳이 없어서 같은 계산을 한꺼번에 처리해야 합니다.
 
 ## 한계
 

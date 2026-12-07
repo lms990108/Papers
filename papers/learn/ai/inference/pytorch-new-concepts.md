@@ -6,6 +6,9 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import PytorchKernelTrips from '@site/src/components/viz/inference/PytorchKernelTrips';
+import PytorchBlockSkip from '@site/src/components/viz/inference/PytorchBlockSkip';
+import PytorchLogitsChunks from '@site/src/components/viz/inference/PytorchLogitsChunks';
 
 PyTorch는 LLM의 학습 코드와 많은 서빙 엔진이 올라가는 라이브러리입니다. 최근 릴리스에는 같은 계산을 메모리를 덜 옮기며 하게 해 주는 기능이 계속 들어왔습니다. 에이전트 개발자가 이 기능을 직접 쓸 일은 적습니다. 이 문서는 내가 쓰는 모델과 서빙 엔진 뒤에서 무슨 일이 일어나는지 아는 배경 지식입니다. 2026년 11월 기준 정리이고 기능 이름과 상태는 릴리스마다 바뀝니다.
 
@@ -24,6 +27,12 @@ GPU에서 시간이 가는 곳은 계산보다 데이터를 옮기는 일일 때
 - 빠른 어텐션 kernel은 정해진 가림 규칙만 지원해서 새 규칙을 쓰려면 kernel을 새로 짜야 합니다. → FlexAttention, Helion
 - 모델이 커지면 가중치, 손실 계산, GPU 사이 통신이 메모리와 시간을 먹습니다. → float8, 손실 계산 fusion, 분산 학습
 
+첫째 항목이 어떤 모습인지 작은 예로 봅니다. kernel은 입력을 GPU 메모리에서 읽고 결과를 메모리에 씁니다. 여기서는 `x * w + b` 뒤에 sigmoid를 붙인 계산이고 x, w, b가 각각 100만 개 원소의 float32(4바이트)라서 텐서 하나가 4MB라고 합시다. 그림 위쪽의 상자가 연산마다 따로 도는 kernel이고 아래쪽 막대가 GPU 메모리입니다. 화살표는 텐서를 읽거나 쓰는 한 번입니다.
+
+<PytorchKernelTrips />
+
+주황 화살표 네 개가 입력도 최종 결과도 아닌 중간 결과 t1과 t2를 메모리에 썼다가 바로 다시 읽는 이동입니다. 화살표는 모두 8번이라 32MB를 오가고 kernel도 3번 시작합니다.
+
 ## 동작 방식
 
 ### torch.compile: 연산을 묶어 메모리 왕복을 줄입니다
@@ -37,16 +46,11 @@ def f(x, w, b):
 g = torch.compile(f)   # 첫 호출에서 컴파일하고 이후엔 재사용합니다
 ```
 
-x, w, b가 각각 100만 개 원소의 float32(4바이트)라면 텐서 하나는 4MB입니다. 메모리를 오가는 횟수를 세어 봅니다.
+배경의 그림과 같은 예를 이어서 셉니다. 텐서 하나는 4MB입니다. 묶기 전에는 mul이 x, w를 읽고 결과를 쓰니 3번, add가 mul 결과와 b를 읽고 결과를 쓰니 3번, sigmoid가 add 결과를 읽고 결과를 쓰니 2번이라 합이 8번 = 32MB이고 kernel은 3개입니다. 묶은 뒤에는 x, w, b를 읽고 최종 결과만 쓰는 4번 = 16MB이고 kernel은 1개입니다.
 
-```text
-묶기 전  mul      x, w 읽고 결과 쓰기          3번
-         add      mul 결과, b 읽고 결과 쓰기    3번
-         sigmoid  add 결과 읽고 결과 쓰기       2번     합 8번 = 32MB, kernel 3개
-묶은 뒤  x, w, b 읽고 최종 결과만 쓰기                   합 4번 = 16MB, kernel 1개
-```
+<PytorchKernelTrips mode="after" />
 
-중간 결과 둘은 GPU 안의 빠른 저장소(register)에 머물고 메모리까지 가지 않습니다. 곱셈과 덧셈 횟수는 그대로이고 줄어드는 것은 메모리 왕복과 kernel 시작 비용입니다. PyTorch 공식 블로그의 같은 예(8번에서 4번)를 숫자만 붙여 따라간 것입니다.
+그림에서 주황 화살표가 사라진 것이 줄어든 몫입니다. 중간 결과 둘은 GPU 안의 빠른 저장소(register)에 머물고 메모리까지 가지 않습니다. 곱셈과 덧셈 횟수는 그대로이고 줄어드는 것은 메모리 왕복과 kernel 시작 비용입니다. PyTorch 공식 블로그의 같은 예(8번에서 4번)를 숫자만 붙여 따라간 것입니다.
 
 ### FlexAttention: 어텐션 변형을 짧은 함수로 씁니다
 
@@ -67,19 +71,11 @@ out = flex_attention(query, key, value, block_mask=block_mask)
 
 `sliding_causal`은 두 조건이 모두 참인 칸만 계산하라는 뜻입니다. `q_idx >= kv_idx`는 뒤 token을 가리고, `q_idx - kv_idx <= WINDOW`는 가까운 2칸 밖을 가립니다. `b`와 `h`는 batch와 head 번호인데 이 규칙에서는 쓰지 않습니다. `create_block_mask`는 이 함수를 훑어 어느 block이 통째로 비는지 적어 둔 BlockMask를 만듭니다.
 
-token 6개로 줄여 보면 계산할 칸(O)은 36칸 중 15칸입니다.
+token 6개로 줄여 보면 계산할 칸은 36칸 중 15칸입니다. 그림에서 파랑 칸이 `sliding_causal`이 True라고 답한 칸이고 가로가 kv, 세로가 q입니다.
 
-```text
-        kv0 kv1 kv2 kv3 kv4 kv5
-q0       O   .   .   .   .   .
-q1       O   O   .   .   .   .
-q2       O   O   O   .   .   .
-q3       .   O   O   O   .   .
-q4       .   .   O   O   O   .
-q5       .   .   .   O   O   O
-```
+<PytorchBlockSkip />
 
-2칸씩 묶어 3x3 block으로 보면 칸이 하나라도 O인 block은 (0,0), (1,0), (1,1), (2,1), (2,2)의 5개입니다. 나머지 4개는 통째로 건너뜁니다. 실제 기본 block은 128x128이라 건너뛰는 몫이 훨씬 큽니다. 같은 가림을 `score_mod`로 쓰면 결과는 같지만 건너뛸 block을 미리 알 수 없어서 가림만큼은 `mask_mod`로 쓰라고 공식 블로그가 권합니다.
+2칸씩 묶어 3x3 block으로 보면(그림의 굵은 테두리) 칸이 하나라도 True인 block은 (행, 열) 번호로 (0,0), (1,0), (1,1), (2,1), (2,2)의 5개입니다. 나머지 4개는 회색으로 칠한 block이고 통째로 건너뜁니다. 실제 기본 block은 128x128이라 건너뛰는 몫이 훨씬 큽니다. 같은 가림을 `score_mod`로 쓰면 결과는 같지만 건너뛸 block을 미리 알 수 없어서 가림만큼은 `mask_mod`로 쓰라고 공식 블로그가 권합니다.
 
 2026년 3월 말의 PyTorch 2.11은 NVIDIA의 최근 GPU 세대인 Hopper와 Blackwell에서 FlexAttention이 FlashAttention-4 kernel을 쓰는 backend를 넣었습니다. 릴리스 노트가 불안정한 API로 분류한 기능입니다.
 
@@ -95,9 +91,11 @@ float8은 수 하나를 1바이트로 저장하는 형식입니다. bfloat16(bf1
 
 ### nn.LinearCrossEntropyLoss: logits 전체를 만들지 않습니다
 
-LLM 학습의 마지막은 hidden 벡터에 큰 행렬을 곱해 vocabulary 전체의 점수(logits)를 만들고 정답 token과 비교해 손실을 구하는 단계입니다. 한 step에 token 8,192개, vocabulary 128,000개라면 logits은 8,192 x 128,000 = 약 10억 개이고 bf16으로도 약 2.1GB입니다. float32로 올리면 4.2GB입니다. 손실 하나를 구하려고 이 표 전체를 한 번에 잡고 있는 셈입니다.
+LLM 학습의 마지막은 hidden 벡터에 큰 행렬을 곱해 vocabulary 전체의 점수(logits)를 만들고 정답 token과 비교해 손실을 구하는 단계입니다. 한 step에 token 8,192개, vocabulary 128,000개라면 logits은 8,192 x 128,000 = 약 10억 개이고 bf16으로도 약 2.1GB입니다. float32로 올리면 4.2GB입니다. 손실 하나를 구하려고 이 표 전체를 한 번에 잡고 있는 셈입니다. 그림 위쪽이 이 표이고 아래쪽은 바로 뒤에 설명하는 조각내기입니다.
 
-PyTorch 2.13(2026년 7월)의 `nn.LinearCrossEntropyLoss`는 이 두 단계를 한 모듈로 합치고 vocabulary 축을 조각으로 나눠 처리합니다. 16,000개씩 8조각이면 한 번에 잡는 logits이 약 0.26GB입니다. 릴리스 블로그는 vocabulary가 큰 학습에서 GPU 메모리 최대치(peak)를 최대 약 4배 줄이면서 수치는 기존 경로와 같게 유지한다고 적었고 기존 `nn.Linear` + `nn.CrossEntropyLoss`를 바꿔 끼우는 용도라고 설명합니다. 역시 불안정한 API로 분류되어 있습니다. 학습용 손실 계산이라 추론에는 해당하지 않습니다.
+<PytorchLogitsChunks />
+
+PyTorch 2.13(2026년 7월)의 `nn.LinearCrossEntropyLoss`는 이 두 단계를 한 모듈로 합치고 그림 아래쪽처럼 vocabulary 축을 조각으로 나눠 처리합니다. 16,000개씩 8조각이면 한 번에 잡는 logits이 약 0.26GB입니다. 릴리스 블로그는 vocabulary가 큰 학습에서 GPU 메모리 최대치(peak)를 최대 약 4배 줄이면서 수치는 기존 경로와 같게 유지한다고 적었고 기존 `nn.Linear` + `nn.CrossEntropyLoss`를 바꿔 끼우는 용도라고 설명합니다. 역시 불안정한 API로 분류되어 있습니다. 학습용 손실 계산이라 추론에는 해당하지 않습니다.
 
 ### 분산 학습: FSDP2, DTensor, Monarch (배경 지식)
 

@@ -1,19 +1,20 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // KV cache 메모리를 요청에 나눠 주는 과정을 token이 도착하는 순서대로 자동 재생한다.
 // 메모리는 32칸 = page 8개(page 하나 4 token). 본문의 최대 길이 16 token, A 3 token, B 8 token과 같다.
 // 두 방식(page로 붙이기 / 최대 길이 연속 예약)이 같은 사건 순서를 쓰므로 단계를 그대로 두고 방식만 바꿔 비교할 수 있다.
 //
-// 좌표 설계 (viewBox 480 x 216)
+// 좌표 설계 (viewBox 460 x 216, 폭이 470 미만이어야 hover 설명이 잘리지 않는다)
 //  - 맨 위 줄 y 6~28: 이번 단계의 사건 칩(x 10~160) + 오른쪽에 빈 page 목록(x 172, 기준선 y 21)
 //  - 메모리 두 줄: 상자 y 42~66, 이름표 기준선 y 82 / 상자 y 96~120, 이름표 기준선 y 136
-//  - page 방식: page 상자 폭 84 = 안쪽 여백 3 + 칸 4개(폭 18, 간격 2) + 여백 3, 상자 사이 간격 12 -> 4*84 + 3*12 = 372, 시작 x 54 (끝 426)
-//  - 연속 방식: 한 줄이 16칸짜리 통짜 상자. 칸 피치 20 -> 폭 3+318+3 = 324, 시작 x 78 (끝 402)
+//  - page 방식: page 상자 폭 84 = 안쪽 여백 3 + 칸 4개(폭 18, 간격 2) + 여백 3, 상자 사이 간격 12 -> 4*84 + 3*12 = 372, 시작 x 44 (끝 416)
+//  - 연속 방식: 한 줄이 16칸짜리 통짜 상자. 칸 피치 20 -> 폭 3+318+3 = 324, 시작 x 68 (끝 392)
 //  - 요청 표: A 줄 y 156~178, B 줄 y 182~204. 이름 x 10, 칩 x 26부터 58씩(폭 52, 최대 3개 -> 끝 194), 설명 글자 x 210
 //  - 칸은 18 x 18, 상자는 24 높이라 위아래 여백이 3씩이고 줄끼리 겹치지 않는다.
 
-const W = 480;
+const W = 460;
 const H = 216;
 const PAGES = 8;
 const PSIZE = 4; // page 하나에 담는 token 수
@@ -24,9 +25,9 @@ const PAD = 3;
 const PBOX_W = PSIZE * CW + (PSIZE - 1) * CG + 2 * PAD; // 84
 const PBOX_GAP = 12;
 const PBOX_H = CW + 2 * PAD; // 24
-const PAGED_X0 = (W - (4 * PBOX_W + 3 * PBOX_GAP)) / 2; // 54
+const PAGED_X0 = (W - (4 * PBOX_W + 3 * PBOX_GAP)) / 2; // 44
 const CONT_W = MAXLEN * CW + (MAXLEN - 1) * CG + 2 * PAD; // 324
-const CONT_X0 = (W - CONT_W) / 2; // 78
+const CONT_X0 = (W - CONT_W) / 2; // 68
 const ROW_Y = [42, 96];
 const LABEL_DY = 40; // 상자 위쪽에서 이름표 기준선까지
 const TBL_Y = {A: 156, B: 182};
@@ -193,6 +194,19 @@ export default function PageAllocAnim() {
   }, [playing]);
 
   const trans = still ? 'none' : TRANS;
+  const {tipProps, tipLayer} = useSvgTip();
+
+  // hover 설명: page(연속 방식에서는 예약 구간) 하나에 대한 풀이
+  const pageTip = (p) => {
+    const o = st.own[p];
+    if (paged) {
+      if (o) return `page ${p}: ${o}가 받은 page입니다. 4칸 중 ${st.fill[p]}칸에 token이 쌓였고 ${PSIZE - st.fill[p]}칸이 비어 있습니다.`;
+      if (prev !== null && prev.own[p] !== null) return `page ${p}: 끝난 요청이 돌려준 page입니다. 빈 page 목록으로 돌아가 다른 요청이 받을 수 있습니다.`;
+      return `page ${p}: 비어 있는 page입니다. 요청이 새 page가 필요하면 번호가 가장 낮은 빈 page부터 받습니다.`;
+    }
+    if (o) return `${o}가 최대 길이 ${MAXLEN}칸을 통째로 예약한 구간입니다. 실제 token은 ${st.reqs[o].n}개뿐이고 나머지 ${MAXLEN - st.reqs[o].n}칸은 ${o}가 끝날 때까지 다른 요청이 쓰지 못합니다.`;
+    return `비어 있는 ${MAXLEN}칸 구간입니다. 새 요청이 오면 이 구간을 통째로 예약합니다.`;
+  };
 
   // 칸 하나를 그린다. p: page 번호, k: page 안 칸 번호
   const cellXY = (p, k) => {
@@ -220,7 +234,9 @@ export default function PageAllocAnim() {
         stroke = 'var(--ifm-color-emphasis-400)';
       }
       cells.push(
-        <rect key={`c${p}-${k}`} x={x} y={y} width={CW} height={CW} rx={3} fill={fillC} stroke={stroke} strokeWidth={fresh ? 2.5 : 1} style={{transition: trans}} />,
+        <g key={`c${p}-${k}`} {...tipProps(pageTip(p))}>
+          <rect x={x} y={y} width={CW} height={CW} rx={3} fill={fillC} stroke={stroke} strokeWidth={fresh ? 2.5 : 1} style={{transition: trans}} />
+        </g>,
       );
     }
   }
@@ -241,7 +257,10 @@ export default function PageAllocAnim() {
       boxes.push(
         <g key={`pb${p}`}>
           <rect x={x} y={y} width={PBOX_W} height={PBOX_H} rx={5} fill="none" stroke={col2} strokeWidth={allocNow(p) ? 3.5 : o ? 1.8 : 1.2} strokeDasharray={o ? 'none' : '4 3'} style={{transition: trans}} />
-          <text x={x + PBOX_W / 2} y={y + LABEL_DY} textAnchor="middle" className={s.ts} style={{fill: o ? COLOR[o] : 'var(--ifm-color-emphasis-700)', fontWeight: o ? 700 : 400}}>{label}</text>
+          <g {...tipProps(pageTip(p))}>
+            <text x={x + PBOX_W / 2} y={y + LABEL_DY} textAnchor="middle" className={s.ts} style={{fill: o ? COLOR[o] : 'var(--ifm-color-emphasis-700)', fontWeight: o ? 700 : 400}}>{label}</text>
+            <TipMark x={x + PBOX_W / 2} y={y + LABEL_DY} text={label} size={11.5} bold={!!o} dy={2.5} />
+          </g>
         </g>,
       );
     }
@@ -255,7 +274,10 @@ export default function PageAllocAnim() {
       boxes.push(
         <g key={`rb${r}`}>
           <rect x={CONT_X0} y={y} width={CONT_W} height={PBOX_H} rx={5} fill="none" stroke={o ? COLOR[o] : 'var(--ifm-color-emphasis-400)'} strokeWidth={allocNow(p0) ? 3.5 : o ? 1.8 : 1.2} strokeDasharray={o ? 'none' : '4 3'} style={{transition: trans}} />
-          <text x={CONT_X0 + CONT_W / 2} y={y + LABEL_DY} textAnchor="middle" className={s.ts} style={{fill: o ? COLOR[o] : 'var(--ifm-color-emphasis-700)', fontWeight: o ? 700 : 400}}>{label}</text>
+          <g {...tipProps(pageTip(p0))}>
+            <text x={CONT_X0 + CONT_W / 2} y={y + LABEL_DY} textAnchor="middle" className={s.ts} style={{fill: o ? COLOR[o] : 'var(--ifm-color-emphasis-700)', fontWeight: o ? 700 : 400}}>{label}</text>
+            <TipMark x={CONT_X0 + CONT_W / 2} y={y + LABEL_DY} text={label} size={11.5} bold={!!o} dy={2.5} />
+          </g>
         </g>,
       );
     }
@@ -286,9 +308,12 @@ export default function PageAllocAnim() {
     const active = r.pages.length > 0;
     return (
       <g key={`row${q}`}>
-        <text x={10} y={y + 16} className={s.t} style={{fill: COLOR[q], fontWeight: 700}}>{q}</text>
+        <g {...tipProps(`요청 ${q}: KV cache를 쓰는 요청입니다. 이 줄은 ${q}가 가진 ${paged ? 'page 번호와' : '구간과'} 쌓인 token 수를 보여 줍니다.`)}>
+          <rect x={6} y={y} width={18} height={CHIP_H} fill="transparent" pointerEvents="all" />
+          <text x={10} y={y + 16} className={s.t} style={{fill: COLOR[q], fontWeight: 700}}>{q}</text>
+        </g>
         {chips.map((c, j) => (
-          <g key={`chip${q}${j}`}>
+          <g key={`chip${q}${j}`} {...tipProps(paged ? `${q}가 받은 page 번호입니다. ${q}의 token은 이 번호의 page들에 순서대로 나뉘어 있고, page가 서로 붙어 있지 않아도 번호로 찾아갑니다.` : `${q}가 예약한 연속 구간입니다. token이 이보다 적어도 구간 전체가 ${q}의 몫입니다.`)}>
             <rect x={26 + j * chipStep} y={y} width={chipW} height={CHIP_H} rx={6} fill={`color-mix(in srgb, ${COLOR[q]} 20%, var(--ifm-background-surface-color))`} stroke={COLOR[q]} strokeWidth={1.5} />
             <text x={26 + j * chipStep + chipW / 2} y={y + 15} textAnchor="middle" className={s.ts} style={{fill: 'var(--ifm-font-color-base)', fontWeight: 700}}>{c}</text>
           </g>
@@ -327,14 +352,22 @@ export default function PageAllocAnim() {
         <Btn onClick={() => { setPlaying(false); setI(Math.min(LAST, idx + 1)); }}>다음</Btn>
         <span className={s.ts}>{idx + 1} / {STEPS.length}</span>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="KV cache 메모리 32칸을 요청에 나눠 주는 모습. page 방식은 token이 도착할 때마다 필요한 page를 하나씩 받고 요청이 끝나면 page를 반납하며, 연속 예약 방식은 요청마다 최대 길이 16칸을 통째로 예약해 빈 칸이 많이 남음">
-        <rect x={10} y={6} width={150} height={22} rx={6} fill={`color-mix(in srgb, ${chipColor} 20%, var(--ifm-background-surface-color))`} stroke={chipColor} strokeWidth={2} />
-        <text x={85} y={21} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{ev.chip}</text>
-        <text x={172} y={21} className={s.ts}>{freeText}</text>
+        <g {...tipProps('지금 보고 있는 단계의 사건입니다. 이 단계에서 어느 요청의 token이 몇 개 도착했거나 요청이 끝났는지 알려 줍니다.')}>
+          <rect x={10} y={6} width={150} height={22} rx={6} fill={`color-mix(in srgb, ${chipColor} 20%, var(--ifm-background-surface-color))`} stroke={chipColor} strokeWidth={2} />
+          <text x={85} y={21} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{ev.chip}</text>
+        </g>
+        <g {...tipProps(paged ? '아직 아무 요청도 쓰지 않는 page의 번호입니다. 새 page가 필요한 요청은 가장 낮은 번호부터 받고, 끝난 요청이 돌려준 page도 여기로 돌아옵니다.' : '16칸이 연속으로 비어 있는 구간의 수입니다. 새 요청이 들어오려면 이런 구간이 하나는 있어야 합니다.')}>
+          <rect x={170} y={8} width={W - 176} height={18} fill="transparent" pointerEvents="all" />
+          <text x={172} y={21} className={s.ts}>{freeText}</text>
+        </g>
         {boxes}
         {cells}
         {rows}
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="잡아 둔 칸" value={`${st.cap}칸`} />
         <Stat label="실제 캐시" value={`${st.used}칸`} />

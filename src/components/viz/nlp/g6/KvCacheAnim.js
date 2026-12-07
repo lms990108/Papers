@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark, textWidth} from '../../SvgTip';
 
 // prefill 뒤에 decode를 한 token씩 자동 재생하며, KV cache가 있을 때와 없을 때를 위아래 두 줄로 비교한다.
 // 칸 하나 = token 하나의 key 또는 value. 연산은 4x4 가중치 하나를 곱하는 단위로, token 하나에 32번(2 x 4x4 = 2 x 16)이다.
@@ -10,7 +11,7 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 // 장면(frame): prefill 1장 + decode마다 2장(before: 새 token이 들어옴 / calc: 계산 결과) = 9장.
 //   before에서 캐시 없음 줄은 이전 K/V가 남아 있지 않아 전부 점선, calc에서 전부 주황으로 바뀌어 '다시 계산'이 보인다.
 //
-// 좌표 설계 (viewBox 480 x 256)
+// 좌표 설계 (그리는 영역 480 x 256, viewBox는 폭 460으로 좌우 여백을 줄여 쓴다: Viz가 470 이상이면 가로 스크롤 상자로 바꿔 hover 풀이가 잘리기 때문)
 //   가로: 칸 폭 50, 피치 58 -> x(c) = 8 + 58c (c = 0..7), 마지막 칸 끝 = 8 + 58 x 7 + 50 = 464 (오른쪽 여백 16)
 //   세로: 구간 이름 y=14, 구간 선 y=21, token 이름 y=38
 //         위 줄(캐시 있음) 제목 y=62, key 칸 y=70..94, value 칸 y=98..122
@@ -74,6 +75,8 @@ function describe(f, idx) {
 
 const W = 480;
 const H = 256;
+const VB_X = 6; // viewBox 왼쪽 시작점(내용은 x=8..464, 좌우 여백 2px)
+const VB_W = 460;
 const X0 = 8;
 const PITCH = 58;
 const CW = 50;
@@ -86,10 +89,10 @@ const STYLE = {
   none: {stroke: 'var(--ifm-color-emphasis-500)', fill: 'var(--ifm-background-surface-color)', dash: '4 3', weight: 400},
 };
 
-function Cell({x, y, label, state, show, still}) {
+function Cell({x, y, label, state, show, still, tip}) {
   const st = STYLE[state];
   return (
-    <g style={{opacity: show ? 1 : 0, transition: still ? 'none' : 'opacity 400ms ease'}}>
+    <g style={{opacity: show ? 1 : 0, pointerEvents: show ? undefined : 'none', transition: still ? 'none' : 'opacity 400ms ease'}} {...(show ? tip : {})}>
       <rect
         x={x}
         y={y}
@@ -104,15 +107,35 @@ function Cell({x, y, label, state, show, still}) {
   );
 }
 
-function Panel({title, color, counter, yTitle, yKey, yVal, states, L, still}) {
+// 칸 하나의 hover 풀이: 어느 줄(캐시 있음/없음)에서 이 칸이 어떤 상태인지 말해 준다.
+function cellTip(withCache, state, tok, label, f, c) {
+  const what = `${tok}의 ${label}`;
+  if (f.kind === 'prefill') return `${what}입니다. prompt를 prefill로 한꺼번에 읽으면서 계산한 값입니다.`;
+  const fresh = c === f.L - 1;
+  if (withCache) {
+    if (state === 'cached') return `${what}입니다. 앞 step에서 계산해 캐시에 남겨 둔 값이라 이번에는 읽기만 합니다.`;
+    if (state === 'calc') return `${what}입니다. 이번 step에 새로 계산한 값이고, 계산 뒤 캐시에 덧붙입니다.`;
+    return `${what}입니다. 방금 들어온 token의 칸이라 아직 계산 전입니다.`;
+  }
+  if (state === 'calc') return fresh ? `${what}입니다. 이번에 들어온 token이라 새로 계산한 값입니다.` : `${what}입니다. 캐시가 없어서 앞 token인데도 이번에 다시 계산한 값입니다.`;
+  return fresh ? `${what}입니다. 방금 들어온 token의 칸이라 아직 계산 전입니다.` : `${what}입니다. 캐시가 없어서 앞 step의 값이 남아 있지 않습니다. 이번에 다시 계산해야 합니다.`;
+}
+
+function Panel({title, color, counter, yTitle, yKey, yVal, states, L, still, f, withCache, tipProps, titleTip, counterTip}) {
   return (
     <g>
-      <text x={X0} y={yTitle} className={s.t} style={{fill: color, fontWeight: 700}}>{title}</text>
-      <text x={X0 + 7 * PITCH + CW} y={yTitle} textAnchor="end" className={s.ts}>{counter}</text>
+      <g {...tipProps(titleTip)}>
+        <text x={X0} y={yTitle} className={s.t} style={{fill: color, fontWeight: 700}}>{title}</text>
+        <TipMark x={X0} y={yTitle} text={title} bold anchor="start" />
+      </g>
+      <g {...tipProps(counterTip)}>
+        <text x={X0 + 7 * PITCH + CW} y={yTitle} textAnchor="end" className={s.ts}>{counter}</text>
+        <TipMark x={X0 + 7 * PITCH + CW} y={yTitle} w={textWidth(counter, 11.5)} anchor="end" />
+      </g>
       {TOKENS.map((tok, c) => (
         <g key={`${tok}-${c}`}>
-          <Cell x={colX(c)} y={yKey} label="key" state={states[c]} show={c < L} still={still} />
-          <Cell x={colX(c)} y={yVal} label="value" state={states[c]} show={c < L} still={still} />
+          <Cell x={colX(c)} y={yKey} label="key" state={states[c]} show={c < L} still={still} tip={tipProps(cellTip(withCache, states[c], tok, 'key', f, c))} />
+          <Cell x={colX(c)} y={yVal} label="value" state={states[c]} show={c < L} still={still} tip={tipProps(cellTip(withCache, states[c], tok, 'value', f, c))} />
         </g>
       ))}
     </g>
@@ -125,6 +148,7 @@ export default function KvCacheAnim() {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still, setStill] = useState(false);
+  const {tipProps, tipLayer} = useSvgTip();
 
   const idx = Math.min(i, LAST);
   const f = FRAMES[idx];
@@ -163,26 +187,82 @@ export default function KvCacheAnim() {
         <Btn onClick={() => { setPlaying(false); setI(Math.min(LAST, idx + 1)); }}>다음</Btn>
         <span className={s.ts}>{idx + 1} / {FRAMES.length}</span>
       </Controls>
-      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="prompt 4 token을 prefill한 뒤 decode를 한 token씩 하는 동안, 캐시가 있으면 새 token의 key와 value 한 칸씩만 계산하고, 캐시가 없으면 앞 token의 key와 value까지 매번 전부 다시 계산하는 모습">
-        <text x={X0} y={14} className={s.ts}>prompt (prefill로 계산)</text>
+      <div className={s.tipWrap}>
+      <svg viewBox={`${VB_X} 0 ${VB_W} ${H}`} className={s.svg} role="img" aria-label="prompt 4 token을 prefill한 뒤 decode를 한 token씩 하는 동안, 캐시가 있으면 새 token의 key와 value 한 칸씩만 계산하고, 캐시가 없으면 앞 token의 key와 value까지 매번 전부 다시 계산하는 모습">
+        <g {...tipProps('처음 주어진 prompt 4 token입니다. prefill로 한꺼번에 읽으면서 key와 value를 만듭니다.')}>
+          <rect x={X0} y={3} width={textWidth('prompt (prefill로 계산)', 11.5) + 4} height={15} fill="transparent" pointerEvents="all" />
+          <text x={X0} y={14} className={s.ts}>prompt (prefill로 계산)</text>
+          <TipMark x={X0} y={14} text="prompt (prefill로 계산)" size={11.5} anchor="start" />
+        </g>
         <line x1={colX(0)} y1={21} x2={colX(3) + CW} y2={21} stroke="var(--ifm-color-emphasis-500)" />
-        <text x={colX(4)} y={14} className={s.ts}>decode (한 token씩)</text>
+        <g {...tipProps('그다음부터 token을 하나씩 이어 쓰는 구간입니다. 한 번에 token 하나가 붙고, 그림에서는 4번 반복합니다.')}>
+          <rect x={colX(4)} y={3} width={textWidth('decode (한 token씩)', 11.5) + 4} height={15} fill="transparent" pointerEvents="all" />
+          <text x={colX(4)} y={14} className={s.ts}>decode (한 token씩)</text>
+          <TipMark x={colX(4)} y={14} text="decode (한 token씩)" size={11.5} anchor="start" />
+        </g>
         <line x1={colX(4)} y1={21} x2={colX(7) + CW} y2={21} stroke="var(--ifm-color-emphasis-500)" />
         {TOKENS.map((tok, c) => (
-          <text key={`h-${tok}-${c}`} x={colX(c) + CW / 2} y={38} textAnchor="middle" className={s.ts} style={{opacity: c < f.L ? 1 : 0, transition: still ? 'none' : 'opacity 400ms ease'}}>{tok}</text>
+          <g key={`h-${tok}-${c}`} style={{opacity: c < f.L ? 1 : 0, pointerEvents: c < f.L ? undefined : 'none', transition: still ? 'none' : 'opacity 400ms ease'}} {...(c < f.L ? tipProps(`${ORD[c]} token '${tok}'입니다. 아래 key 칸과 value 칸이 이 token의 몫입니다.`) : {})}>
+            <rect x={colX(c)} y={26} width={CW} height={16} fill="transparent" pointerEvents="all" />
+            <text x={colX(c) + CW / 2} y={38} textAnchor="middle" className={s.ts}>{tok}</text>
+          </g>
         ))}
 
-        <Panel title="캐시 있음: 새 token만 계산" color="var(--va)" counter={counter(f.opsWith)} yTitle={62} yKey={70} yVal={98} states={withStates} L={f.L} still={still} />
+        <Panel
+          title="캐시 있음: 새 token만 계산"
+          color="var(--va)"
+          counter={counter(f.opsWith)}
+          yTitle={62}
+          yKey={70}
+          yVal={98}
+          states={withStates}
+          L={f.L}
+          still={still}
+          f={f}
+          withCache
+          tipProps={tipProps}
+          titleTip="앞 token의 key와 value를 캐시에 남겨 두는 경우입니다. token이 붙을 때마다 새 token의 칸만 계산합니다."
+          counterTip={`이번 step에 한 연산 횟수입니다. token 하나는 4×4 가중치 16개에 곱셈과 덧셈을 한 번씩 해서 2 × 16 = ${OPS}번으로 셉니다.`}
+        />
         <line x1={X0} y1={134} x2={colX(7) + CW} y2={134} stroke="var(--ifm-color-emphasis-300)" />
-        <Panel title="캐시 없음: 매번 전부 계산" color="var(--vbad)" counter={counter(f.opsWithout)} yTitle={156} yKey={164} yVal={192} states={withoutStates} L={f.L} still={still} />
+        <Panel
+          title="캐시 없음: 매번 전부 계산"
+          color="var(--vbad)"
+          counter={counter(f.opsWithout)}
+          yTitle={156}
+          yKey={164}
+          yVal={192}
+          states={withoutStates}
+          L={f.L}
+          still={still}
+          f={f}
+          withCache={false}
+          tipProps={tipProps}
+          titleTip="key와 value를 남겨 두지 않는 경우입니다. token이 붙을 때마다 앞 token까지 전부 다시 계산합니다."
+          counterTip={`이번 step에 한 연산 횟수입니다. token 하나가 ${OPS}번이고, 다시 계산할 token이 늘어 step마다 커집니다.`}
+        />
 
         <rect x={8} y={234} width={12} height={12} rx={3} strokeWidth={1.5} style={{fill: STYLE.calc.fill, stroke: STYLE.calc.stroke}} />
-        <text x={26} y={244} className={s.ts}>이번에 계산</text>
+        <g {...tipProps('이번 step에 계산한 칸입니다. 캐시 있음 줄에서는 새 token의 칸뿐이고, 캐시 없음 줄에서는 token 전체입니다.')}>
+          <rect x={26} y={233} width={textWidth('이번에 계산', 11.5) + 4} height={15} fill="transparent" pointerEvents="all" />
+          <text x={26} y={244} className={s.ts}>이번에 계산</text>
+          <TipMark x={26} y={244} text="이번에 계산" size={11.5} anchor="start" />
+        </g>
         <rect x={132} y={234} width={12} height={12} rx={3} strokeWidth={1.5} style={{fill: STYLE.cached.fill, stroke: STYLE.cached.stroke}} />
-        <text x={150} y={244} className={s.ts}>캐시에서 읽음</text>
+        <g {...tipProps('앞 step에서 계산해 캐시에 남겨 둔 칸입니다. 다시 계산하지 않고 읽기만 합니다.')}>
+          <rect x={150} y={233} width={textWidth('캐시에서 읽음', 11.5) + 4} height={15} fill="transparent" pointerEvents="all" />
+          <text x={150} y={244} className={s.ts}>캐시에서 읽음</text>
+          <TipMark x={150} y={244} text="캐시에서 읽음" size={11.5} anchor="start" />
+        </g>
         <rect x={262} y={234} width={12} height={12} rx={3} strokeWidth={1.5} style={{fill: STYLE.none.fill, stroke: STYLE.none.stroke, strokeDasharray: STYLE.none.dash}} />
-        <text x={280} y={244} className={s.ts}>아직 없음, 남아 있지 않음</text>
+        <g {...tipProps('아직 계산하지 않았거나(방금 들어온 token), 캐시가 없어서 남아 있지 않은 칸입니다.')}>
+          <rect x={280} y={233} width={textWidth('아직 없음, 남아 있지 않음', 11.5) + 4} height={15} fill="transparent" pointerEvents="all" />
+          <text x={280} y={244} className={s.ts}>아직 없음, 남아 있지 않음</text>
+          <TipMark x={280} y={244} text="아직 없음, 남아 있지 않음" size={11.5} anchor="start" />
+        </g>
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="누적 연산 (캐시 있음)" value={`${f.accWith}번`} tone={last ? 'good' : undefined} />
         <Stat label="누적 연산 (캐시 없음)" value={`${f.accWithout}번`} tone={last ? 'bad' : undefined} />

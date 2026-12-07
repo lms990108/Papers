@@ -1,15 +1,16 @@
 import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 // pipeline parallelism에서 회전(시간 단계)을 1부터 자동 재생해 칸이 채워지고 쉼(bubble)이 생기는 모습을 보인다.
 // 규칙(본문 표와 같음): 회전 r에 k장(0부터)이 처리하는 microbatch 번호는 mb = r - 1 - k 이고,
 // 0 <= mb < m 이면 일하고 아니면 쉰다. 회전 수 = m + S - 1, 전체 칸 = S * 회전 수,
 // 쉬는 칸 = S * 회전 수 - S * m = S * (S - 1), bubble 비율 = (S - 1) / (m + S - 1).
 //
-// 좌표 설계 (viewBox 480 x H, H는 장 수에 따라 달라짐)
+// 좌표 설계 (viewBox 460 x H, H는 장 수에 따라 달라짐. 폭이 470 미만이어야 hover 설명이 잘리지 않는다)
 //   왼쪽 라벨 열: x 0..60 ("회전 →", "1장" 등은 x=52에서 오른쪽 정렬).
-//   격자: X0 = 60, 열 폭 CW = floor(min(80, 412 / 회전 수)) -> 회전 2개 80, 5개 80, 7개 58. 오른쪽 여백 8 이상.
-//   칸 폭 = CW - 4 (최소 54, "batch 4" 글자 약 45px보다 큼), 칸 높이 34, 행 간격 RH = 40, 격자 위 GY = 38.
+//   격자: X0 = 60, 열 폭 CW = floor(min(80, 392 / 회전 수)) -> 회전 2개 80, 5개 78, 7개 56. 오른쪽 여백 8 이상.
+//   칸 폭 = CW - 4 (최소 52, "batch 4" 글자 약 40px보다 큼), 칸 높이 34, 행 간격 RH = 40, 격자 위 GY = 38.
 //   머리글(회전 번호) 기준선 y = 28. 현재 회전 열 강조 사각형은 칸 뒤에 깔고 transform으로 옮긴다.
 //   범례 두 줄은 격자 아래 22, 42에 둔다. H = GY + S * RH + 54.
 
@@ -20,7 +21,7 @@ const CASES = [
 ];
 
 const COLORS = ['var(--va)', 'var(--vb)', 'var(--vc)', 'var(--vok)'];
-const W = 480;
+const W = 460;
 const X0 = 60;
 const GY = 38;
 const RH = 40;
@@ -141,8 +142,9 @@ export default function PipelineBubbleAnim() {
   }
   const idleTotal = cells - S * m;
   const atEnd = idx === last;
+  const {tipProps, tipLayer} = useSvgTip();
 
-  const CW = Math.floor(Math.min(80, 412 / rounds));
+  const CW = Math.floor(Math.min(80, (W - X0 - 8) / rounds));
   const CELL_W = CW - 4;
   const H = GY + S * RH + 54;
   const gridBottom = GY + S * RH;
@@ -170,15 +172,24 @@ export default function PipelineBubbleAnim() {
         <Btn onClick={() => { setPlaying(false); setI(Math.min(last, idx + 1)); }}>다음</Btn>
         <span className={s.ts}>{idx + 1} / {last + 1}</span>
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="pipeline parallelism에서 장마다 회전 순서대로 microbatch를 처리하며 일하는 칸이 채워지고, 처음 회전의 뒷장과 마지막 회전의 앞장에 쉼(bubble)이 생기는 격자">
-        <text x={52} y={28} textAnchor="end" className={s.ts}>회전 →</text>
+        <g {...tipProps('회전은 시간 단계입니다. 한 회전 동안 장마다 microbatch 하나를 처리하고, 각 microbatch는 한 회전에 한 장씩 뒤로 넘어갑니다.')}>
+          <rect x={8} y={14} width={46} height={18} fill="transparent" pointerEvents="all" />
+          <text x={52} y={28} textAnchor="end" className={s.ts}>회전 →</text>
+          <TipMark x={14.5} y={28} text="회전" size={11.5} anchor="start" dy={2.5} />
+        </g>
         {Array.from({length: rounds}, (_, r) => (
           <text key={`h${r}`} x={X0 + r * CW + CW / 2} y={28} textAnchor="middle" className={s.ts} style={{fontWeight: r + 1 === idx ? 700 : 400, fill: r + 1 === idx ? 'var(--vbad)' : 'var(--ifm-color-emphasis-700)'}}>
             {r + 1}
           </text>
         ))}
         {Array.from({length: S}, (_, k) => (
-          <text key={`l${k}`} x={52} y={GY + k * RH + CELL_H / 2 + 4.5} textAnchor="end" className={s.t} style={{fontWeight: 600}}>{k + 1}장</text>
+          <g key={`l${k}`} {...tipProps(`${k + 1}장: 층을 나눠 맡은 GPU 한 장입니다. microbatch는 1장부터 ${S}장까지 차례로 지나갑니다.`)}>
+            <rect x={14} y={GY + k * RH} width={42} height={CELL_H} fill="transparent" pointerEvents="all" />
+            <text x={52} y={GY + k * RH + CELL_H / 2 + 4.5} textAnchor="end" className={s.t} style={{fontWeight: 600}}>{k + 1}장</text>
+            <TipMark x={52 - 11} y={GY + k * RH + CELL_H / 2 + 4.5} text={`${k + 1}장`} w={22} />
+          </g>
         ))}
 
         <g style={{transform: `translate(${X0 + Math.max(idx - 1, 0) * CW}px, 0px)`, opacity: idx >= 1 ? 1 : 0, transition: still ? 'none' : 'transform 500ms ease, opacity 300ms ease'}}>
@@ -191,20 +202,33 @@ export default function PipelineBubbleAnim() {
             const y = GY + k * RH;
             const mb = work(S, m, r + 1, k);
             const shown = r + 1 <= idx;
+            let cellTip;
+            if (!shown) cellTip = `${k + 1}장 · 회전 ${r + 1}: 아직 재생하지 않은 칸입니다. 이 회전이 오면 채워집니다.`;
+            else if (mb >= 0) cellTip = `${k + 1}장 · 회전 ${r + 1}: microbatch ${mb + 1}을 처리합니다.${k > 0 ? ' 앞 장이 직전 회전에 끝내고 넘겨 준 것입니다.' : ''}`;
+            else if (r - k < 0) cellTip = `${k + 1}장 · 회전 ${r + 1}: 앞 장에서 넘어온 microbatch가 아직 없어서 쉽니다. 파이프가 채워지는 동안 생기는 bubble입니다.`;
+            else cellTip = `${k + 1}장 · 회전 ${r + 1}: 처리할 microbatch를 모두 끝내서 쉽니다. 파이프가 비워지는 동안 생기는 bubble입니다.`;
             return (
-              <g key={`c${k}-${r}`}>
-                <rect x={x} y={y} width={CELL_W} height={CELL_H} rx={6} fill="none" stroke="var(--ifm-color-emphasis-400)" strokeWidth={1} strokeDasharray="2 3" />
+              <g key={`c${k}-${r}`} {...tipProps(cellTip)}>
+                <rect x={x} y={y} width={CELL_W} height={CELL_H} rx={6} fill="none" stroke="var(--ifm-color-emphasis-400)" strokeWidth={1} strokeDasharray="2 3" pointerEvents="all" />
                 <Cell x={x} y={y} w={CELL_W} mb={mb} show={shown} now={r + 1 === idx} still={still} />
               </g>
             );
           }),
         )}
 
-        <rect x={X0} y={gridBottom + 12} width={14} height={14} rx={3} fill={`color-mix(in srgb, ${COLORS[0]} 22%, var(--ifm-background-surface-color))`} stroke={COLORS[0]} strokeWidth={1.2} />
-        <text x={X0 + 22} y={gridBottom + 24} className={s.ts}>일하는 칸 (색은 microbatch 번호)</text>
-        <rect x={X0} y={gridBottom + 32} width={14} height={14} rx={3} fill="var(--ifm-background-surface-color)" stroke="var(--vbad)" strokeWidth={1.2} strokeDasharray="3 2" />
-        <text x={X0 + 22} y={gridBottom + 44} className={s.ts}>쉼 = bubble (그 회전에 처리할 batch가 없는 칸)</text>
+        <g {...tipProps('한 회전에 장 하나가 microbatch 하나를 처리하는 칸입니다. 같은 색이 같은 microbatch입니다.')}>
+          <rect x={X0} y={gridBottom + 12} width={14} height={14} rx={3} fill={`color-mix(in srgb, ${COLORS[0]} 22%, var(--ifm-background-surface-color))`} stroke={COLORS[0]} strokeWidth={1.2} />
+          <text x={X0 + 22} y={gridBottom + 24} className={s.ts}>일하는 칸 (색은 microbatch 번호)</text>
+          <TipMark x={X0 + 22} y={gridBottom + 24} text="일하는 칸" size={11.5} anchor="start" dy={2.5} />
+        </g>
+        <g {...tipProps('bubble은 그 회전에 처리할 microbatch가 없어서 장이 노는 칸입니다. 파이프가 채워지고 비워지는 가장자리에서만 생깁니다.')}>
+          <rect x={X0} y={gridBottom + 32} width={14} height={14} rx={3} fill="var(--ifm-background-surface-color)" stroke="var(--vbad)" strokeWidth={1.2} strokeDasharray="3 2" />
+          <text x={X0 + 22} y={gridBottom + 44} className={s.ts}>쉼 = bubble (그 회전에 처리할 batch가 없는 칸)</text>
+          <TipMark x={X0 + 22} y={gridBottom + 44} text="쉼 = bubble" size={11.5} anchor="start" dy={2.5} />
+        </g>
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="회전" value={`${idx} / ${rounds}`} />
         <Stat label="일한 칸" value={`${done} / ${S * m}`} />

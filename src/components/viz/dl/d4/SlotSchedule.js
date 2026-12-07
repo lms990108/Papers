@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz';
+import {useSvgTip, TipMark} from '../../SvgTip';
 
 const COLORS = ['var(--va)', 'var(--vb)', 'var(--vc)', 'var(--vok)', 'var(--vbad)', 'var(--ifm-color-emphasis-600)'];
 const PRESETS = [
@@ -38,6 +39,10 @@ function schedule(lens, slots, continuous) {
   return {lanes, total: t};
 }
 
+const TIP_SLOT = '자리는 GPU가 한 회전에 같이 돌리는 칸입니다. 요청 하나가 자리 하나를 쓰고, 이 그림에서는 3개로 고정했습니다.';
+const TIP_IDLE = '회색은 놀고 있는 칸입니다. 그 자리에서 이 회전에는 계산하는 요청이 없습니다.';
+const TIP_TURN = '회전은 모델을 한 번 통과하는 계산 한 번입니다. 한 칸이 한 회전이고, 요청은 회전마다 token을 하나씩 만듭니다.';
+
 export default function SlotSchedule() {
   const [pi, setPi] = useState(0);
   const [cont, setCont] = useState(false);
@@ -51,6 +56,7 @@ export default function SlotSchedule() {
   // 두 방식을 같은 눈금으로 비교할 수 있게 더 긴 쪽에 맞춘다.
   const cw = (X1 - X0) / Math.max(fixed.total, flow.total);
   const H = SLOTS * ROW + 26;
+  const {tipProps, tipLayer} = useSvgTip();
 
   return (
     <Viz
@@ -68,21 +74,34 @@ export default function SlotSchedule() {
           </Btn>
         ))}
       </Controls>
+      <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${cont ? 'continuous batching' : '미리 정한 배치'}에서 자리별로 요청이 차지한 회전`}>
         {lanes.map((lane, k) => (
           <g key={k}>
-            <text x={0} y={k * ROW + 29} className={s.ts}>자리 {k + 1}</text>
-            <rect x={X0} y={k * ROW + 8} width={X1 - X0} height={30} fill="var(--ifm-color-emphasis-200)" rx={4} />
+            <g {...tipProps(TIP_SLOT)}>
+              <rect x={0} y={k * ROW + 8} width={X0 - 4} height={30} fill="transparent" pointerEvents="all" />
+              <text x={0} y={k * ROW + 29} className={s.ts}>자리 {k + 1}</text>
+              <TipMark x={0} y={k * ROW + 29} text={`자리 ${k + 1}`} size={11.5} anchor="start" dy={2.5} />
+            </g>
+            <g {...tipProps(TIP_IDLE)}>
+              <rect x={X0} y={k * ROW + 8} width={X1 - X0} height={30} fill="var(--ifm-color-emphasis-200)" rx={4} />
+            </g>
             {lane.map((r) => (
-              <g key={r.id}>
+              <g key={r.id} {...tipProps(`요청 ${r.id + 1}: 출력이 ${lens[r.id]} token이라 ${lens[r.id]}회전 동안 자리 ${k + 1}을 씁니다(${r.from + 1}~${r.to}회전째).`)}>
                 <rect x={X0 + r.from * cw} y={k * ROW + 8} width={Math.max((r.to - r.from) * cw - 2, 1)} height={30} rx={4} fill={COLORS[r.id % COLORS.length]} fillOpacity="0.35" stroke={COLORS[r.id % COLORS.length]} />
                 <text x={X0 + ((r.from + r.to) / 2) * cw} y={k * ROW + 29} className={s.ts} textAnchor="middle">요청 {r.id + 1}</text>
               </g>
             ))}
           </g>
         ))}
-        <text x={X1} y={H - 4} className={s.ts} textAnchor="end">회전 →</text>
+        <g {...tipProps(TIP_TURN)}>
+          <rect x={X1 - 44} y={H - 18} width={46} height={18} fill="transparent" pointerEvents="all" />
+          <text x={X1} y={H - 4} className={s.ts} textAnchor="end">회전 →</text>
+          <TipMark x={X1} y={H - 4} text="회전" size={11.5} anchor="end" dy={2.5} w={22} />
+        </g>
       </svg>
+      {tipLayer}
+      </div>
       <Stats>
         <Stat label="모두 끝나는 회전" value={String(total)} />
         <Stat label="일한 칸 / 전체 칸" value={`${work} / ${SLOTS * total}`} />

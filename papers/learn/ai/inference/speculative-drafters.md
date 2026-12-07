@@ -8,6 +8,8 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import SpeculativeDraftersSequentialLimit from '@site/src/components/viz/trends/SpeculativeDraftersSequentialLimit';
+import SpeculativeDraftersSeqVsBlock from '@site/src/components/viz/trends/SpeculativeDraftersSeqVsBlock';
 
 drafter는 speculative decoding에서 token을 먼저 제안하는 쪽이고, 그 token을 검증하는 큰 모델은 target이라 부릅니다. [효율적 추론](./efficient-inference.md)에서는 작은 draft 모델 하나로 설명했습니다(그 문서의 그림에서 한 step이 일반 디코드와 같은 시간 축에 어떻게 놓이는지 볼 수 있습니다). 하지만 최신 논문의 drafter는 구조가 여러 가지로 나뉩니다. 이 페이지는 그 구조를 나누는 기준 세 가지를 다룹니다. 한 step에 몇 token을 얻는가(수용 길이), drafter를 어디서 만드는가, drafter가 target의 context를 어떻게 아는가입니다. 2026년 11월 기준 정리이고 논문과 엔진 이름은 예시입니다.
 
@@ -20,7 +22,11 @@ drafter는 speculative decoding에서 token을 먼저 제안하는 쪽이고, �
 
 ## 한계
 
-기본 구조에서 draft 시간은 \(k \times c\)로 계산했습니다(\(c\)는 draft 한 번이 큰 모델 한 step의 몇 배 걸리는지입니다). drafter가 token을 하나씩 순서대로 제안하면 \(k\)를 늘릴수록 draft 시간이 그대로 늘어납니다. \(c = 0.1\)이고 \(k = 10\)이면 draft만 큰 모델 한 step만큼 걸립니다. 반대로 drafter를 아주 작게 만들면 \(c\)는 줄지만 큰 모델과 예측이 어긋나서 \(\alpha\)(token 하나가 받아들여질 확률)가 떨어집니다.
+기본 구조에서 draft 시간은 \(k \times c\)로 계산했습니다(\(c\)는 draft 한 번이 큰 모델 한 step의 몇 배 걸리는지입니다). drafter가 token을 하나씩 순서대로 제안하면 \(k\)를 늘릴수록 draft 시간이 그대로 늘어납니다. \(c = 0.1\)이고 \(k = 10\)이면 draft만 큰 모델 한 step만큼 걸립니다. 반대로 drafter를 아주 작게 만들면 \(c\)는 줄지만 큰 모델과 예측이 어긋나서 \(\alpha\)(token 하나가 받아들여질 확률)가 떨어집니다. 아래 그림은 이 두 경우를 시간 축에 놓은 것입니다. 위쪽 두 줄은 제안이 5개일 때와 10개일 때이고 아래 줄은 drafter를 더 작게 만든 경우입니다.
+
+<SpeculativeDraftersSequentialLimit />
+
+그림의 보라 칸 하나가 draft 한 번입니다. 앞 칸이 끝나야 다음 칸을 시작하므로 \(k\)가 두 배가 되면 보라 구간도 두 배가 됩니다.
 
 그래서 두 가지가 필요해집니다. 하나는 draft 시간과 적중률의 균형을 한 숫자로 재는 방법으로, 그 숫자가 수용 길이입니다. 다른 하나는 작으면서도 큰 모델과 예측이 비슷한 drafter를 만드는 방법입니다. 큰 모델의 중간 계산(hidden state)을 drafter에 넘기면 작아도 잘 맞힙니다. 대신 넘기는 방식에 따라 메모리 사용과 긴 context에서의 동작이 달라지고 이 페이지의 뒷부분이 그것을 다룹니다.
 
@@ -63,9 +69,11 @@ block-parallel    [t0] [M] [M] [M] [M] [M]            forward 1번
                        d1  d2  d3  d4  d5            t0는 anchor, M은 mask 칸
 ```
 
-draft 시간이 \(k\)에 거의 비례하지 않습니다. 대신 뒤 칸은 앞 칸의 결과를 보지 못한 채 맞혀야 해서 어렵습니다. 한 번의 forward가 \(c = 0.1\)이고 칸마다 앞이 맞았을 때 받아들여질 확률이 0.85, 0.75, 0.65, 0.55, 0.45라고 가정해 보겠습니다(설명용 값).
+draft 시간이 \(k\)에 거의 비례하지 않습니다. 대신 뒤 칸은 앞 칸의 결과를 보지 못한 채 맞혀야 해서 어렵습니다. 한 번의 forward가 \(c = 0.1\)이고 칸마다 앞이 맞았을 때 받아들여질 확률이 0.85, 0.75, 0.65, 0.55, 0.45라고 가정해 보겠습니다(설명용 값). 비교할 순차 drafter는 앞 절의 값(\(k = 5\), \(\alpha = 0.8\), draft 한 번에 0.1)을 그대로 씁니다. 아래 그림은 두 drafter를 같은 시간 축에 놓은 것입니다. 보라 칸이 draft forward이고 초록 칸의 숫자가 칸마다 받아들여질 확률입니다. 맨 아래 표에는 아래에서 계산할 결과가 들어 있습니다.
 
-앞 칸 확률을 차례로 곱하면 앞에서부터 모두 맞을 확률이 됩니다(0.85 × 0.75 = 0.6375, 0.6375 × 0.65 ≈ 0.4144, …).
+<SpeculativeDraftersSeqVsBlock />
+
+그림에서 block 줄의 확률을 앞 칸부터 차례로 곱하면 앞에서부터 모두 맞을 확률이 됩니다(0.85 × 0.75 = 0.6375, 0.6375 × 0.65 ≈ 0.4144, …). 이 값들을 더해 표의 block \(\tau\)를 구합니다.
 
 ```text
 앞에서부터 모두 맞을 확률   0.85  0.6375  0.4144  0.2279  0.1026
