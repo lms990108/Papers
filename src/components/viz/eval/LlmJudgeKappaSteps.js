@@ -1,14 +1,14 @@
 import React from 'react';
 import {Viz, styles as s} from '../Viz';
 import {useSvgTip} from '../SvgTip';
-import {BASE, SURF, LINE, MUTED, tint, Lab, Panel} from './llmJudgeKit';
+import {SURF, LINE, tint, Lab, Panel} from './llmJudgeKit';
 
 // 사람 20개 채점과 심판 채점을 2x2 표로 모으고, 일치율 0.85에서 우연 일치 0.71을 빼 kappa 0.48이 나오는 과정을 따라가는 정적 그림.
 // 색: 같은 판정(대각선)과 1단계 초록(--vok), 각자 pass를 준 비율과 2단계 파랑(--va), 3단계 주황(--vb).
-// 좌표: viewBox 460 x 430. 표 y 10~150, 범례 y 172, 단계 상자 y 190~370, 항상 pass 심판 y 382~416.
+// 좌표: viewBox 460 x 386. 표 y 10~150, 범례 y 172, 단계 상자 y 190~376.
 
 const W = 460;
-const H = 430;
+const H = 386;
 const CA = 'var(--va)';
 const CB = 'var(--vb)';
 const CK = 'var(--vok)';
@@ -86,10 +86,6 @@ const STEPS = [
   },
 ];
 
-const NOTE_Y = 388;
-const NOTE_H = 36;
-const TIP_NOTE = '내용과 상관없이 항상 pass만 말하는 심판입니다. 사람이 16개를 pass로 줬으므로 일치율은 0.80이고, 우연 일치율도 같은 0.80이라 kappa가 0이 됩니다.';
-
 const cellStyle = (kind) => {
   if (kind === 'agree') return {fill: tint(CK, 22), stroke: CK, sw: 1.5, bold: true};
   if (kind === 'miss') return {fill: tint(CBAD, 12), stroke: LINE, sw: 1, bold: false};
@@ -109,7 +105,7 @@ export default function LlmJudgeKappaSteps() {
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label="사람과 심판의 채점 결과 표. 둘 다 pass 15개, 사람 pass 심판 fail 1개, 사람 fail 심판 pass 2개, 둘 다 fail 2개이고 전체 20개다. 사람은 16개에 pass를 줘 0.80, 심판은 17개에 pass를 줘 0.85다. 실제 일치율은 17을 20으로 나눈 0.85, 우연 일치율은 0.80 곱하기 0.85에 0.20 곱하기 0.15를 더한 0.71이다. kappa는 0.85에서 0.71을 뺀 값을 1에서 0.71을 뺀 값으로 나눈 약 0.48이다. 항상 pass만 말하는 심판은 실제 일치율과 우연 일치율이 모두 0.80이라 kappa가 0이다."
+          aria-label="사람과 심판의 채점 결과 표. 둘 다 pass 15개, 사람 pass 심판 fail 1개, 사람 fail 심판 pass 2개, 둘 다 fail 2개이고 전체 20개다. 사람은 16개에 pass를 줘 0.80, 심판은 17개에 pass를 줘 0.85다. 실제 일치율은 17을 20으로 나눈 0.85, 우연 일치율은 0.80 곱하기 0.85에 0.20 곱하기 0.15를 더한 0.71이다. kappa는 0.85에서 0.71을 뺀 값을 1에서 0.71을 뺀 값으로 나눈 약 0.48이다."
         >
           {/* 표 머리 */}
           {HEADS.map((h, j) => (
@@ -156,11 +152,6 @@ export default function LlmJudgeKappaSteps() {
               ))}
             </g>
           ))}
-
-          {/* 항상 pass 심판 */}
-          <Panel x={ST_X} y={NOTE_Y} w={ST_W} h={NOTE_H} fill="none" stroke={MUTED} sw={1} dash="4 3" tip={tipProps(TIP_NOTE)}>
-            <Lab x={W / 2} y={NOTE_Y + 22} text="항상 pass만 말하는 심판: 실제 0.80, 우연 0.80이라 kappa 0" small />
-          </Panel>
         </svg>
         {tipLayer}
       </div>

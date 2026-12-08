@@ -6,6 +6,7 @@ mdx:
 ---
 
 import BenchmarksPickByScore from '@site/src/components/viz/eval/BenchmarksPickByScore';
+import BenchmarksMarginBoard from '@site/src/components/viz/eval/BenchmarksMarginBoard';
 import BenchmarksPairedMcnemar from '@site/src/components/viz/eval/BenchmarksPairedMcnemar';
 import Quiz from '@site/src/components/viz/Quiz';
 
@@ -23,7 +24,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 <BenchmarksPickByScore />
 
-그러니 공개 점수는 후보를 거르는 데 쓰고 고르는 일은 내 문제로 합니다. 그림 맨 아래 줄이 그 뜻입니다. 내 문제로 재려면 몇 문제가 있어야 하고 점수의 오차가 얼마인지 알아야 합니다. 이 문서는 벤치마크가 무엇을 재는지부터 시작해 점수를 읽을 때 따질 것을 거쳐 작은 eval 세트의 오차를 계산하는 데까지 순서대로 봅니다. pass@k와 오염은 [생성 평가](./generation-evaluation.md)에서, pass^k는 [에이전트 평가](./agent-evaluation.md)에서 다뤘으므로 여기서는 이어서 씁니다.
+그러니 공개 점수는 후보를 거르는 데 쓰고 고르는 일은 내 문제로 합니다. 그림 맨 아래 줄이 그 뜻입니다. 내 문제로 재려면 몇 문제가 있어야 하고 점수의 오차가 얼마인지 알아야 합니다. pass@k와 오염은 [생성 평가](./generation-evaluation.md)에서, pass^k는 [에이전트 평가](./agent-evaluation.md)에서 다뤘으므로 여기서는 이어서 씁니다.
 
 ## 벤치마크는 무엇을 재나
 
@@ -33,11 +34,11 @@ import Quiz from '@site/src/components/viz/Quiz';
 | 코드 | HumanEval | 함수 시그니처와 docstring을 주고 함수를 작성. 164문제 | unit test를 통과한 비율(pass@k) |
 | 코드 에이전트 | SWE-bench Verified | issue 글과 코드베이스를 주고 수정 patch를 작성. 500문제 | 숨겨진 테스트를 통과한 해결 비율 |
 | 에이전트 | τ-bench | 사용자 역의 LLM과 대화하며 도메인 도구와 정책을 지켜 처리. retail, airline 영역 | 과제 성공 비율. 반복해도 성공하는지는 pass^k |
-| 검색 | BEIR | 학습에 쓰지 않은 데이터에서의 검색 성능. 공개 데이터셋 18개 | 데이터셋별 검색 점수 |
+| 검색 | BEIR | 학습에 쓰지 않은 데이터에서의 검색 성능. 공개 데이터셋 18개 | 데이터셋별 nDCG@10 |
 | 임베딩 | MTEB | 임베딩 task 8종. 데이터셋 58개, 언어 112개 | task별 임베딩 점수 |
 | 사람 선호 | Chatbot Arena | 사용자가 직접 쓴 prompt에 익명 모델 둘이 답하고 사용자가 더 나은 쪽에 투표 | 투표에서 얻은 Bradley-Terry 계수로 낸 순위 |
 
-규모는 MMLU는 Hugging Face 데이터셋 카드, HumanEval은 데이터셋 카드, SWE-bench Verified는 OpenAI의 소개 글, MTEB와 BEIR는 논문 초록, τ-bench는 공식 저장소에서 확인했습니다. 저장소에 τ-bench의 과제 수가 적혀 있지 않아서 쓰지 않았습니다. BEIR의 대표 지표와 MTEB의 점수 집계 방식도 확인하지 못해 표에 적지 않았습니다.
+규모는 MMLU는 Hugging Face 데이터셋 카드, HumanEval은 데이터셋 카드, SWE-bench Verified는 OpenAI의 소개 글, MTEB와 BEIR는 논문 초록, τ-bench는 공식 저장소에서 확인했습니다. 저장소에 τ-bench의 과제 수가 적혀 있지 않아서 쓰지 않았습니다. BEIR의 대표 지표(nDCG@10)는 논문 본문에서 확인했고([검색 지표](./retrieval-metrics.md)), MTEB의 점수 집계 방식은 확인하지 못해 표에 적지 않았습니다.
 
 SWE-bench Verified는 원래 SWE-bench에서 사람 검수자가 문제 설명이나 테스트에 심각한 결함이 있는 샘플을 걸러 낸 부분집합입니다. 1,699개를 검수해 68.3%가 걸러졌고, 남은 약 540개에서 어려운 문제를 우선해 500개를 골라 구성했다고 OpenAI가 밝혔습니다. 점수는 숨겨진 테스트를 통과한 patch를 센 값입니다. Chatbot Arena는 정답이 있는 시험이 아니라 투표를 모은 것이라(순위는 누가 누구를 이겼는지를 Bradley-Terry 모델로 한 줄 점수로 바꾼 값입니다), 투표한 사람의 기준이 내 작업의 기준과 같은지는 직접 봐야 합니다.
 
@@ -83,7 +84,11 @@ SWE-bench Verified는 원래 SWE-bench에서 사람 검수자가 문제 설명�
 \pm\, 1.96 \sqrt{\frac{p(1-p)}{n}}
 \]
 
-\(n = 50\), \(p = 0.8\)이면 \(\sqrt{0.8 \times 0.2 / 50} = \sqrt{0.0032} \approx 0.0566\)이고 여기에 1.96을 곱하면 약 0.111입니다. 80%는 80% ± 11%p, 곧 대략 69%~91%입니다. 82%와 78%는 각각 71%~93%, 67%~90%로 크게 겹칩니다. 두 점수의 차이 4%p는 차이의 표준오차 약 8%p의 절반이라서 우연으로 생길 수 있는 크기입니다(우연이 아니라고 보려면 보통 표준오차의 1.96배, 약 16%p는 넘어야 합니다).
+\(n = 50\), \(p = 0.8\)이면 80% ± 11%p, 곧 대략 69%~91%입니다. 아래 칠판에서 한 줄씩 따라가고, 이어서 82%와 78%가 이 오차 안에서 구별되는지도 같은 식으로 확인합니다.
+
+<BenchmarksMarginBoard />
+
+82%와 78%의 구간은 크게 겹칩니다. 두 점수의 차이 4%p는 우연으로 생길 수 있는 폭(약 16%p)의 4분의 1입니다.
 
 문제를 4배로 늘리면 \(\sqrt{4} = 2\)이므로 오차가 절반이 됩니다. \(n = 200\)이면 \(1.96 \times \sqrt{0.16/200} \approx 0.055\)입니다.
 
@@ -106,7 +111,7 @@ A 41개, B 33개 정답(82%와 66%)이고 \(b = 10\), \(c = 2\)라고 합시다.
 
 <BenchmarksPairedMcnemar />
 
-그림 왼쪽처럼 점수를 따로 비교하면 차이 16%p를 표준오차 약 8.6%p로 나눈 z가 1.85로 유의하다고 보기 어렵습니다. 그림 오른쪽처럼 짝지어 보면 다르게 답한 12문제 중 10문제가 A 쪽이므로 양측 p-value가 \(2 \times (1 + 12 + 66)/4096 \approx 0.039\)입니다. 12문제가 어느 쪽으로 갈릴지 동전 던지기로 정해진다면 경우의 수는 \(2^{12} = 4096\)가지이고 그중 한쪽이 2개 이하인 경우가 \(\binom{12}{0} + \binom{12}{1} + \binom{12}{2} = 1 + 12 + 66\)가지입니다. 양쪽을 모두 세니 2를 곱했습니다. 같은 데이터인데 결론이 달라집니다. 반대로 \(b = 5\), \(c = 3\)이면 \(p \approx 0.73\)이라 82%와 78%는 여전히 구별되지 않습니다.
+그림 왼쪽처럼 점수를 따로 비교하면 차이 16%p를 차이의 표준오차 약 8.6%p(위와 같은 식으로 구한 값)로 나눈 값 z가 1.85입니다. z가 1.96을 넘어야 우연이 아니라고 보므로 유의하다고 보기 어렵습니다. 그림 오른쪽처럼 짝지어 보면 다르게 답한 12문제 중 10문제가 A 쪽이므로 양측 p-value가 \(2 \times (1 + 12 + 66)/4096 \approx 0.039\)입니다. 12문제가 어느 쪽으로 갈릴지 동전 던지기로 정해진다면 경우의 수는 \(2^{12} = 4096\)가지이고 그중 한쪽이 2개 이하인 경우가 \(\binom{12}{0} + \binom{12}{1} + \binom{12}{2} = 1 + 12 + 66\)가지입니다. 양쪽을 모두 세니 2를 곱했습니다. 같은 데이터인데 결론이 달라집니다. 반대로 \(b = 5\), \(c = 3\)이면 \(p \approx 0.73\)이라 82%와 78%는 여전히 구별되지 않습니다.
 
 ```python
 from math import comb
