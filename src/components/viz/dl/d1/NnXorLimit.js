@@ -2,13 +2,12 @@ import React from 'react';
 import {Viz, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// neural-network.md '배경': 점수 하나(곱해서 더한 값 하나)로는 XOR 네 점을 직선으로 가를 수 없고,
-// 입력이 크면 사람이 특성을 골라 줘야 했다는 점, 그리고 단계를 겹치면 중간 값을 가중치가 정한다는 점을 한 장에 보여 주는 정적 그림.
+// neural-network.md '배경': 점수 하나(곱해서 더한 값 하나)로는 XOR 네 점을 직선 하나로 가를 수 없다는 것을 보여 주는 정적 그림.
 // 색: 정답 0은 파랑(--va), 정답 1은 주황(--vb), 틀림은 빨강(--vbad), 사람이 하는 일은 주황, 가중치 단계는 파랑.
-// 좌표: viewBox 460 x 382. 위 패널(XOR) y 0~214, 아래 패널(단계 비교) y 232부터.
+// 좌표: viewBox 460 x 218.
 
 const W = 460;
-const H = 382;
+const H = 218;
 const BASE = 'var(--ifm-font-color-base)';
 const SURF = 'var(--ifm-background-surface-color)';
 const LINE = 'var(--ifm-color-emphasis-300)';
@@ -44,90 +43,21 @@ const TB_X = 232;
 const TB_Y = 46;
 const TB_STEP = 44;
 
-// 아래 패널: 단계 비교
-const SLOT_W = 84;
-const SLOT_GAP = 7;
-const SLOT_X = (i) => 6 + i * (SLOT_W + SLOT_GAP);
-const BOX_H = 40;
-const ROW1_Y = 262;
-const ROW2_Y = 332;
-
-const ROW1 = [
-  {name: '입력', sub: '784칸', kind: 'val', tip: '28×28 이미지를 펼친 수 784개입니다. 글이라면 token을 바꾼 벡터가 들어갑니다.'},
-  {name: '특성 고르기', sub: '사람이', kind: 'human', tip: '입력에서 쓸 만한 수를 뽑는 일입니다. 글이면 "좋다가 몇 번 나왔나", 이미지면 "어두운 칸이 몇 개인가" 같은 수를 사람이 정해 줘야 했습니다.'},
-  {name: '특성', sub: '고른 수', kind: 'val', tip: '사람이 골라 낸 수 몇 개입니다. 점수가 이 수에 달려 있어서, 잘못 고르면 가중치를 아무리 잘 찾아도 소용이 없습니다.'},
-  {name: '곱하고 더함', sub: '가중치', kind: 'w', tip: '특성에 가중치를 곱해 더합니다. 단계는 이것 하나뿐이고, 가중치만 데이터로 정합니다.'},
-  {name: '점수', sub: '1개', kind: 'val', tip: '곱해서 더한 결과 하나입니다. 이 점수로 답을 읽습니다.'},
-];
-const ROW2 = [
-  {name: '입력', sub: '784칸', kind: 'val', tip: '28×28 이미지를 펼친 수 784개입니다. 이번에는 사람이 특성을 고르지 않고 그대로 넣습니다.'},
-  {name: '곱하고 더함', sub: '가중치', kind: 'w', tip: '첫 단계입니다. 가중치가 입력을 곱하고 더해 중간 값을 만듭니다.'},
-  {name: '중간 값', sub: '여러 칸', kind: 'mid', tip: '앞 단계가 만든 수들입니다. 어떤 수를 만들지도 가중치가 정하므로 사람이 고를 필요가 없습니다.'},
-  {name: '곱하고 더함', sub: '가중치', kind: 'w', tip: '둘째 단계입니다. 앞 단계의 출력을 입력으로 받아 다시 곱하고 더합니다.'},
-  {name: '점수', sub: '여러 개', kind: 'val', tip: '마지막 단계가 내는 점수입니다. 답이 여러 가지면 칸도 여러 개입니다.'},
-];
-
-const KIND = {
-  val: {fill: 'var(--ifm-color-emphasis-100)', stroke: LINE, sw: 1.2},
-  human: {fill: tint(CB, 18), stroke: CB, sw: 2},
-  w: {fill: tint(CA, 16), stroke: CA, sw: 2},
-  mid: {fill: tint('var(--vok)', 16), stroke: 'var(--vok)', sw: 2},
-};
-
 export default function NnXorLimit() {
   const {tipProps, tipLayer} = useSvgTip();
 
-  const renderRow = (items, y, key) => (
-    <g key={key}>
-      {items.map((it, i) => {
-        const k = KIND[it.kind];
-        const cx = SLOT_X(i) + SLOT_W / 2;
-        return (
-          <g key={`${key}-${i}`} {...tipProps(it.tip)}>
-            <rect x={SLOT_X(i)} y={y} width={SLOT_W} height={BOX_H} rx={7} fill={k.fill} stroke={k.stroke} strokeWidth={k.sw} />
-            <text x={cx} y={y + 17} textAnchor="middle" className={s.t} style={{fontWeight: 600}}>
-              {it.name}
-            </text>
-            <TipMark x={cx} y={y + 17} text={it.name} bold dy={3} />
-            <text x={cx} y={y + 33} textAnchor="middle" className={s.ts}>
-              {it.sub}
-            </text>
-          </g>
-        );
-      })}
-      {items.slice(0, -1).map((_, i) => (
-        <line
-          key={`${key}-ar-${i}`}
-          x1={SLOT_X(i) + SLOT_W + 0.5}
-          y1={y + BOX_H / 2}
-          x2={SLOT_X(i + 1) - 1}
-          y2={y + BOX_H / 2}
-          stroke={MUTED}
-          strokeWidth={1.5}
-          markerEnd="url(#nxArrow)"
-        />
-      ))}
-    </g>
-  );
-
   return (
     <Viz
-      title="점수 하나로는 안 되는 경우와, 단계를 겹치는 방법"
-      caption="위: XOR는 두 입력 중 하나만 1일 때 정답이 1입니다. 세 직선은 대표적인 시도이고 다른 직선도 한 점 이상 틀립니다. 아래: 점수 하나만 쓰면 사람이 특성을 골라 줘야 했고, 단계를 겹치면 중간 값을 가중치가 정합니다."
+      title="직선 하나로는 XOR를 가를 수 없다"
+      caption="XOR는 두 입력 중 하나만 1일 때 정답이 1입니다. 세 직선은 대표적인 시도이고, 다른 직선도 한 점 이상 틀립니다."
     >
       <div className={s.tipWrap}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label="위 그림은 XOR 네 점을 보여 준다. (0,0)과 (1,1)의 정답은 0이고 (0,1)과 (1,0)의 정답은 1이다. 직선 세 개를 그어도 각각 한 점 이상 틀린다. 아래 그림은 점수 하나를 내는 방식에서는 사람이 특성을 고르고, 단계를 겹치는 방식에서는 중간 값을 가중치가 정한다는 것을 비교한다."
+          aria-label="XOR 네 점을 보여 준다. (0,0)과 (1,1)의 정답은 0이고 (0,1)과 (1,0)의 정답은 1이다. 직선 세 개를 그어도 각각 한 점 이상 틀린다."
         >
-          <defs>
-            <marker id="nxArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0 1 L10 5 L0 9 z" fill={MUTED} />
-            </marker>
-          </defs>
-
           {/* ---------- 위 패널: XOR 네 점과 직선 시도 ---------- */}
           <text x={6} y={16} className={s.t} style={{fontWeight: 700}}>
             점수 하나로 XOR 가르기
@@ -207,17 +137,6 @@ export default function NnXorLimit() {
             한 점 이상 틀립니다
           </text>
 
-          <line x1={6} y1={226} x2={W - 6} y2={226} stroke={LINE} strokeWidth={1} strokeDasharray="4 4" />
-
-          {/* ---------- 아래 패널: 두 방식 비교 ---------- */}
-          <text x={6} y={ROW1_Y - 12} className={s.t} style={{fontWeight: 700}}>
-            점수 하나: 특성은 사람이 골라 넣음
-          </text>
-          {renderRow(ROW1, ROW1_Y, 'r1')}
-          <text x={6} y={ROW2_Y - 9} className={s.t} style={{fontWeight: 700}}>
-            단계 겹치기: 중간 값도 가중치가 정함
-          </text>
-          {renderRow(ROW2, ROW2_Y, 'r2')}
         </svg>
         {tipLayer}
       </div>
