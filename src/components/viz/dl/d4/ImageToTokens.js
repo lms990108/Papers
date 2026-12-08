@@ -116,7 +116,7 @@ export default function ImageToTokens() {
   return (
     <Viz
       title="이미지가 글 token 옆 한 줄에 서기까지"
-      caption="설명용 장난감입니다. 이미지는 0 또는 1 밝기 격자이고, vision encoder는 본문처럼 생략해 patch의 밝기 네 칸을 그대로 길이 4 벡터로 둡니다. projector는 첫째·셋째 칸에 0.5를 곱해 길이 2로 줄이는 행렬이고, 글 token은 [1, 0]입니다. 실제 모델은 patch 수와 벡터 길이가 훨씬 큽니다(token 수 576은 예). 단계를 한 칸씩 옮기며 이미지가 어떤 모양으로 줄에 서는지 따라가고, 작은 이미지와 큰 이미지를 바꿔 이미지 token 수가 어떻게 달라지는지 보세요."
+      caption="설명용 장난감입니다. 이미지는 0 또는 1 밝기 격자이고, vision encoder는 본문처럼 생략해 patch의 밝기 네 칸을 그대로 길이 4 벡터로 둡니다. projector는 첫째·셋째 칸에 0.5를 곱해 길이 2로 줄이는 행렬이고, 글 token은 [1, 0]입니다. 실제 모델은 patch 수와 벡터 길이가 훨씬 큽니다(token 수 576은 예)."
     >
       <Controls>
         <span className={s.ts}>{step}/{STEPS} 단계</span>

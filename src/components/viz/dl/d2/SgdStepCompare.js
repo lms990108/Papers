@@ -3,8 +3,8 @@ import {Viz, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 본문 계산 예(정답 3, 3, 1, 3 / w = 0에서 시작 / learning rate 0.1)를 그림으로 따라가는 정적 그림.
-// 가로는 읽은 쌍의 수(= 기울기를 계산한 횟수), 세로는 w. SGD(주황)는 쌍 하나를 읽을 때마다 w를 고치고,
-// batch 방식(파랑)은 네 쌍을 모두 읽은 뒤 평균 기울기 -5로 한 번만 고친다. 네 쌍 전체의 오차가 가장 작은 w는 정답의 평균 2.5.
+// 가로는 읽은 표본 수(= 기울기를 계산한 횟수), 세로는 w. SGD(주황)는 표본 하나를 읽을 때마다 w를 갱신하고,
+// batch 방식(파랑)은 표본 네 개를 모두 읽은 뒤 평균 기울기 -5로 한 번만 갱신한다. 표본 네 개 전체의 오차가 가장 작은 w는 정답의 평균 2.5.
 // 좌표: viewBox 460 x 344. 범례 y 18~36, 그래프 y 74(w = 2.8)~262(w = 0), x 60~420, 가로 눈금 이름 y 278~292, 축 이름 y 308, 요약 y 328.
 
 const W = 460;
@@ -59,7 +59,7 @@ export default function SgdStepCompare() {
   return (
     <Viz
       title="같은 기울기 계산 4번 뒤의 w"
-      caption="정답이 3, 3, 1, 3인 네 쌍을 읽으며 w = 0에서 출발한 모습입니다(learning rate 0.1). 가로는 읽은 쌍의 수이고, 한 쌍을 읽을 때마다 기울기 계산이 한 번 듭니다. 주황은 한 쌍씩 읽고 바로 고치는 SGD, 파랑은 네 쌍을 모아 한 번만 고치는 batch 방식입니다."
+      caption="정답이 3, 3, 1, 3인 표본 네 개를 읽으며 w = 0에서 출발한 모습입니다(learning rate 0.1). 가로는 읽은 표본 수이고, 표본 하나를 읽을 때마다 기울기 계산이 한 번 듭니다. 주황은 표본 하나씩 읽고 바로 갱신하는 SGD, 파랑은 표본 네 개를 모아 한 번만 갱신하는 batch 방식입니다."
     >
       <div className={s.tipWrap}>
         <svg
@@ -67,24 +67,24 @@ export default function SgdStepCompare() {
           className={s.svg}
           style={{maxWidth: W}}
           role="img"
-          aria-label="가로는 읽은 쌍의 수, 세로는 w이다. SGD는 쌍을 하나 읽을 때마다 w를 고쳐 0, 0.6, 1.08, 1.064, 1.4512가 된다. 정답이 1인 세 번째 쌍에서는 w가 조금 줄어든다. batch 방식은 네 쌍을 모두 읽을 때까지 w가 0이고, 네 쌍의 평균 기울기 마이너스 5로 한 번 고쳐 0.5가 된다. 네 쌍 전체의 오차를 가장 작게 하는 w는 정답의 평균 2.5이다."
+          aria-label="가로는 읽은 표본 수, 세로는 w이다. SGD는 표본을 하나 읽을 때마다 w를 갱신해 0, 0.6, 1.08, 1.064, 1.4512가 된다. 정답이 1인 세 번째 표본에서는 w가 조금 줄어든다. batch 방식은 표본 네 개를 모두 읽을 때까지 w가 0이고, 표본 네 개의 평균 기울기 마이너스 5로 한 번 갱신해 0.5가 된다. 표본 네 개 전체의 오차를 가장 작게 하는 w는 정답의 평균 2.5이다."
         >
           {/* 범례 */}
-          <g {...tipProps('SGD는 쌍 하나의 기울기로 바로 w를 고칩니다. 네 쌍을 읽는 동안 갱신이 네 번 일어납니다.')}>
+          <g {...tipProps('SGD는 표본 하나의 기울기로 바로 w를 갱신합니다. 표본 네 개를 읽는 동안 갱신이 네 번 일어납니다.')}>
             <rect x={L} y={8} width={260} height={16} fill="transparent" pointerEvents="all" />
             <circle cx={L + 6} cy={16} r={5} fill={CB} />
             <text x={L + 18} y={20} className={s.ts} style={{fill: CB, fontWeight: 700}}>
-              SGD: 쌍 하나를 읽을 때마다 고침
+              SGD: 표본 하나를 읽을 때마다 갱신
             </text>
-            <TipMark x={L + 18} y={20} text="SGD: 쌍 하나를 읽을 때마다 고침" size={11.5} bold anchor="start" />
+            <TipMark x={L + 18} y={20} text="SGD: 표본 하나를 읽을 때마다 갱신" size={11.5} bold anchor="start" />
           </g>
-          <g {...tipProps('batch 방식은 네 쌍의 기울기를 모두 구해 평균을 낸 뒤에야 w를 고칩니다. 그 전까지 w는 그대로입니다.')}>
+          <g {...tipProps('batch 방식은 표본 네 개의 기울기를 모두 구해 평균을 낸 뒤에야 w를 갱신합니다. 그 전까지 w는 그대로입니다.')}>
             <rect x={L} y={28} width={260} height={16} fill="transparent" pointerEvents="all" />
             <circle cx={L + 6} cy={36} r={5} fill={CA} />
             <text x={L + 18} y={40} className={s.ts} style={{fill: CA, fontWeight: 700}}>
-              batch: 네 쌍을 모아 한 번만 고침
+              batch: 표본 네 개를 모아 한 번만 갱신
             </text>
-            <TipMark x={L + 18} y={40} text="batch: 네 쌍을 모아 한 번만 고침" size={11.5} bold anchor="start" />
+            <TipMark x={L + 18} y={40} text="batch: 표본 네 개를 모아 한 번만 갱신" size={11.5} bold anchor="start" />
           </g>
 
           {/* 축 */}
@@ -107,7 +107,7 @@ export default function SgdStepCompare() {
           </g>
 
           {/* 목표 */}
-          <g {...tipProps(`네 쌍 전체의 오차를 가장 작게 하는 w입니다. 정답 3, 3, 1, 3의 평균 ${GOAL}입니다.`)}>
+          <g {...tipProps(`표본 네 개 전체의 오차를 가장 작게 하는 w입니다. 정답 3, 3, 1, 3의 평균 ${GOAL}입니다.`)}>
             <rect x={L} y={gy(GOAL) - 20} width={R - L + 12} height={26} fill="transparent" pointerEvents="all" />
             <line x1={L} y1={gy(GOAL)} x2={R + 12} y2={gy(GOAL)} stroke={COK} strokeWidth={1.5} strokeDasharray="5 3" />
             <text x={R + 12} y={gy(GOAL) - 6} textAnchor="end" className={s.ts} style={{fill: COK, fontWeight: 700}}>
@@ -132,12 +132,12 @@ export default function SgdStepCompare() {
                   </text>
                 </g>
               ) : (
-                <g {...tipProps(`${k}번째 쌍입니다. 정답은 ${TARGETS[k - 1]}이고, 이 쌍의 기울기는 2(w − ${TARGETS[k - 1]})로 ${f(grads[k - 1])}입니다.`)}>
+                <g {...tipProps(`${k}번째 표본입니다. 정답은 ${TARGETS[k - 1]}이고, 이 표본의 기울기는 2(w − ${TARGETS[k - 1]})로 ${f(grads[k - 1])}입니다.`)}>
                   <rect x={gx(k) - 26} y={B + 6} width={52} height={32} fill="transparent" pointerEvents="all" />
                   <text x={gx(k)} y={B + 18} textAnchor="middle" className={s.ts} style={{fontWeight: 700}}>
-                    {`쌍 ${k}`}
+                    {`표본 ${k}`}
                   </text>
-                  <TipMark x={gx(k)} y={B + 18} text={`쌍 ${k}`} size={11.5} bold />
+                  <TipMark x={gx(k)} y={B + 18} text={`표본 ${k}`} size={11.5} bold />
                   <text x={gx(k)} y={B + 32} textAnchor="middle" className={s.ts}>
                     {`정답 ${TARGETS[k - 1]}`}
                   </text>
@@ -146,15 +146,15 @@ export default function SgdStepCompare() {
             </g>
           ))}
           <text x={(L + R) / 2} y={B + 50} textAnchor="middle" className={s.ts}>
-            읽은 쌍의 수 (기울기를 계산한 횟수)
+            읽은 표본 수 (기울기를 계산한 횟수)
           </text>
 
           {/* batch: 네 번 읽는 동안 그대로, 마지막에 한 번 고침 */}
-          <g {...tipProps(`네 쌍을 모두 읽을 때까지 w는 0에서 움직이지 않습니다. 기울기는 −6, −6, −2, −6이고 평균은 −5입니다.`)}>
+          <g {...tipProps(`표본 네 개를 모두 읽을 때까지 w는 0에서 움직이지 않습니다. 기울기는 −6, −6, −2, −6이고 평균은 −5입니다.`)}>
             <line x1={L} y1={B} x2={gx(4)} y2={B} stroke={CA} strokeWidth={4} strokeLinecap="round" />
             <line x1={L} y1={B} x2={gx(4)} y2={B} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
           </g>
-          <g {...tipProps(`평균 기울기 −5로 한 번 고친 결과입니다. w = 0 − 0.1 × (−5) = ${f(BATCH_W)}.`)}>
+          <g {...tipProps(`평균 기울기 −5로 한 번 갱신한 결과입니다. w = 0 − 0.1 × (−5) = ${f(BATCH_W)}.`)}>
             <line x1={gx(4)} y1={B} x2={gx(4)} y2={gy(BATCH_W) + 6} stroke={CA} strokeWidth={2.5} strokeDasharray="4 3" />
             <circle cx={gx(4)} cy={gy(BATCH_W)} r={11} fill="transparent" pointerEvents="all" />
             <circle cx={gx(4)} cy={gy(BATCH_W)} r={6} fill={CA} stroke={SURF} strokeWidth={2} />
@@ -179,7 +179,7 @@ export default function SgdStepCompare() {
             const prev = SGD_W[k - 1];
             const tip =
               k === 3
-                ? `정답이 1인 쌍이라 기울기는 2 × (${f(prev)} − 1) = ${f(g)}로 양수입니다. 그래서 w를 왼쪽으로 밀어 ${f(prev)}에서 ${f(w)}로 조금 줄어듭니다.`
+                ? `정답이 1인 표본이라 기울기는 2 × (${f(prev)} − 1) = ${f(g)}로 양수입니다. 그래서 w를 왼쪽으로 밀어 ${f(prev)}에서 ${f(w)}로 조금 줄어듭니다.`
                 : `기울기 ${f(g)}를 써서 w = ${f(prev)} − 0.1 × (${f(g)}) = ${f(w)}가 됩니다.`;
             return (
               <g key={k} {...tipProps(tip)}>
@@ -194,10 +194,10 @@ export default function SgdStepCompare() {
           <circle cx={gx(0)} cy={gy(0)} r={6} fill={SURF} stroke={BASE} strokeWidth={2} pointerEvents="none" />
 
           {/* 줄어든 갱신 설명 */}
-          <g {...tipProps('세 번째 쌍은 정답이 1이라 w를 왼쪽으로 밀었습니다. 한 쌍의 기울기는 전체 평균과 다른 쪽을 가리킬 수 있습니다.')}>
+          <g {...tipProps('세 번째 표본은 정답이 1이라 w를 왼쪽으로 밀었습니다. 표본 하나의 기울기는 전체 평균과 다른 쪽을 가리킬 수 있습니다.')}>
             <rect x={228} y={gy(SGD_W[3]) + 26} width={178} height={32} fill="transparent" pointerEvents="all" />
             <text x={gx(3) - 10} y={gy(SGD_W[3]) + 38} textAnchor="middle" className={s.ts}>
-              정답 1인 쌍이 왼쪽으로 밀어
+              정답 1인 표본이 왼쪽으로 밀어
             </text>
             <text x={gx(3) - 10} y={gy(SGD_W[3]) + 52} textAnchor="middle" className={s.ts}>
               1.08에서 1.064로 줄어듦
@@ -208,9 +208,9 @@ export default function SgdStepCompare() {
           <g {...tipProps('기울기 계산은 두 방식 모두 네 번인데, SGD는 w를 네 번 고쳐 1.4512까지 갔고 batch 방식은 한 번 고쳐 0.5입니다. 목표 2.5에는 SGD가 더 가깝습니다.')}>
             <rect x={L - 20} y={B + 56} width={R - L + 40} height={22} fill="transparent" pointerEvents="all" />
             <text x={(L + R) / 2} y={B + 72} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
-              계산은 같은 4번, 걸음은 SGD 4번 · batch 1번
+              계산은 같은 4번, 갱신은 SGD 4번 · batch 1번
             </text>
-            <TipMark x={(L + R) / 2} y={B + 72} text="계산은 같은 4번, 걸음은 SGD 4번 · batch 1번" bold />
+            <TipMark x={(L + R) / 2} y={B + 72} text="계산은 같은 4번, 갱신은 SGD 4번 · batch 1번" bold />
           </g>
         </svg>
         {tipLayer}

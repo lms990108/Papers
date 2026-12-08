@@ -2,17 +2,16 @@ import React from 'react';
 import {Viz, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// 기울기를 구하는 일의 어려움 둘을 보여 주는 정적 그림.
-// 위: 두 단계 망에서 정답 t와 비교할 수 있는 곳은 마지막 출력 y뿐이고, 중간 값 a와 h에는 정답이 없다.
-// 아래: 가중치를 하나씩 올려 보며 오차를 다시 재면 순방향이 가중치 수만큼 필요하고, 역전파는 순방향 1번과 역방향 1번이면 된다.
-// 색: 파랑(--va) 순방향 값, 주황(--vb) 역방향, 초록(--vok) 정답과 역전파의 결과, 빨강(--vbad) 정답 없음과 70억 번.
-// 좌표: viewBox 460 x 376. 위 패널 y 0~148, 구분선 y 160, 아래 패널 y 180~376.
+// 기울기를 구하는 두 길을 견주는 정적 그림.
+// 위: 가중치를 하나씩 올려 보며 오차를 다시 재면 순방향이 가중치 수만큼 필요하다.
+// 아래: 역전파는 순방향 1번과 역방향 1번이면 모든 가중치의 기울기가 나온다.
+// 색: 파랑(--va) 순방향 값, 주황(--vb) 역방향, 초록(--vok) 역전파의 결과, 빨강(--vbad) 70억 번.
+// 좌표: viewBox 460 x 212. 두 길이 y 18~212.
 
 const W = 460;
-const H = 376;
+const H = 212;
 
 const SURF = 'var(--ifm-background-surface-color)';
-const LINE = 'var(--ifm-color-emphasis-300)';
 const MUTED = 'var(--ifm-color-emphasis-600)';
 const CA = 'var(--va)';
 const CB = 'var(--vb)';
@@ -20,23 +19,10 @@ const COK = 'var(--vok)';
 const CBAD = 'var(--vbad)';
 const tint = (c, p) => `color-mix(in srgb, ${c} ${p}%, ${SURF})`;
 
-// ---------- 위 패널: 중간 층에는 정답이 없다 ----------
-const BOX_H = 32;
-const BOX_W = 84;
-const NODE_Y = 34;
-const NODES = [
-  {cx: 52, label: '입력 x', color: CA, tag: '입력 데이터', tagColor: MUTED, tip: '네트워크에 넣는 값입니다. 이 예에서는 x = 1이고, 학습 데이터에 이미 들어 있습니다.', tagTip: '입력은 데이터가 주는 값이라 따로 맞출 정답이 없고, 맞출 필요도 없습니다.'},
-  {cx: 152, label: 'a = w₁x', color: CA, tag: '정답 없음', tagColor: CBAD, bad: true, tip: '입력에 가중치 w₁을 곱한 중간 값입니다. 첫 층의 계산 결과입니다.', tagTip: '데이터에는 a가 얼마여야 하는지 적혀 있지 않습니다. a가 정답에서 얼마나 벗어났는지 직접 잴 수 없습니다.'},
-  {cx: 252, label: 'h = tanh(a)', color: CA, tag: '정답 없음', tagColor: CBAD, bad: true, tip: 'a를 tanh(값을 −1과 1 사이로 누르는 함수)에 통과시킨 중간 값입니다.', tagTip: 'h도 데이터에 정답이 없습니다. 그런데도 h 앞의 w₁은 고쳐야 합니다.'},
-  {cx: 352, label: '출력 y = w₂h', color: CA, tip: '마지막 출력, 곧 모델의 예측입니다. 정답과 비교할 수 있는 곳은 여기뿐입니다.'},
-];
-const ANS_Y = 112;
-const ANS_W = 112;
-
-// ---------- 아래 패널: 기울기를 구하는 두 길 ----------
-const B_HEAD_Y = 182;
-const R1_Y = 206;
-const R2_Y = 294;
+// ---------- 기울기를 구하는 두 길 ----------
+const B_HEAD_Y = 18;
+const R1_Y = 42;
+const R2_Y = 130;
 const ROW_BOX_H = 34;
 const R1_ITEMS = [
   {l1: '가중치 1', tip: '첫 번째 가중치를 조금 올려 보고, 순방향 계산을 한 번 다시 해서 오차가 얼마나 변했는지 잽니다. 그 변화가 이 가중치의 기울기입니다.'},
@@ -51,12 +37,11 @@ const R1_GAP = 12;
 
 export default function BackpropProblemSituation() {
   const {tipProps, tipLayer} = useSvgTip();
-  const nodeBottom = NODE_Y + BOX_H;
 
   return (
     <Viz
-      title="기울기를 구하는 일의 두 가지 어려움"
-      caption="위: 정답은 마지막 출력에만 붙어 있어서 앞쪽 층의 중간 값이 얼마여야 하는지는 데이터가 알려 주지 않습니다. 아래: 가중치를 하나씩 올려 보며 기울기를 재면 순방향 계산이 가중치 수만큼 필요하지만, 역전파는 순방향 한 번과 역방향 한 번이면 됩니다."
+      title="기울기를 구하는 두 길"
+      caption="위: 가중치를 하나씩 올려 보며 기울기를 재면 순방향 계산이 가중치 수만큼 필요합니다. 아래: 역전파는 순방향 한 번과 역방향 한 번이면 모든 가중치의 기울기가 나옵니다."
     >
       <div className={s.tipWrap}>
         <svg
@@ -64,90 +49,16 @@ export default function BackpropProblemSituation() {
           className={s.svg}
           style={{maxWidth: W}}
           role="img"
-          aria-label="위 그림은 입력 x, 중간 값 a, 중간 값 h, 출력 y가 이어진 망에서 정답 t와 비교할 수 있는 곳이 마지막 출력 y뿐이고 a와 h에는 정답이 없음을 보여 준다. 아래 그림은 가중치를 하나씩 올려 보며 오차를 재면 가중치 70억 개 모델에서 순방향이 70억 번 넘게 필요하고, 역전파는 순방향 한 번과 역방향 한 번이면 모든 가중치의 기울기가 나옴을 보여 준다."
+          aria-label="위 그림은 가중치를 하나씩 올려 보며 오차를 재면 가중치 70억 개 모델에서 순방향이 70억 번 넘게 필요함을 보여 준다. 아래 그림은 역전파가 순방향 한 번과 역방향 한 번이면 모든 가중치의 기울기를 구함을 보여 준다."
         >
           <defs>
             <marker id="bpsArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M0 1 L10 5 L0 9 z" fill={MUTED} />
             </marker>
-            <marker id="bpsArrowOk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0 1 L10 5 L0 9 z" fill={COK} />
-            </marker>
           </defs>
 
-          {/* ---------- 위 패널 ---------- */}
-          <text x={W / 2} y={16} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
-            중간 층에는 정답이 없다
-          </text>
-
-          {NODES.slice(0, -1).map((n, i) => (
-            <line
-              key={`arr-${i}`}
-              x1={n.cx + BOX_W / 2 + 2}
-              y1={NODE_Y + BOX_H / 2}
-              x2={NODES[i + 1].cx - BOX_W / 2 - 3}
-              y2={NODE_Y + BOX_H / 2}
-              stroke={MUTED}
-              strokeWidth={1.5}
-              markerEnd="url(#bpsArrow)"
-            />
-          ))}
-
-          {NODES.map((n) => (
-            <g key={n.label}>
-              <g {...tipProps(n.tip)}>
-                <rect x={n.cx - BOX_W / 2} y={NODE_Y} width={BOX_W} height={BOX_H} rx={7} fill={tint(n.color, 14)} stroke={n.color} strokeWidth={1.5} pointerEvents="all" />
-                <text x={n.cx} y={NODE_Y + 20} textAnchor="middle" className={s.t} style={{fontWeight: 600}}>
-                  {n.label}
-                </text>
-                <TipMark x={n.cx} y={NODE_Y + 20} text={n.label} bold />
-              </g>
-              {n.tag ? (
-                <g {...tipProps(n.tagTip)}>
-                  <line x1={n.cx} y1={nodeBottom + 2} x2={n.cx} y2={nodeBottom + 12} stroke={n.tagColor} strokeWidth={1.2} strokeDasharray="2 2" />
-                  <rect
-                    x={n.cx - 38}
-                    y={nodeBottom + 13}
-                    width={76}
-                    height={22}
-                    rx={6}
-                    fill={n.bad ? tint(CBAD, 10) : 'none'}
-                    stroke={n.tagColor}
-                    strokeWidth={1.2}
-                    strokeDasharray={n.bad ? '4 3' : undefined}
-                    pointerEvents="all"
-                  />
-                  <text x={n.cx} y={nodeBottom + 28} textAnchor="middle" className={s.ts} style={{fill: n.tagColor, fontWeight: 700}}>
-                    {n.tag}
-                  </text>
-                  <TipMark x={n.cx} y={nodeBottom + 28} text={n.tag} size={11.5} bold />
-                </g>
-              ) : null}
-            </g>
-          ))}
-
-          {/* 출력 y와 정답 t: 정답과 맞대어 볼 수 있는 곳은 여기뿐 */}
-          <g {...tipProps('예측 y와 정답 t의 차이를 제곱한 값이 오차 E = (y − t)²입니다. 정답과 맞대어 오차를 재는 곳은 마지막 출력뿐입니다.')}>
-            <line x1={NODES[3].cx} y1={nodeBottom + 2} x2={NODES[3].cx} y2={ANS_Y - 3} stroke={COK} strokeWidth={2} markerStart="url(#bpsArrowOk)" markerEnd="url(#bpsArrowOk)" />
-            <line x1={NODES[3].cx} y1={nodeBottom + 2} x2={NODES[3].cx} y2={ANS_Y - 3} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
-            <text x={NODES[3].cx + 10} y={(nodeBottom + ANS_Y) / 2 + 4} className={s.ts} style={{fill: COK, fontWeight: 700}}>
-              맞대어 오차 E
-            </text>
-            <TipMark x={NODES[3].cx + 10} y={(nodeBottom + ANS_Y) / 2 + 4} text="맞대어 오차 E" size={11.5} bold anchor="start" />
-          </g>
-          <g {...tipProps('데이터에 붙어 있는 정답입니다. 이 예에서는 t = 0입니다. 정답은 마지막 출력에 대해서만 주어집니다.')}>
-            <rect x={NODES[3].cx - ANS_W / 2} y={ANS_Y} width={ANS_W} height={BOX_H} rx={7} fill={tint(COK, 14)} stroke={COK} strokeWidth={1.8} pointerEvents="all" />
-            <text x={NODES[3].cx} y={ANS_Y + 20} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
-              정답 t = 0
-            </text>
-            <TipMark x={NODES[3].cx} y={ANS_Y + 20} text="정답 t = 0" bold />
-          </g>
-
-          <line x1={16} y1={160} x2={W - 16} y2={160} stroke={LINE} strokeWidth={1} strokeDasharray="4 4" />
-
-          {/* ---------- 아래 패널 ---------- */}
           <text x={W / 2} y={B_HEAD_Y} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
-            기울기를 구하는 두 길 (가중치 70억 개 모델)
+            가중치가 70억 개인 모델이라면
           </text>
 
           {/* ① 하나씩 올려 보기 */}

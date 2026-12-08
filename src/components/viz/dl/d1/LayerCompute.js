@@ -77,7 +77,7 @@ export default function LayerCompute() {
           </defs>
 
           {/* 열 이름 */}
-          <g {...tipProps('앞 단계에서 온 벡터입니다. 여기서는 수 두 개 (1, −1)입니다.')}>
+          <g {...tipProps('앞 층에서 온 벡터입니다. 여기서는 수 두 개 (1, −1)입니다.')}>
             <text x={ZX + BOX_W / 2} y={32} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>
               입력 z
             </text>
