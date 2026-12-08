@@ -1,0 +1,125 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.count {
+  margin-left: 4px;
+  font-size: 0.8rem;
+  color: var(--ifm-color-emphasis-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.board {
+  padding: 22px 24px;
+  border: 7px solid #8a6238;
+  border-radius: 12px;
+  background: #21372b;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  color: #f3f1e7;
+  container-type: inline-size;
+}
+
+.scroll {
+  max-width: 100%;
+  scrollbar-color: rgba(243, 241, 231, 0.35) transparent;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(150px, 1fr);
+  column-gap: 14px;
+  align-items: center;
+  min-width: min-content;
+}
+
+.head {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #f5d76e;
+  letter-spacing: 0.01em;
+}
+
+.headSep {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(243, 241, 231, 0.18);
+}
+
+.lhs,
+.rhs {
+  padding: 5px 0;
+  font-size: 0.98rem;
+  color: #f3f1e7;
+  white-space: nowrap;
+}
+
+.lhs {
+  text-align: right;
+}
+
+.rhs {
+  text-align: left;
+}
+
+.note {
+  padding: 5px 0 5px 10px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #b9c9b0;
+  white-space: normal;
+}
+
+.hid {
+  visibility: hidden;
+}
+
+.fresh {
+  animation: chalkIn 0.7s ease-out;
+}
+
+@keyframes chalkIn {
+  from {
+    opacity: 0.25;
+    filter: brightness(1.8);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+.board :global(.katex) {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
+  }
+}
+
+/* 칠판이 좁으면 설명을 식 오른쪽 대신 그 줄 바로 아래에 붙인다. */
+@container (max-width: 640px) {
+  .grid {
+    grid-template-columns: max-content max-content;
+  }
+  .note {
+    grid-column: 2 / -1;
+    padding: 0 0 6px 14px;
+    margin-top: -3px;
+  }
+  .noteEmpty {
+    display: none;
+  }
+}
