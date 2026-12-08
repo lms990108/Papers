@@ -90,7 +90,7 @@ const CELL_TIP = {
   out: (l) => `문서 ${l}: merge가 삭제 표시 없는 문서만 골라 새 segment M으로 옮겨 쓴 칸입니다.`,
 };
 const TIP_BUFFER = '쓰기 버퍼는 refresh 전의 새 문서를 모아 두는 메모리 영역입니다. 여기 있는 문서는 아직 검색되지 않습니다. refresh는 기본 1초마다 일어납니다.';
-const TIP_DISK = 'segment는 샤드 안의 불변 파일 묶음입니다. 한 번 쓰면 고치지 않고, 문서를 수정하면 옛 문서에 삭제 표시만 하고 새 문서를 새 segment에 씁니다.';
+const TIP_DISK = 'segment는 shard 안의 불변 파일 묶음입니다. 한 번 쓰면 고치지 않고, 문서를 수정하면 옛 문서에 삭제 표시만 하고 새 문서를 새 segment에 씁니다.';
 const TIP_MERGE = 'merge는 작은 segment를 큰 segment로 합치고, 이때 삭제 표시된 문서를 실제로 버립니다. 백그라운드에서 자동으로 돕니다. 합치는 동안 옛 segment와 새 segment가 함께 있습니다.';
 const TIP_TOTAL = '디스크 합계입니다. 칸 개수가 곧 디스크 사용량입니다. 파랑은 살아 있는 문서, 빗금은 삭제 표시만 된 문서, 보라는 merge가 새로 쓰는 segment입니다.';
 const TIP_PEAK = 'merge 중 디스크가 가장 커지는 지점입니다. 옛 segment 17개와 새 segment 14개가 함께 있어 문서 31개 분량입니다.';

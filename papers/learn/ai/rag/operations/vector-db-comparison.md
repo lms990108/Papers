@@ -21,9 +21,7 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 
 벡터 DB 목록을 보면 이름이 수십 개이고 소개 문구는 모두 "빠르고 확장 가능"입니다. 이름만 보고 하나를 고르면 몇 달 뒤 이런 일이 생깁니다. 데이터가 늘자 메모리 비용이 감당되지 않거나, 필터를 걸었더니 결과가 비거나, 테넌트가 늘어 컬렉션 수가 한계에 닿습니다. 이전하려 하면 인덱스 포맷이 제품마다 달라 처음부터 다시 만들어야 합니다.
 
-제품 이름 대신 "구조"로 나누면 선택이 쉬워집니다. 벡터가 메모리에 사는지, 디스크에 사는지, 오브젝트 스토리지에 사는지가 비용과 지연의 대부분을 정하기 때문입니다. 이 문서는 먼저 저장소를 네 부류로 나누고, 제품별로 공식 문서에서 확인되는 사실만 표로 모읍니다. 그다음 병목별 선택 기준, 벡터 DB가 필요 없는 경우, 이전 비용, 내 데이터로 비교하는 절차를 다룹니다.
-
-한 가지 먼저 밝힙니다. 이 문서에는 벤더가 발표한 QPS·지연·가격 숫자를 싣지 않습니다. 조건이 제각각이고 자주 바뀌기 때문입니다. 구조가 만드는 차이와 그 대가만 씁니다. 인덱스 알고리즘 자체는 [ANN 알고리즘](./ann-algorithms.md), 양자화는 [양자화 실무](./quantization.md), 기본 개념은 [벡터 인덱스](../vector-index.md)에서 다룹니다.
+제품 이름 대신 "구조"로 나누면 선택이 쉬워집니다. 벡터가 메모리에 사는지, 디스크에 사는지, 오브젝트 스토리지에 사는지가 비용과 지연의 대부분을 정하기 때문입니다. 여기서는 저장소를 네 부류로 나누고 제품별로 공식 문서에서 확인되는 사실만 표로 모읍니다. 벤더가 발표한 QPS·지연·가격 숫자는 조건이 제각각이고 자주 바뀌어서 싣지 않았습니다. 구조가 만드는 차이와 그 대가만 씁니다. 인덱스 알고리즘 자체는 [ANN 알고리즘](./ann-algorithms.md), 양자화는 [양자화 실무](./quantization.md), 기본 개념은 [벡터 인덱스](../vector-index.md)에서 다룹니다.
 
 ## 벡터 저장소의 네 부류
 
@@ -81,12 +79,12 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 | pgvector | HNSW, IVFFlat | `halfvec`(16비트) 표현식 인덱스, `binary_quantize`로 이진 인덱스 후 원본 재정렬 | Postgres 저장소에 저장. 인덱스 가능 차원은 `vector` 2,000, `halfvec` 4,000, `bit` 64,000 |
 | pgvectorscale | StreamingDiskANN | Statistical Binary Quantization(SBQ) | 이름대로 DiskANN 계열 |
 | VectorChord | `vchordrq` | RaBitQ와 rerank, `RaBitQ4`·`RaBitQ8` 타입 | 프로젝트가 "disk-friendly"라고 소개 |
-| Elasticsearch | `hnsw`, `int8_hnsw`, `int4_hnsw`, `bbq_hnsw`, `flat` 계열 | scalar(int8·int4), BBQ. `rescore_vector`로 원본 재채점 | `bbq_disk`는 클러스터링+이진 양자화로 HNSW보다 메모리를 적게 쓰도록 설계됐고 Enterprise 구독 필요 |
+| Elasticsearch | `hnsw`, `int8_hnsw`, `int4_hnsw`, `bbq_hnsw`, `flat` 계열 | scalar(int8·int4), BBQ. `rescore_vector`로 원본 rescoring | `bbq_disk`는 클러스터링+이진 양자화로 HNSW보다 메모리를 적게 쓰도록 설계됐고 Enterprise 구독 필요 |
 | MongoDB | HNSW(ANN), ENN(전수) | `scalar`(int8), `binary` | 그래프와 양자화 벡터는 메모리, 원본 벡터는 디스크. binary의 RAM 감소가 32배에 못 미치는 이유는 그래프가 압축되지 않아서(문서 설명) |
 | Redis | `FLAT`, `HNSW`, `SVS-VAMANA` | HNSW에 `COMPRESSION SQ8`(8.12 이후). SVS-VAMANA는 LVQ·LeanVec | 압축은 인메모리 인덱스에만 적용. 디스크 기반 인덱스는 `COMPRESSION`을 무시 |
 | Milvus | `FLAT`, `IVF_*`, `HNSW*`, `DISKANN`, `SCANN`, GPU 계열 | SQ8, PQ, RaBitQ 계열 | mmap으로 RAM보다 큰 데이터를 올림(HNSW 권장, IVF 계열은 성능 하락이 큼, DiskANN·GPU 인덱스와는 병용 불가). DiskANN은 그래프를 디스크에 둠. Tiered Storage(2.6.4 이후)는 필요할 때 로드 |
 | Qdrant | HNSW | scalar, binary, product, turbo(`bits8`~`bits1`) | 양자화 벡터와 원본을 함께 저장. 원본을 디스크에 두고 양자화본만 RAM에 둘 수 있음. 디스크 원본은 rescoring이 켜져 있으면 검색을 느리게 함 |
-| Weaviate | HNSW(기본, 전부 메모리), flat(디스크 기반), dynamic(flat에서 HNSW로 전환), HFresh(v1.36) | PQ, BQ, SQ, RQ. `rescoreLimit`으로 재채점 | HFresh는 압축된 중심점만 메모리에 두고 posting list는 디스크에서 읽음 |
+| Weaviate | HNSW(기본, 전부 메모리), flat(디스크 기반), dynamic(flat에서 HNSW로 전환), HFresh(v1.36) | PQ, BQ, SQ, RQ. `rescoreLimit`으로 rescoring | HFresh는 압축된 중심점만 메모리에 두고 posting list는 디스크에서 읽음 |
 
 오브젝트 스토리지 기반 제품은 인덱스와 양자화 옵션보다 저장 구조가 선택 기준이라 따로 모았습니다.
 
@@ -160,7 +158,7 @@ Vespa는 HNSW 인덱스를 tensor 필드에 두고 `tensor<int8>` 패킹이나 �
 
 | 병목·상황 | 후보 | 이유 | 대가 |
 | --- | --- | --- | --- |
-| 메모리가 병목 | Milvus(mmap·DiskANN), Qdrant(원본 디스크 + 양자화 RAM), MongoDB(원본 디스크), pgvectorscale·VectorChord, Elasticsearch `bbq_*` | 벡터 전체를 FP32로 RAM에 두는 구조를 피함. 양자화(SQ·PQ·이진·RaBitQ)로 후보 검색을 하고 원본으로 재채점 | recall이 내려가고, 재채점이 디스크 I/O를 부름. 그래프 링크는 양자화로 줄지 않음 |
+| 메모리가 병목 | Milvus(mmap·DiskANN), Qdrant(원본 디스크 + 양자화 RAM), MongoDB(원본 디스크), pgvectorscale·VectorChord, Elasticsearch `bbq_*` | 벡터 전체를 FP32로 RAM에 두는 구조를 피함. 양자화(SQ·PQ·이진·RaBitQ)로 후보 검색을 하고 원본으로 rescoring | recall이 내려가고, rescoring이 디스크 I/O를 부름. 그래프 링크는 양자화로 줄지 않음 |
 | 디스크(스토리지)가 병목 | turbopuffer, S3 Vectors, Pinecone, LanceDB Enterprise | 원본을 오브젝트 스토리지에 두는 구조라 저장 단가가 낮음 | cold 쿼리는 오브젝트 스토리지 왕복이 여러 번 필요. 쓰기도 durable commit을 거쳐 지연이 큼 |
 | 지연이 병목 | 메모리 상주 HNSW(Qdrant, Milvus, Weaviate, Redis, Elasticsearch) | 그래프를 메모리에서 탐색 | 데이터가 늘수록 RAM 비용이 직접 늘어남. 오브젝트 스토리지형은 캐시 워밍업 필요 |
 | 운영 인력이 병목 | 관리형(Pinecone, Qdrant Cloud, Zilliz Cloud, Weaviate Cloud, Atlas, S3 Vectors, turbopuffer) 또는 이미 운영 중인 Postgres | 샤딩·복제·업그레이드를 서비스가 맡음 | 한도와 API가 서비스에 묶임. 데이터 위치와 비용 구조를 직접 통제하기 어려움 |
@@ -171,7 +169,7 @@ Vespa는 HNSW 인덱스를 tensor 필드에 두고 `tensor<int8>` 패킹이나 �
 
 ### 공통 시나리오(1억 × 1024)에서 부류가 갈리는 지점
 
-청크 1억 개, 1024차원 FP32의 원본 벡터는 409.6GB입니다. 계산은 [용량 산정](./capacity-planning.md)에서 풉니다. 양자화 비율만 적용하면 SQ8은 약 102.4GB, 이진은 약 12.8GB입니다(벡터 부분만이고 그래프·메타데이터는 제외).
+청크 1억 개, 1024차원 FP32의 원본 벡터는 409.6GB입니다. 계산은 [용량 산정](./capacity-planning.md)에서 풉니다. 양자화 비율만 적용하면 SQ8은 409.6 ÷ 4 = 102.4GB, 이진은 409.6 ÷ 32 = 12.8GB입니다(벡터 부분만이고 그래프·메타데이터는 제외).
 
 | 부류 | 이 규모에서 부딪히는 문제 |
 | --- | --- |
@@ -182,7 +180,7 @@ Vespa는 HNSW 인덱스를 tensor 필드에 두고 `tensor<int8>` 패킹이나 �
 
 ## 벡터 DB가 필요 없는 경우
 
-벡터 DB가 없어도 되는 상황이 있습니다. 청크가 수만~수십만 개면 원본 벡터는 100만 개 기준 4.096GB(1024차원 FP32), 10만 개면 409.6MB입니다. 한 머신 메모리에 그대로 올라가고, 전수 비교는 정확하며 인덱스 튜닝이 없습니다. 이 규모에서는 다음 둘로 충분한 경우가 많습니다.
+벡터 DB가 없어도 되는 상황이 있습니다. 청크가 수만~수십만 개면 원본 벡터는 작습니다. 1024차원 FP32는 벡터당 4,096B라서 100만 개면 4,096B × 100만 = 4.096GB, 10만 개면 409.6MB입니다. 한 머신 메모리에 그대로 올라갑니다. 전수 비교는 정확하며 인덱스 튜닝이 없습니다. 이 규모에서는 다음 둘로 충분한 경우가 많습니다.
 
 - **pgvector**: 이미 Postgres가 있으면 `vector` 컬럼 하나와 HNSW 인덱스로 끝납니다.
 - **FLAT(전수 비교)**: 인덱스 없이 NumPy 행렬 곱으로도 검색됩니다. Redis 문서도 `FLAT`은 100만 미만이거나 정확도가 지연보다 중요할 때, `HNSW`는 그보다 큰 데이터에 권합니다.
@@ -226,7 +224,7 @@ s3://my-bucket/embeddings/model=<임베딩 모델 이름>/version=<날짜>/
 내 환경에서 재는 순서는 이렇습니다.
 
 1. **데이터 준비**: 실제 청크에서 표본을 뽑습니다. 운영 규모의 10~100%가 이상적이고, 규모가 달라지면 메모리·지연 결과가 달라집니다.
-2. **질의 준비**: 실제 사용자 질문 수백 개를 임베딩합니다. 필터를 쓰는 서비스라면 필터 조건도 실제 비율(선택도 1%, 10%, 50% 등)로 섞습니다.
+2. **질의 준비**: 실제 사용자 질문 수백 개를 임베딩합니다. 필터를 쓰는 서비스라면 필터 조건도 실제 비율(통과율 1%, 10%, 50% 등)로 섞습니다.
 3. **정답 만들기**: 전수 비교(FLAT)의 질문별 상위 k개를 정답으로 둡니다.
 4. **후보 설정마다 측정**: 제품별로 recall@k(정답과 겹친 비율), 지연의 p50·p95·p99(100번 중 50·95·99번이 이 시간 안에 끝나는 값, 동시 요청 수를 고정), 메모리와 디스크 사용량, 색인 시간, 갱신·삭제 후 동작을 기록합니다.
 5. **cold와 warm 분리**: 오브젝트 스토리지형이나 mmap 구성은 첫 쿼리와 캐시된 쿼리가 다르므로 따로 잽니다.
@@ -281,7 +279,7 @@ def recall_at_k(exact_ids, approx_ids, k):
 **자주 쓰는 설정 이름(버전은 확인한 문서 기준)**
 
 - pgvector: `hnsw.ef_search`(기본 40), `hnsw.iterative_scan`(`strict_order`·`relaxed_order`), `hnsw.max_scan_tuples`(기본 20,000)
-- Elasticsearch: `index_options.type`(`bbq_hnsw` 등), `rescore_vector`의 `oversample`(1.0 초과 10.0 미만이면 oversampling, 0이면 재채점 끔)
+- Elasticsearch: `index_options.type`(`bbq_hnsw` 등), `rescore_vector`의 `oversample`(1.0 초과 10.0 미만이면 oversampling, 0이면 rescoring 끔)
 - MongoDB: 인덱스 정의 필드에 `quantization: "scalar"` 또는 `"binary"`. 변경하면 인덱스가 재빌드됨
 - Qdrant: `shard_number`, `replication_factor`, `write_consistency_factor`, 쓰기 `ordering`
 - Weaviate: `rescoreLimit`, hybrid의 `alpha`와 fusion 방식

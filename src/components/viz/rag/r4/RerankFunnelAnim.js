@@ -157,7 +157,7 @@ export default function RerankFunnelAnim() {
   return (
     <Viz
       title="reranking 깔때기: 후보 n개를 한 쌍씩 다시 매기고 상위 m개만 통과"
-      caption={`같은 과정을 자동으로 되풀이해 보여 줍니다. 질문은 휴가 일수이고 1단계 순서는 위 그림의 RRF(k = 60) 결과입니다. 재정렬 점수와 쌍당 ${MS}ms는 설명용 값입니다. 본문의 n = 20, m = 5 예는 20번 × ${MS}ms = 200ms입니다.`}
+      caption={`같은 과정을 자동으로 되풀이해 보여 줍니다. 질문은 휴가 일수이고 1단계 순서는 위 그림의 RRF(k = 60) 결과입니다. 재정렬 점수와 쌍당 ${MS}ms는 설명용 값입니다.`}
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>

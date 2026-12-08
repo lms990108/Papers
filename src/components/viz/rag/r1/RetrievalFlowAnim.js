@@ -228,7 +228,7 @@ export default function RetrievalFlowAnim() {
   return (
     <Viz
       title="검색 한 바퀴: 질문 임베딩에서 context까지"
-      caption="같은 과정을 자동으로 되풀이해 보여 줍니다. 벡터와 점수는 본문 계산 절의 값과 같습니다(질문 (1, 0), A 1, B 0, C 0.707). 2차원은 설명용이고 실제 임베딩은 수백~수천 차원입니다."
+      caption="같은 과정을 자동으로 되풀이해 보여 줍니다. 벡터와 점수는 위 칠판의 값과 같습니다. 2차원은 설명용이고 실제 임베딩은 수백~수천 차원입니다."
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
