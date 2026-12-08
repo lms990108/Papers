@@ -63,7 +63,7 @@ export default function KvOffloadRouting() {
   return (
     <Viz
       title="서버 4대에서 5턴째 요청은 어디로 가나"
-      caption="한 사용자의 대화입니다. 시스템 prompt가 5,000 token이고 턴마다 2,000 token씩 늘어, 5턴째 prompt는 13,000 token입니다. 보라 막대는 각 서버에 남아 있는 prefix cache(prompt 앞부분의 KV)이고, 아래 막대는 5턴째 prompt에서 캐시를 쓰는 부분(초록)과 새로 계산할 부분(빨강)입니다. 라운드로빈은 1턴째의 서버로 돌아와 5,000 token만 쓰고, 세션을 고정하면 11,000 token을 씁니다."
+      caption="한 사용자의 대화입니다. 보라 막대는 각 서버에 남아 있는 prefix cache(prompt 앞부분의 KV)이고, 아래 막대는 5턴째 prompt에서 캐시를 쓰는 부분(초록)과 새로 계산할 부분(빨강)입니다."
     >
       <div className={s.tipWrap}>
         <svg

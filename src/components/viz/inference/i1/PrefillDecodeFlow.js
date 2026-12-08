@@ -149,7 +149,7 @@ export default function PrefillDecodeFlow() {
                 fill={tint(C.decode, 18)}
                 stroke={C.decode}
                 label={IN[j]}
-                tip={tipProps(j === 0 ? 'prefill이 끝에 내놓은 첫 token입니다. 이 token을 넣어야 다음 token이 나옵니다.' : `앞 단계에서 나온 ${IN[j]}입니다. 이것을 입력으로 넣어야 다음 token이 나옵니다.`)}
+                tip={tipProps(j === 0 ? 'prefill이 끝에 내놓은 첫 token입니다. 이 token을 넣어야 다음 token이 나옵니다.' : `앞 걸음에서 나온 ${IN[j]}입니다. 이것을 입력으로 넣어야 다음 token이 나옵니다.`)}
               />
               {arrowLine(A, cx, 257, cx, 271)}
               <Box
@@ -174,7 +174,7 @@ export default function PrefillDecodeFlow() {
                 fill={tint(C.decode, 18)}
                 stroke={C.decode}
                 label={OUT[j]}
-                tip={tipProps(`이번 단계에서 나온 ${j + 1}번째 출력 token입니다.${j < 2 ? ' 곧바로 다음 단계의 입력이 됩니다.' : ''}`)}
+                tip={tipProps(`이번 걸음에서 나온 ${j + 1}번째 출력 token입니다.${j < 2 ? ' 곧바로 다음 걸음의 입력이 됩니다.' : ''}`)}
               />
               {j < 2 ? (
                 <path
@@ -217,7 +217,7 @@ export default function PrefillDecodeFlow() {
                 y={408}
                 small
                 t={`KV cache ${5 + j}칸 (새 1칸)`}
-                tip={tipProps(`한 단계마다 칸이 하나씩 늘어납니다. ${5 + j}칸 중 새로 만든 것은 마지막 1칸뿐입니다.`)}
+                tip={tipProps(`한 걸음마다 칸이 하나씩 늘어납니다. ${5 + j}칸 중 새로 만든 것은 마지막 1칸뿐입니다.`)}
               />
             </g>
           ))}

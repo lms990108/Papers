@@ -60,11 +60,11 @@ export default function SlotSchedule() {
 
   return (
     <Viz
-      title="배치를 미리 정해 두는 방식과 continuous batching"
-      caption="한 칸은 한 회전이고, 가로로 한 회전씩 흐릅니다. 자리는 3개로 고정했고 요청 여섯 개의 출력 길이는 설명용 값입니다. 색 막대가 요청이 자리를 쓰는 회전이고 회색은 놀고 있는 칸입니다. 미리 정한 배치는 가장 긴 요청이 끝날 때까지 짧은 요청의 자리를 붙잡아 두고, continuous batching은 끝난 자리를 다음 회전의 새 요청이 채웁니다."
+      title="미리 정한 batch와 continuous batching"
+      caption="한 칸은 한 회전이고, 가로로 한 회전씩 흐릅니다. 자리는 3개로 고정했고 요청 여섯 개의 출력 길이는 설명용 값입니다. 색 막대가 요청이 자리를 쓰는 회전이고 회색은 놀고 있는 칸입니다. 미리 정한 batch는 가장 긴 요청이 끝날 때까지 짧은 요청의 자리를 붙잡아 두고, continuous batching은 끝난 자리를 다음 회전의 새 요청이 채웁니다."
     >
       <Controls>
-        <Btn on={!cont} onClick={() => setCont(false)}>미리 정한 배치</Btn>
+        <Btn on={!cont} onClick={() => setCont(false)}>미리 정한 batch</Btn>
         <Btn on={cont} onClick={() => setCont(true)}>continuous batching</Btn>
       </Controls>
       <Controls>
@@ -75,7 +75,7 @@ export default function SlotSchedule() {
         ))}
       </Controls>
       <div className={s.tipWrap}>
-      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${cont ? 'continuous batching' : '미리 정한 배치'}에서 자리별로 요청이 차지한 회전`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${cont ? 'continuous batching' : '미리 정한 batch'}에서 자리별로 요청이 차지한 회전`}>
         {lanes.map((lane, k) => (
           <g key={k}>
             <g {...tipProps(TIP_SLOT)}>

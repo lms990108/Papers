@@ -36,7 +36,7 @@ function captions(tok, r) {
     `${tok.name} 하나가 이 층의 FFN 자리에 도착합니다. 여기에는 expert가 ${N}개 있고, expert 하나의 FFN 파라미터를 ${P_LABEL}라고 하면 FFN 파라미터 전체는 ${N}${P_LABEL}입니다. 먼저 router를 거칩니다.`,
     `router가 expert마다 점수를 하나씩 냅니다. 이 token의 점수는 [${tok.scores.map(sc).join(', ')}]입니다.`,
     `점수가 높은 ${K}개(top-${K})를 고릅니다. ${a + 1}번(${sc(tok.scores[a])})과 ${b + 1}번(${sc(tok.scores[b])})이 뽑히고, ${dropped}은 이 token에서 쓰지 않습니다. 쓰는 FFN 파라미터는 ${N}${P_LABEL} 중 ${K}${P_LABEL}입니다.`,
-    `고른 두 점수만 softmax에 넣어 합이 1인 비율로 바꿉니다. softmax(${sc(tok.scores[a])}, ${sc(tok.scores[b])}) = (${trim(r.w[0])}, ${trim(r.w[1])}). 이것이 두 expert의 출력을 섞을 비중입니다.`,
+    `고른 두 점수만 softmax에 넣어 합이 1인 비율로 바꿉니다. softmax(${sc(tok.scores[a])}, ${sc(tok.scores[b])}) = (${trim(r.w[0])}, ${trim(r.w[1])}). 이것이 두 expert의 출력을 섞을 비율입니다.`,
     `뽑힌 ${a + 1}번과 ${b + 1}번 expert만 이 token을 계산합니다. 출력은 ${a + 1}번이 ${vec(OUT[a])}, ${b + 1}번이 ${vec(OUT[b])}입니다(설명용 값). ${dropped}은 계산 자체를 하지 않습니다.`,
     `출력을 비율대로 더합니다(가중합). ${terms} = ${vec(r.out)}. 이것이 이 층에서 ${tok.name}의 FFN 출력입니다.`,
   ];
@@ -87,7 +87,7 @@ export default function MoeRouteAnim() {
   const surface = 'var(--ifm-background-surface-color)';
   const weightOf = (e) => r.w[r.top.indexOf(e)];
   const tp = (on, text) => (on ? tipProps(text) : {});
-  const softmaxTip = `softmax는 점수를 합이 1인 비율로 바꾸는 함수입니다. 여기서는 고른 두 점수 ${sc(tok.scores[r.top[0]])}과 ${sc(tok.scores[r.top[1]])}만 넣어 (${trim(r.w[0])}, ${trim(r.w[1])})를 얻고, 이것이 두 expert의 출력을 섞을 비중입니다.`;
+  const softmaxTip = `softmax는 점수를 합이 1인 비율로 바꾸는 함수입니다. 여기서는 고른 두 점수 ${sc(tok.scores[r.top[0]])}과 ${sc(tok.scores[r.top[1]])}만 넣어 (${trim(r.w[0])}, ${trim(r.w[1])})를 얻고, 이것이 두 expert의 출력을 섞을 비율입니다.`;
 
   const choose = (k) => {
     setTokIdx(k);
@@ -233,7 +233,7 @@ export default function MoeRouteAnim() {
           );
         })}
         <g style={fade(p >= 5)}>
-          <g {...tp(p >= 5, '비율을 곱한 두 출력을 칸마다 더합니다(가중합). 두 출력을 어느 비중으로 섞을지가 위의 비율입니다.')}>
+          <g {...tp(p >= 5, '비율을 곱한 두 출력을 칸마다 더합니다(가중합). 두 출력을 어느 비율로 섞을지가 위의 비율입니다.')}>
             <circle cx={MID} cy={321} r={11} fill={surface} stroke={blue} strokeWidth={2} />
             <text x={MID} y={326} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>+</text>
           </g>

@@ -34,7 +34,7 @@ export default function KvOffloadSessionsFit() {
   return (
     <Viz
       title="세션 100개의 KV cache는 GPU 한 장에 다 안 담깁니다"
-      caption="위: 한 칸이 세션 하나입니다. 세션 하나의 KV cache는 30,000 token × 128KiB로 약 3.93GB이고, GPU의 KV 몫 56GB에는 14세션이 들어갑니다. 나머지 86세션은 밀려난 칸입니다. 아래: 밀려난 세션이 돌아오면 지운 캐시를 처음부터 다시 prefill해야 하고 그 시간이 첫 token을 늦춥니다."
+      caption="위: 한 칸이 세션 하나이고, 보라 칸은 GPU의 KV 몫에 들어가는 세션, 빨간 점선 칸은 밀려난 세션입니다. 아래: 밀려난 세션이 돌아오면 지운 캐시를 처음부터 다시 prefill해야 하고 그 시간이 첫 token을 늦춥니다."
     >
       <div className={s.tipWrap}>
         <svg
