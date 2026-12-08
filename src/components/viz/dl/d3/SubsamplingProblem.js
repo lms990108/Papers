@@ -4,8 +4,8 @@ import {useSvgTip} from '../../SvgTip';
 import {LINE, MUTED, tint, Label} from './figkit';
 
 // part="count": 4x4를 겹치지 않는 2x2 덩어리 넷으로 요약하면 칸 수가 16에서 4로 줄고, 뒤 층과 이을 선도 4분의 1이 된다는 점을 보이는 정적 그림.
-// part="shift": 한 줄 4칸에서 반응(1)이 같은 묶음 안에서 한 칸 움직이면 요약 결과가 같고, 다음 묶음으로 넘어가면 바뀐다는 점을 보이는 정적 그림.
-// 색: 덩어리/묶음마다 파랑(--va), 보라(--vc), 주황(--vb), 초록(--vok)의 옅은 바탕. 같음은 초록, 바뀜은 빨강(--vbad).
+// part="shift": 한 줄 4칸에서 반응(1)이 같은 덩어리 안에서 한 칸 움직이면 요약 결과가 같고, 다음 덩어리로 넘어가면 바뀐다는 점을 보이는 정적 그림.
+// 색: 덩어리마다 파랑(--va), 보라(--vc), 주황(--vb), 초록(--vok)의 옅은 바탕. 같음은 초록, 바뀜은 빨강(--vbad).
 // 좌표: viewBox 460 x 226(count), 460 x 252(shift).
 
 const W = 460;
@@ -80,8 +80,8 @@ function Count() {
 
 const CASES = [
   {name: 'A', pos: 0, input: [1, 0, 0, 0], out: [1, 0], tag: null},
-  {name: 'B', pos: 1, input: [0, 1, 0, 0], out: [1, 0], tag: {text: 'A와 같음 ✓', color: OK, tip: '반응이 1번 칸으로 한 칸 움직였지만 같은 묶음 안이라, 묶음별 최댓값은 A와 똑같이 (1, 0)입니다.'}},
-  {name: 'C', pos: 2, input: [0, 0, 1, 0], out: [0, 1], tag: {text: '결과가 바뀜', color: BAD, tip: '반응이 2번 칸으로 가서 둘째 묶음으로 넘어갔습니다. 첫 묶음은 0, 둘째 묶음은 1이 되어 결과가 (0, 1)로 바뀝니다.'}},
+  {name: 'B', pos: 1, input: [0, 1, 0, 0], out: [1, 0], tag: {text: 'A와 같음 ✓', color: OK, tip: '반응이 1번 칸으로 한 칸 움직였지만 같은 덩어리 안이라, 덩어리별 최댓값은 A와 똑같이 (1, 0)입니다.'}},
+  {name: 'C', pos: 2, input: [0, 0, 1, 0], out: [0, 1], tag: {text: '결과가 바뀜', color: BAD, tip: '반응이 2번 칸으로 가서 둘째 덩어리로 넘어갔습니다. 첫 덩어리는 0, 둘째 덩어리는 1이 되어 결과가 (0, 1)로 바뀝니다.'}},
 ];
 
 function Shift() {
@@ -96,7 +96,7 @@ function Shift() {
   return (
     <Viz
       title="반응이 한 칸 움직였을 때 요약 결과"
-      caption="한 줄 네 칸을 두 칸씩 묶어 큰 값만 남깁니다. 반응(1)이 같은 묶음 안에서 움직인 B는 요약 결과가 A와 같고, 다음 묶음으로 넘어간 C는 결과가 바뀝니다."
+      caption="한 줄 네 칸을 두 칸씩 묶어 큰 값만 남깁니다. 반응(1)이 같은 덩어리 안에서 움직인 B는 요약 결과가 A와 같고, 다음 덩어리로 넘어간 C는 결과가 바뀝니다."
     >
       <div className={s.tipWrap}>
         <svg viewBox={`0 0 ${W} 252`} className={s.svg} role="img" aria-label="한 줄 네 칸을 두 칸씩 묶어 최댓값을 남기는 그림. 반응이 0번 칸인 A와 1번 칸인 B는 결과가 (1, 0)으로 같고, 반응이 2번 칸인 C는 결과가 (0, 1)로 바뀐다.">
@@ -106,7 +106,7 @@ function Shift() {
             </marker>
           </defs>
           <Label x={SX + 2 * C} y={18} text="입력 (4칸)" bold size={12.5} tip={tipProps('한 줄 네 칸입니다. 1은 반응이 있는 칸이고 0은 없는 칸입니다. 칸 번호는 0부터 셉니다.')} />
-          <Label x={OX + C} y={18} text="요약 (2칸)" bold size={12.5} tip={tipProps('두 칸씩 묶어 큰 값만 남긴 결과입니다. 묶음 하나가 칸 하나가 됩니다.')} />
+          <Label x={OX + C} y={18} text="요약 (2칸)" bold size={12.5} tip={tipProps('두 칸씩 묶어 큰 값만 남긴 결과입니다. 덩어리 하나가 칸 하나가 됩니다.')} />
           {[0, 1, 2, 3].map((i) => (
             <text key={i} x={SX + i * C + C / 2} y={44} textAnchor="middle" className={s.ts}>{`${i}번`}</text>
           ))}
@@ -117,7 +117,7 @@ function Shift() {
             return (
               <g key={cs.name}>
                 <Label x={SX - 12} y={my + 5} text={cs.name} anchor="end" bold tip={tipProps(`입력 ${cs.name}입니다. 반응(1)이 ${cs.pos}번 칸에 있습니다.`)} />
-                <g {...tipProps(`입력 ${cs.name}의 네 칸입니다. 반응(1)은 ${cs.pos}번 칸에 있고, 0·1번 칸이 첫 묶음, 2·3번 칸이 둘째 묶음입니다.`)}>
+                <g {...tipProps(`입력 ${cs.name}의 네 칸입니다. 반응(1)은 ${cs.pos}번 칸에 있고, 0·1번 칸이 첫 덩어리, 2·3번 칸이 둘째 덩어리입니다.`)}>
                   {cs.input.map((v, i) => (
                     <g key={i}>
                       <rect x={SX + i * C} y={y} width={C} height={C} fill={pairFill[i >> 1]} stroke={LINE} strokeWidth={1} pointerEvents="all" />
@@ -134,7 +134,7 @@ function Shift() {
                 </g>
                 <text x={(SX + 4 * C + OX) / 2} y={my - 7} textAnchor="middle" className={s.ts}>최댓값</text>
 
-                <g {...tipProps(`입력 ${cs.name}를 요약한 결과 (${cs.out.join(', ')})입니다. 첫 묶음의 최댓값 ${cs.out[0]}, 둘째 묶음의 최댓값 ${cs.out[1]}입니다.`)}>
+                <g {...tipProps(`입력 ${cs.name}를 요약한 결과 (${cs.out.join(', ')})입니다. 첫 덩어리의 최댓값 ${cs.out[0]}, 둘째 덩어리의 최댓값 ${cs.out[1]}입니다.`)}>
                   {cs.out.map((v, i) => (
                     <g key={i}>
                       <rect x={OX + i * C} y={y} width={C} height={C} fill={pairFill[i]} stroke={i === 0 ? CA : CC} strokeWidth={2} pointerEvents="all" />
@@ -152,8 +152,8 @@ function Shift() {
             );
           })}
 
-          <Label x={W / 2} y={TOP + 3 * ROW + 12} text="같은 묶음 안에서 움직이면 결과가 그대로입니다" size={12} fill={MUTED} tip={tipProps('이것이 이동 불변입니다. 한두 칸 어긋난 입력도 같은 묶음 안이면 요약 결과가 같습니다.')} />
-          <Label x={W / 2} y={TOP + 3 * ROW + 30} text="묶음 경계를 넘으면 결과가 바뀝니다" size={12} fill={MUTED} tip={tipProps('완전한 이동 불변은 아닙니다. 반응이 묶음 경계를 넘으면 다른 칸의 값이 바뀝니다.')} />
+          <Label x={W / 2} y={TOP + 3 * ROW + 12} text="같은 덩어리 안에서 움직이면 결과가 그대로입니다" size={12} fill={MUTED} tip={tipProps('이것이 이동 불변입니다. 한두 칸 어긋난 입력도 같은 덩어리 안이면 요약 결과가 같습니다.')} />
+          <Label x={W / 2} y={TOP + 3 * ROW + 30} text="덩어리 경계를 넘으면 결과가 바뀝니다" size={12} fill={MUTED} tip={tipProps('완전한 이동 불변은 아닙니다. 반응이 덩어리 경계를 넘으면 다른 칸의 값이 바뀝니다.')} />
         </svg>
         {tipLayer}
       </div>
