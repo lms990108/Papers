@@ -102,7 +102,7 @@ export default function KvCacheStoreExample() {
           <Txt x={305} y={66} small t="캐시 끝에 덧붙임" tip={tipProps('D의 key와 value 한 벌을 캐시 맨 끝에 붙입니다. 캐시는 3 token에서 4 token이 됩니다. 위쪽 두 칸이 아래 표의 D 줄에 들어갑니다.')} />
 
           {/* ---------- 표 머리글 ---------- */}
-          <Txt x={COL.tokenX + COL.tokenW / 2} y={92} small t="token" tip={tipProps('캐시에 쌓인 token입니다. A, B, C는 이전 단계까지 처리된 것이고 D가 방금 들어온 것입니다.')} />
+          <Txt x={COL.tokenX + COL.tokenW / 2} y={92} small t="token" tip={tipProps('캐시에 쌓인 token입니다. A, B, C는 이전 걸음까지 처리된 것이고 D가 방금 들어온 것입니다.')} />
           <Txt x={COL.keyX + COL.cellW / 2} y={92} small t="key" tip={tipProps('token마다 저장한 key 벡터(수 2개)입니다. query와 견주어 점수를 냅니다.')} />
           <Txt x={COL.valX + COL.cellW / 2} y={92} small t="value" tip={tipProps('token마다 저장한 value 벡터(수 2개)입니다. 비율대로 섞여 출력이 됩니다.')} />
           <StepDot x={COL.scoreX - 2} y={92} n={2} />
@@ -129,7 +129,7 @@ export default function KvCacheStoreExample() {
                   sw={row.fresh ? 2 : 1.5}
                   label={row.t}
                   bold
-                  tip={tipProps(row.fresh ? 'D는 방금 들어온 token이라 key와 value를 새로 계산했습니다(주황).' : `${row.t}는 이전 단계에서 처리한 token입니다. key와 value가 캐시에 있어서 읽기만 합니다(보라).`)}
+                  tip={tipProps(row.fresh ? 'D는 방금 들어온 token이라 key와 value를 새로 계산했습니다(주황).' : `${row.t}는 이전 걸음에서 처리한 token입니다. key와 value가 캐시에 있어서 읽기만 합니다(보라).`)}
                 />
                 <Box
                   x={COL.keyX}
@@ -206,9 +206,9 @@ export default function KvCacheStoreExample() {
           <Txt x={W / 2} y={262} small t="새로 계산한 것은 D의 벡터 세 개뿐이고, A, B, C는 읽기만 했습니다" />
 
           <rect x={12} y={272} width={12} height={12} rx={3} fill={kvFill(false)} stroke={kvStroke(false)} strokeWidth={1.5} />
-          <Txt x={30} y={282} anchor="start" small t="캐시에 있던 값" tip={tipProps('이전 단계까지 계산해 GPU 메모리에 남겨 둔 key와 value입니다.')} />
+          <Txt x={30} y={282} anchor="start" small t="캐시에 있던 값" tip={tipProps('이전 걸음까지 계산해 GPU 메모리에 남겨 둔 key와 value입니다.')} />
           <rect x={140} y={272} width={12} height={12} rx={3} fill={kvFill(true)} stroke={kvStroke(true)} strokeWidth={1.5} />
-          <Txt x={158} y={282} anchor="start" small t="이번에 새로 계산" tip={tipProps('이번 단계에서 새 token D의 몫으로 계산한 값입니다.')} />
+          <Txt x={158} y={282} anchor="start" small t="이번에 새로 계산" tip={tipProps('이번 걸음에서 새 token D의 몫으로 계산한 값입니다.')} />
         </svg>
         {tipLayer}
       </div>

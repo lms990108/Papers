@@ -113,12 +113,12 @@ function cellTip(withCache, state, tok, label, f, c) {
   if (f.kind === 'prefill') return `${what}입니다. prompt를 prefill로 한꺼번에 읽으면서 계산한 값입니다.`;
   const fresh = c === f.L - 1;
   if (withCache) {
-    if (state === 'cached') return `${what}입니다. 앞 step에서 계산해 캐시에 남겨 둔 값이라 이번에는 읽기만 합니다.`;
-    if (state === 'calc') return `${what}입니다. 이번 step에 새로 계산한 값이고, 계산 뒤 캐시에 덧붙입니다.`;
+    if (state === 'cached') return `${what}입니다. 앞 걸음에서 계산해 캐시에 남겨 둔 값이라 이번에는 읽기만 합니다.`;
+    if (state === 'calc') return `${what}입니다. 이번 걸음에 새로 계산한 값이고, 계산 뒤 캐시에 덧붙입니다.`;
     return `${what}입니다. 방금 들어온 token의 칸이라 아직 계산 전입니다.`;
   }
   if (state === 'calc') return fresh ? `${what}입니다. 이번에 들어온 token이라 새로 계산한 값입니다.` : `${what}입니다. 캐시가 없어서 앞 token인데도 이번에 다시 계산한 값입니다.`;
-  return fresh ? `${what}입니다. 방금 들어온 token의 칸이라 아직 계산 전입니다.` : `${what}입니다. 캐시가 없어서 앞 step의 값이 남아 있지 않습니다. 이번에 다시 계산해야 합니다.`;
+  return fresh ? `${what}입니다. 방금 들어온 token의 칸이라 아직 계산 전입니다.` : `${what}입니다. 캐시가 없어서 앞 걸음의 값이 남아 있지 않습니다. 이번에 다시 계산해야 합니다.`;
 }
 
 function Panel({title, color, counter, yTitle, yKey, yVal, states, L, still, f, withCache, tipProps, titleTip, counterTip}) {
@@ -222,7 +222,7 @@ export default function KvCacheAnim() {
           withCache
           tipProps={tipProps}
           titleTip="앞 token의 key와 value를 캐시에 남겨 두는 경우입니다. token이 붙을 때마다 새 token의 칸만 계산합니다."
-          counterTip={`이번 step에 한 연산 횟수입니다. token 하나는 4×4 가중치 16개에 곱셈과 덧셈을 한 번씩 해서 2 × 16 = ${OPS}번으로 셉니다.`}
+          counterTip={`이번 걸음에 한 연산 횟수입니다. token 하나는 4×4 가중치 16개에 곱셈과 덧셈을 한 번씩 해서 2 × 16 = ${OPS}번으로 셉니다.`}
         />
         <line x1={X0} y1={134} x2={colX(7) + CW} y2={134} stroke="var(--ifm-color-emphasis-300)" />
         <Panel
@@ -239,17 +239,17 @@ export default function KvCacheAnim() {
           withCache={false}
           tipProps={tipProps}
           titleTip="key와 value를 남겨 두지 않는 경우입니다. token이 붙을 때마다 앞 token까지 전부 다시 계산합니다."
-          counterTip={`이번 step에 한 연산 횟수입니다. token 하나가 ${OPS}번이고, 다시 계산할 token이 늘어 step마다 커집니다.`}
+          counterTip={`이번 걸음에 한 연산 횟수입니다. token 하나가 ${OPS}번이고, 다시 계산할 token이 늘어 걸음마다 커집니다.`}
         />
 
         <rect x={8} y={234} width={12} height={12} rx={3} strokeWidth={1.5} style={{fill: STYLE.calc.fill, stroke: STYLE.calc.stroke}} />
-        <g {...tipProps('이번 step에 계산한 칸입니다. 캐시 있음 줄에서는 새 token의 칸뿐이고, 캐시 없음 줄에서는 token 전체입니다.')}>
+        <g {...tipProps('이번 걸음에 계산한 칸입니다. 캐시 있음 줄에서는 새 token의 칸뿐이고, 캐시 없음 줄에서는 token 전체입니다.')}>
           <rect x={26} y={233} width={textWidth('이번에 계산', 11.5) + 4} height={15} fill="transparent" pointerEvents="all" />
           <text x={26} y={244} className={s.ts}>이번에 계산</text>
           <TipMark x={26} y={244} text="이번에 계산" size={11.5} anchor="start" />
         </g>
         <rect x={132} y={234} width={12} height={12} rx={3} strokeWidth={1.5} style={{fill: STYLE.cached.fill, stroke: STYLE.cached.stroke}} />
-        <g {...tipProps('앞 step에서 계산해 캐시에 남겨 둔 칸입니다. 다시 계산하지 않고 읽기만 합니다.')}>
+        <g {...tipProps('앞 걸음에서 계산해 캐시에 남겨 둔 칸입니다. 다시 계산하지 않고 읽기만 합니다.')}>
           <rect x={150} y={233} width={textWidth('캐시에서 읽음', 11.5) + 4} height={15} fill="transparent" pointerEvents="all" />
           <text x={150} y={244} className={s.ts}>캐시에서 읽음</text>
           <TipMark x={150} y={244} text="캐시에서 읽음" size={11.5} anchor="start" />

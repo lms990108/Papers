@@ -107,7 +107,7 @@ export default function PrefixMatch() {
   return (
     <Viz
       title="앞이 바뀌면 어디까지 hit인가"
-      caption="블록 하나는 4 token이고 글자는 블록의 내용(T 도구 정의, S system, U user, A assistant, R 도구 결과, D 시각, 작은 따옴표는 고친 내용)입니다. 그 아래의 네 자리 값이 hash입니다. 시각 추가를 고른 채 끝까지 따라가 보세요. 내용이 그대로인 블록도 hash가 달라지는 것을 확인한 뒤, 같은 방법으로 다른 변경을 비교해 보세요."
+      caption="블록 하나는 4 token이고 글자는 블록의 내용(T 도구 정의, S system, U user, A assistant, R 도구 결과, D 시각, 작은 따옴표는 고친 내용)입니다. 그 아래의 네 자리 값이 hash입니다. 아래 버튼으로 변경을 고르고 걸음을 눌러 가며 hit가 어디서 끊기는지 비교해 보세요."
     >
       <Controls>
         {SCENARIOS.map((x) => (

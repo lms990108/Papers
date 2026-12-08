@@ -10,7 +10,7 @@ import PytorchKernelTrips from '@site/src/components/viz/inference/PytorchKernel
 import PytorchBlockSkip from '@site/src/components/viz/inference/PytorchBlockSkip';
 import PytorchLogitsChunks from '@site/src/components/viz/inference/PytorchLogitsChunks';
 
-PyTorch는 LLM의 학습 코드와 많은 서빙 엔진이 올라가는 라이브러리입니다. 최근 릴리스에는 같은 계산을 메모리를 덜 옮기며 하게 해 주는 기능이 계속 들어왔습니다. 에이전트 개발자가 이 기능을 직접 쓸 일은 적습니다. 이 문서는 내가 쓰는 모델과 서빙 엔진 뒤에서 무슨 일이 일어나는지 아는 배경 지식입니다. 2026년 11월 기준 정리이고 기능 이름과 상태는 릴리스마다 바뀝니다.
+PyTorch는 LLM의 학습 코드와 많은 서빙 엔진이 올라가는 라이브러리입니다. 최근 릴리스에는 메모리를 덜 옮기며 같은 계산을 하게 해 주는 기능이 계속 들어왔습니다. 에이전트 개발자가 이 기능을 직접 쓸 일은 적습니다. 이 문서에서는 내가 쓰는 모델과 서빙 엔진 뒤에서 무슨 일이 일어나는지 배경 지식으로 알아 둡니다. 2026년 11월 기준 정리입니다. 기능 이름과 상태는 릴리스마다 바뀌니 실제로 쓰기 전에 PyTorch 공식 릴리스 노트를 확인합니다.
 
 에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
@@ -21,17 +21,13 @@ PyTorch는 LLM의 학습 코드와 많은 서빙 엔진이 올라가는 라이�
 
 ## 배경
 
-GPU에서 시간이 가는 곳은 계산보다 데이터를 옮기는 일일 때가 많습니다. [프리필과 디코드](./prefill-decode.md)에서 본 decode가 그 예였습니다. 그래서 최근 기능은 대부분 "무엇을 메모리에 쓰고 읽느냐"를 줄이는 쪽입니다. 풀려는 문제는 셋으로 나뉩니다.
+GPU에서는 계산보다 데이터를 옮기는 일에 시간이 더 가는 때가 많습니다. [프리필과 디코드](./prefill-decode.md)에서 본 decode가 그 예였습니다. 그래서 최근 기능은 대부분 "무엇을 메모리에 쓰고 읽느냐"를 줄이는 쪽입니다.
 
-- 연산마다 kernel(GPU에서 도는 함수 하나)이 따로 돌고 중간 결과가 메모리를 오갑니다. → torch.compile
-- 빠른 어텐션 kernel은 정해진 가림 규칙만 지원해서 새 규칙을 쓰려면 kernel을 새로 짜야 합니다. → FlexAttention, Helion
-- 모델이 커지면 가중치, 손실 계산, GPU 사이 통신이 메모리와 시간을 먹습니다. → float8, 손실 계산 fusion, 분산 학습
-
-첫째 항목이 어떤 모습인지 작은 예로 봅니다. kernel은 입력을 GPU 메모리에서 읽고 결과를 메모리에 씁니다. 여기서는 `x * w + b` 뒤에 sigmoid를 붙인 계산이고 x, w, b가 각각 100만 개 원소의 float32(4바이트)라서 텐서 하나가 4MB라고 합시다. 그림 위쪽의 상자가 연산마다 따로 도는 kernel이고 아래쪽 막대가 GPU 메모리입니다. 화살표는 텐서를 읽거나 쓰는 한 번입니다.
+가장 기본이 되는 낭비는 연산마다 kernel(GPU에서 도는 함수 하나)이 따로 돌고 중간 결과가 메모리를 오가는 것입니다. kernel은 입력을 GPU 메모리에서 읽고 결과를 메모리에 씁니다. 작은 예로 `x * w + b` 뒤에 sigmoid를 붙인 계산을 봅니다. sigmoid는 값을 0과 1 사이로 눌러 주는 함수로 \(1 / (1 + e^{-z})\)입니다. 0은 0.5, 2는 약 0.88, -2는 약 0.12가 됩니다. x, w, b는 각각 100만 개 원소의 float32(4바이트) 텐서(숫자 배열)라서 하나가 4MB입니다. 그림 위쪽의 상자가 연산마다 따로 도는 kernel이고 아래쪽 막대가 GPU 메모리입니다. 화살표는 텐서를 읽거나 쓰는 한 번입니다.
 
 <PytorchKernelTrips />
 
-주황 화살표 네 개가 입력도 최종 결과도 아닌 중간 결과 t1과 t2를 메모리에 썼다가 바로 다시 읽는 이동입니다. 화살표는 모두 8번이라 32MB를 오가고 kernel도 3번 시작합니다.
+주황 화살표 네 개는 중간 결과 t1과 t2를 메모리에 썼다가 바로 다시 읽는 이동입니다. t1과 t2는 입력도 최종 결과도 아닙니다. torch.compile이 이 이동을 없앱니다.
 
 ## 동작 방식
 
@@ -46,15 +42,15 @@ def f(x, w, b):
 g = torch.compile(f)   # 첫 호출에서 컴파일하고 이후엔 재사용합니다
 ```
 
-배경의 그림과 같은 예를 이어서 셉니다. 텐서 하나는 4MB입니다. 묶기 전에는 mul이 x, w를 읽고 결과를 쓰니 3번, add가 mul 결과와 b를 읽고 결과를 쓰니 3번, sigmoid가 add 결과를 읽고 결과를 쓰니 2번이라 합이 8번 = 32MB이고 kernel은 3개입니다. 묶은 뒤에는 x, w, b를 읽고 최종 결과만 쓰는 4번 = 16MB이고 kernel은 1개입니다.
+배경의 예를 셉니다. 묶기 전에는 mul이 x, w를 읽고 결과를 쓰니 3번, add가 mul 결과와 b를 읽고 결과를 쓰니 3번, sigmoid가 add 결과를 읽고 결과를 쓰니 2번이라 합이 8번 = 32MB이고 kernel은 3개입니다. 묶은 뒤에는 x, w, b를 읽고 최종 결과만 쓰는 4번 = 16MB이고 kernel은 1개입니다.
 
 <PytorchKernelTrips mode="after" />
 
-그림에서 주황 화살표가 사라진 것이 줄어든 몫입니다. 중간 결과 둘은 GPU 안의 빠른 저장소(register)에 머물고 메모리까지 가지 않습니다. 곱셈과 덧셈 횟수는 그대로이고 줄어드는 것은 메모리 왕복과 kernel 시작 비용입니다. PyTorch 공식 블로그의 같은 예(8번에서 4번)를 숫자만 붙여 따라간 것입니다.
+그림에서 사라진 주황 화살표가 줄어든 몫입니다. 중간 결과 둘은 GPU 안의 빠른 저장소(register)에 머물고 곱셈과 덧셈 횟수는 그대로입니다. 메모리 왕복과 kernel 시작 비용이 줄어듭니다. PyTorch 공식 블로그의 같은 예를 숫자만 붙여 따라간 것입니다.
 
 ### FlexAttention: 어텐션 변형을 짧은 함수로 씁니다
 
-[어텐션](../nlp/attention.md)에서 본 가림은 점수 표에서 뒤 token의 점수를 아주 작은 값으로 바꾸는 일이었습니다. FlashAttention 같은 빠른 구현은 이 표를 통째로 메모리에 만들지 않고 타일로 나눠 처리합니다. 대신 지원하는 가림과 편향이 정해져 있어서 sliding window와 문서 경계 가림을 섞은 새 변형은 kernel을 새로 써야 했습니다.
+[어텐션](../nlp/attention.md)에서 본 가림은 점수 표에서 뒤 token의 점수를 아주 작은 값으로 바꾸는 일이었습니다. FlashAttention 같은 빠른 구현은 이 표를 통째로 메모리에 만들지 않고 block(작은 조각)으로 나눠 처리합니다. 대신 지원하는 가림과 편향이 정해져 있어서 sliding window(가까운 최근 token만 읽는 가림)와 문서 경계 가림을 섞은 새 변형은 kernel을 새로 써야 했습니다.
 
 FlexAttention은 규칙을 파이썬 함수로 쓰면 torch.compile이 그 규칙이 들어간 어텐션 kernel을 만들고 backward(기울기 계산)도 자동으로 만듭니다. 함수는 두 종류입니다. `score_mod`는 점수를 고치는 함수이고 `mask_mod`는 (query 위치, key 위치)마다 "이 칸을 계산할까"를 True나 False로 답하는 함수입니다.
 
@@ -75,7 +71,7 @@ token 6개로 줄여 보면 계산할 칸은 36칸 중 15칸입니다. 그림에
 
 <PytorchBlockSkip />
 
-2칸씩 묶어 3x3 block으로 보면(그림의 굵은 테두리) 칸이 하나라도 True인 block은 (행, 열) 번호로 (0,0), (1,0), (1,1), (2,1), (2,2)의 5개입니다. 나머지 4개는 회색으로 칠한 block이고 통째로 건너뜁니다. 실제 기본 block은 128x128이라 건너뛰는 몫이 훨씬 큽니다. 같은 가림을 `score_mod`로 쓰면 결과는 같지만 건너뛸 block을 미리 알 수 없어서 가림만큼은 `mask_mod`로 쓰라고 공식 블로그가 권합니다.
+2칸씩 묶어 3x3 block으로 보면(그림의 굵은 테두리) 칸이 하나라도 True인 block은 (행, 열) 번호로 (0,0), (1,0), (1,1), (2,1), (2,2)의 5개입니다. 나머지 4개는 회색으로 칠한 block이고 통째로 건너뜁니다. 같은 가림을 `score_mod`로 쓰면 결과는 같지만 건너뛸 block을 미리 알 수 없습니다. 그래서 공식 블로그는 가림만큼은 `mask_mod`로 쓰라고 권합니다.
 
 2026년 3월 말의 PyTorch 2.11은 NVIDIA의 최근 GPU 세대인 Hopper와 Blackwell에서 FlexAttention이 FlashAttention-4 kernel을 쓰는 backend를 넣었습니다. 릴리스 노트가 불안정한 API로 분류한 기능입니다.
 
@@ -95,7 +91,7 @@ LLM 학습의 마지막은 hidden 벡터에 큰 행렬을 곱해 vocabulary 전�
 
 <PytorchLogitsChunks />
 
-PyTorch 2.13(2026년 7월)의 `nn.LinearCrossEntropyLoss`는 이 두 단계를 한 모듈로 합치고 그림 아래쪽처럼 vocabulary 축을 조각으로 나눠 처리합니다. 16,000개씩 8조각이면 한 번에 잡는 logits이 약 0.26GB입니다. 릴리스 블로그는 vocabulary가 큰 학습에서 GPU 메모리 최대치(peak)를 최대 약 4배 줄이면서 수치는 기존 경로와 같게 유지한다고 적었고 기존 `nn.Linear` + `nn.CrossEntropyLoss`를 바꿔 끼우는 용도라고 설명합니다. 역시 불안정한 API로 분류되어 있습니다. 학습용 손실 계산이라 추론에는 해당하지 않습니다.
+PyTorch 2.13(2026년 7월)의 `nn.LinearCrossEntropyLoss`는 이 두 단계를 한 모듈로 합치고 그림 아래쪽처럼 vocabulary 축을 조각으로 나눠 처리합니다. 16,000개씩 8조각이면 한 번에 잡는 logits이 \(8{,}192 \times 16{,}000 \times 2\)바이트로 약 0.26GB입니다. 릴리스 블로그는 vocabulary가 큰 학습에서 GPU 메모리 최대치(peak)를 최대 약 4배 줄이면서 수치는 기존 경로와 같게 유지한다고 적었습니다(logits 표만 보면 8분의 1이지만 최대치에는 가중치 같은 다른 메모리도 들어 있어 줄어드는 비율이 그보다 작습니다). 또 기존 `nn.Linear` + `nn.CrossEntropyLoss`를 바꿔 끼우는 용도라고 설명합니다. 역시 불안정한 API로 분류되어 있습니다. 학습용 손실 계산이라 추론에는 해당하지 않습니다.
 
 ### 분산 학습: FSDP2, DTensor, Monarch (배경 지식)
 
@@ -115,7 +111,7 @@ Monarch는 다른 문제를 풉니다. 기존 방식은 같은 스크립트를 �
    - 운영 코드에 넣기 전에 버전 고정
 3. 하드웨어와 입력 모양에 조건이 붙음
    - FlashAttention-4 backend는 Hopper와 Blackwell에서만 쓰임. `score_mod` 안의 파이썬 숫자 값이 바뀌면 초 단위로 재컴파일됨(원래의 Triton backend는 캡처한 텐서 값이 바뀌어도 재컴파일 불필요)
-   - torch.compile이 지원하지 않는 코드를 만나면 graph break로 묶기가 끊어짐
+   - torch.compile이 지원하지 않는 코드가 나오면 graph break로 묶기가 끊어짐
 
 ## 퀴즈
 
@@ -142,5 +138,3 @@ Monarch는 다른 문제를 풉니다. 기존 방식은 같은 스크립트를 �
 - 먼저 읽으면 좋은 페이지는 [KV cache](./kv-cache.md)와 [병렬화](./parallel.md)입니다.
 
 </details>
-
-2026년 11월 기준이며 릴리스마다 바뀌므로, 실제로 쓰기 전에 PyTorch 공식 릴리스 노트를 확인합니다.
