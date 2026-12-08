@@ -75,7 +75,7 @@ export default function AgentStackProblemSpots() {
   return (
     <Viz
       title="처음 만든 RAG가 운영에서 겪는 문제와 해결하는 부품"
-      caption="왼쪽은 코드 200줄짜리 처음 구조이고, 오른쪽 빨간 상자는 그 단계에서 운영 중에 나오는 문제입니다. 주황 번호는 해결하는 부품이며 아래 지도와 표의 번호와 같습니다. 이 부품이 모두 한꺼번에 필요한 것은 아닙니다."
+      caption="왼쪽은 코드 200줄짜리 처음 구조이고, 오른쪽 빨간 상자는 그 단계에서 운영 중에 나오는 문제이며 주황 번호가 해결하는 부품입니다."
     >
       <div className={s.tipWrap}>
         <svg

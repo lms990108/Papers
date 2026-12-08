@@ -3,7 +3,7 @@ import {Viz, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
 // 경쟁사 세 곳의 가격을 조사할 때, 에이전트 하나가 검색 결과 30,000 token을 모두 안는 경우(위)와
-// 하위 에이전트 셋이 각자 10,000 token을 읽고 요약 500 token씩만 주 에이전트에 올리는 경우(아래)를 비교하는 정적 그림.
+// 하위 에이전트 셋이 각자 10,000 token을 읽고 요약 500 token씩만 lead에 올리는 경우(아래)를 비교하는 정적 그림.
 // 막대 폭은 token에 비례한다(30,000 token = 400px). 색: 검색 결과 주황(--vb), 요약 초록(--vok).
 // 좌표: viewBox 460 x 308. 위 패널 y 0~112, 구분선 y 120, 아래 패널 y 128부터.
 
@@ -57,14 +57,14 @@ export default function MultiAgentContextSplit() {
   return (
     <Viz
       title="세 경쟁사를 조사할 때 context에 쌓이는 양"
-      caption="막대의 폭은 token 수에 비례합니다. 위: 에이전트 하나가 세 회사의 검색 결과를 모두 읽으면 context에 30,000 token이 쌓입니다. 아래: 하위 에이전트가 회사마다 자기 context에서 10,000 token을 읽고 요약 500 token만 돌려주면, 주 에이전트의 context에는 1,500 token만 올라옵니다. system prompt와 위임 메시지는 뺀 값이고, token 수는 설명을 위한 예입니다."
+      caption="막대의 폭은 token 수에 비례합니다. 위: 에이전트 하나가 세 회사의 검색 결과를 모두 읽으면 context에 30,000 token이 쌓입니다. 아래: 하위 에이전트가 회사마다 자기 context에서 10,000 token을 읽고 요약 500 token만 돌려주면, lead의 context에는 1,500 token만 올라옵니다. system prompt와 위임 메시지는 뺀 값이고, token 수는 설명을 위한 예입니다."
     >
       <div className={s.tipWrap}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label="위 그림은 에이전트 하나의 context에 A사, B사, C사의 검색 결과 10,000 token씩이 모두 쌓여 30,000 token이 되는 모습이다. 아래 그림은 하위 에이전트 셋이 각자 자기 context에서 검색 결과 10,000 token을 읽고, 요약 500 token씩만 주 에이전트에 돌려주어 주 에이전트의 context가 1,500 token이 되는 모습이다."
+          aria-label="위 그림은 에이전트 하나의 context에 A사, B사, C사의 검색 결과 10,000 token씩이 모두 쌓여 30,000 token이 되는 모습이다. 아래 그림은 하위 에이전트 셋이 각자 자기 context에서 검색 결과 10,000 token을 읽고, 요약 500 token씩만 lead에 돌려주어 lead의 context가 1,500 token이 되는 모습이다."
         >
           <defs>
             <marker id="macsArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -109,11 +109,11 @@ export default function MultiAgentContextSplit() {
             하위 에이전트로 나눌 때
           </text>
 
-          <g {...tipProps('일을 나눠 맡기고 결과를 종합하는 주 에이전트의 context입니다. 하위 에이전트가 읽은 원문은 오지 않고 요약만 올라옵니다.')}>
+          <g {...tipProps('일을 나눠 맡기고 결과를 종합하는 lead의 context입니다. 하위 에이전트가 읽은 원문은 오지 않고 요약만 올라옵니다.')}>
             <text x={BAR_X} y={B_LEAD_LABEL_Y} className={s.ts} style={{fontWeight: 700}}>
-              주 에이전트의 context
+              lead의 context
             </text>
-            <TipMark x={BAR_X} y={B_LEAD_LABEL_Y} text="주 에이전트의 context" size={11.5} bold anchor="start" dy={2.5} />
+            <TipMark x={BAR_X} y={B_LEAD_LABEL_Y} text="lead의 context" size={11.5} bold anchor="start" dy={2.5} />
           </g>
           {COMPANIES.map((c, i) => (
             <rect key={`lead-${c}`} x={leadX + i * SUM_W} y={B_LEAD_Y} width={SUM_W} height={BAR_H} fill={tint(COK, 40)} stroke={COK} strokeWidth={1} />
@@ -127,14 +127,14 @@ export default function MultiAgentContextSplit() {
             <TipMark x={leadX + leadW + 10} y={B_LEAD_Y + 19} text="요약 500 × 3 = 1,500" bold anchor="start" dy={3} />
           </g>
 
-          {/* 요약이 위로 모이는 선: 세 하위 에이전트에서 올라와 가로선에서 합쳐진 뒤 주 에이전트로 */}
+          {/* 요약이 위로 모이는 선: 세 하위 에이전트에서 올라와 가로선에서 합쳐진 뒤 lead로 */}
           <g fill="none" stroke={COK} strokeWidth={2} strokeLinejoin="round">
             {COMPANIES.map((c, i) => (
               <path key={`join-${c}`} d={`M${subX(i) + SEARCH_W / 2} ${B_SUB_Y - 2} V${B_JOIN_Y}`} />
             ))}
             <path d={`M${subX(COMPANIES.length - 1) + SEARCH_W / 2} ${B_JOIN_Y} H${leadX + leadW / 2} V${B_LEAD_Y + BAR_H + 3}`} markerEnd="url(#macsArrow)" />
           </g>
-          <g {...tipProps('하위 에이전트가 일을 마치고 요약 500 token씩만 주 에이전트에 돌려줍니다.')}>
+          <g {...tipProps('하위 에이전트가 일을 마치고 요약 500 token씩만 lead에 돌려줍니다.')}>
             <rect x={BAR_X + 80} y={B_JOIN_Y - 18} width={260} height={16} fill="none" pointerEvents="all" />
             <text x={CX} y={B_JOIN_Y - 7} textAnchor="middle" className={s.ts} style={{fill: COK, fontWeight: 700}}>
               요약만 올라감
@@ -143,7 +143,7 @@ export default function MultiAgentContextSplit() {
           </g>
 
           {COMPANIES.map((c, i) => (
-            <g key={`b-${c}`} {...tipProps(`${c}만 맡은 하위 에이전트의 context입니다. 검색 결과 10,000 token이 이 안에만 쌓이고 주 에이전트로는 가지 않습니다.`)}>
+            <g key={`b-${c}`} {...tipProps(`${c}만 맡은 하위 에이전트의 context입니다. 검색 결과 10,000 token이 이 안에만 쌓이고 lead로는 가지 않습니다.`)}>
               <rect x={subX(i)} y={B_SUB_Y} width={SEARCH_W} height={BAR_H} fill={tint(CB, 30)} stroke={CB} strokeWidth={1.5} pointerEvents="all" />
               <text x={subX(i) + SEARCH_W / 2} y={B_SUB_Y + 19} textAnchor="middle" className={s.t}>
                 {`${c} ${fmt(SEARCH)}`}

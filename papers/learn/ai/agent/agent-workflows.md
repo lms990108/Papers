@@ -31,7 +31,7 @@ LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노
 | orchestrator-workers | 중앙 LLM이 일을 쪼개 worker LLM에 맡기고 결과를 종합 | `Send`(항목마다 같은 노드를 한 번씩 돌림. 아래 "더 깊이" 참고) |
 | evaluator-optimizer | 한 LLM이 만들고 다른 LLM이 평가해 피드백을 주는 반복 | 평가 결과로 앞 노드로 되돌아가는 loop |
 
-같은 글은 "가능한 한 단순한 해법을 찾고, 복잡도는 결과가 눈에 띄게 좋아질 때만 늘리라"고 권합니다. 많은 응용에서는 검색과 예시를 붙여 LLM 호출 한 번을 다듬는 것으로 충분하다고도 씁니다. 그래서 LangGraph가 필요한 순간은 호출 한 번으로 안 되는 데다 단계가 늘어 코드로 관리하기 어려워진 뒤입니다.
+같은 글은 복잡도를 결과가 눈에 띄게 좋아질 때만 늘리라고 권합니다. 그래서 LangGraph가 필요한 순간은 호출 한 번으로 안 되는 데다 단계가 늘어 코드로 관리하기 어려워진 뒤입니다.
 
 ## 문제점
 
@@ -106,11 +106,11 @@ START → classify ─┬─ kind=refund → refund ─┬─ ok → END
                   └─ kind=faq    → faq → END
 ```
 
-노드 안의 가짜 분류를 실제 모델 호출로 바꾸면 이 모양이 routing 패턴입니다. 분류 결과를 정해진 enum으로 받으면 분기가 깨지지 않습니다. → [구조화 출력](./structured-output.md)
+노드 안의 가짜 분류를 실제 모델 호출로 바꾸면 이 모양이 routing 패턴입니다. 분류 결과를 enum(미리 정한 값 중 하나)으로 받으면 분기가 깨지지 않습니다. → [구조화 출력](./structured-output.md)
 
 ### 체크포인트: 멈췄다 이어 가기
 
-노드가 끝날 때마다 state를 저장하는 것이 checkpoint이고, 저장하는 쪽이 checkpointer입니다. `compile(checkpointer=...)`로 붙이고, 호출할 때 `thread_id`를 줍니다. thread는 한 작업(한 대화)의 체크포인트들을 묶는 이름입니다. 같은 `thread_id`로 다시 부르면 저장된 상태에서 이어집니다.
+노드가 끝날 때마다 state를 저장하는 것이 checkpoint이고 저장하는 쪽이 checkpointer입니다. `compile(checkpointer=...)`로 붙이고 호출할 때 `thread_id`를 줍니다. thread는 한 작업(한 대화)의 checkpoint들을 묶는 이름입니다. 같은 `thread_id`로 다시 부르면 저장된 상태에서 이어집니다.
 
 사람 승인은 노드 안의 `interrupt()`로 만듭니다. 그래프는 `prepare → approve → pay` 세 노드로 짰고, `approve`가 아래와 같습니다. 실행 결과도 직접 확인했습니다.
 
@@ -128,30 +128,28 @@ app.invoke(Command(resume=True), cfg)          # 같은 thread_id로 재개. int
 
 첫 호출은 `prepare`를 실행하고 `approve`에서 멈춥니다. 질문은 결과의 `__interrupt__`에 담겨 나옵니다. 재개하면 `pay`까지 돌고 `log`가 `['prepare', 'approve', 'pay']`가 됩니다. 이때 눈여겨볼 것은 `prepare`가 다시 돌지 않았고 `approve`는 처음부터 다시 돌았다는 점입니다. 공식 문서도 재개하면 노드가 `interrupt()` 줄이 아니라 노드의 처음부터 다시 실행된다고 설명합니다. 그래서 `interrupt()` 앞에 결제 호출 같은 부작용을 두면 두 번 일어납니다. 부작용은 `interrupt()` 뒤로 옮기거나 여러 번 해도 안전하게 만듭니다.
 
-실패에서의 재개도 같은 원리입니다. `step1 → step2`에서 `step2`가 예외를 냈을 때 체크포인트가 있으면 `app.get_state(cfg).next`가 `('step2',)`로 남습니다. 원인을 고치고 `app.invoke(None, cfg)`를 부르면 `step1`은 건너뛰고 `step2`부터 다시 돕니다. 일시적인 오류라면 노드에 `retry_policy=RetryPolicy(max_attempts=3)`를 줘서 노드 안에서 자동 재시도하게 할 수 있습니다. 공식 문서의 오류 처리 안내는 일시 오류는 retry policy, 모델이 고칠 수 있는 오류는 state에 적고 되돌려 보내기, 사람이 고칠 수 있는 오류는 `interrupt()`, 예상 못 한 오류(버그)는 그대로 실패시키기로 나눕니다.
+실패 뒤 재개도 같은 원리입니다. `step1 → step2`에서 `step2`가 예외를 냈을 때 checkpoint가 있으면 `app.get_state(cfg).next`가 `('step2',)`로 남습니다. 원인을 고치고 `app.invoke(None, cfg)`를 부르면 `step1`은 건너뛰고 `step2`부터 다시 돕니다. 일시적인 오류라면 노드에 `retry_policy=RetryPolicy(max_attempts=3)`를 줘서 노드 안에서 자동 재시도하게 할 수 있습니다. 공식 문서의 오류 처리 안내는 일시 오류는 retry policy, 모델이 고칠 수 있는 오류는 state에 적고 되돌려 보내기, 사람이 고칠 수 있는 오류는 `interrupt()`, 예상 못 한 오류(버그)는 그대로 실패시키기로 나눕니다.
 
-체크포인트가 쌓여 있으면 과거 시점으로 돌아가 다시 실행할 수도 있습니다. 공식 문서는 두 가지를 구분합니다.
+checkpoint가 쌓여 있으면 과거 시점으로 돌아가 다시 실행할 수도 있습니다. 공식 문서는 두 가지를 구분합니다.
 
 | 방식 | 호출 | 하는 일 |
 | --- | --- | --- |
-| replay | `app.invoke(None, 과거_체크포인트_config)` | 그 시점 뒤의 노드를 다시 실행. 앞 노드는 저장된 결과를 씀. LLM을 부르는 노드는 다시 부르므로 결과가 달라질 수 있음 |
-| fork | `app.update_state(과거_체크포인트_config, 새 값)` 후 `invoke(None, fork_config)` | 과거 시점에서 값을 바꿔 새 갈래를 만듦 |
+| replay | `app.invoke(None, 과거_checkpoint_config)` | 그 시점 뒤의 노드를 다시 실행. 앞 노드는 저장된 결과를 씀. LLM을 부르는 노드는 다시 부르므로 결과가 달라질 수 있음 |
+| fork | `app.update_state(과거_checkpoint_config, 새 값)` 후 `invoke(None, fork_config)` | 과거 시점에서 값을 바꿔 새 갈래를 만듦 |
 
-체크포인트 목록은 `app.get_state_history(cfg)`로 봅니다. 아래 그림은 위 그래프가 승인까지 받고 끝난 thread에서 `approve` 직전 체크포인트(초록 테두리)로 돌아가 두 방식으로 다시 시작한 모습입니다.
+checkpoint 목록은 `app.get_state_history(cfg)`로 봅니다. 아래 그림은 위 그래프가 승인까지 받고 끝난 thread에서 `approve` 직전 checkpoint(초록 테두리)로 돌아가 두 방식으로 다시 시작한 모습입니다.
 
 <WorkflowsReplayFork />
 
-그림 가운데 replay에서는 `approve`가 다시 돌고 `interrupt`도 다시 걸립니다. 아래 fork에서는 같은 지점에서 `amount`를 5,000으로 바꿨고 질문이 "5000원 환불 승인?"으로 바뀌어 나옵니다. 문서의 주의대로 `update_state`는 원래 thread를 되감는 기능이 아니고 기록을 새로 갈라 냅니다. 원래 기록은 그대로 남습니다. 이미 끝난 실행의 마지막 체크포인트(그림 맨 위 오른쪽의 `pay` 끝)에서 replay하면 다시 돌 노드가 없어 아무 일도 일어나지 않습니다.
+문서의 주의대로 `update_state`는 원래 thread를 되감는 기능이 아니고 기록을 새로 갈라 냅니다. 원래 기록은 그대로 남습니다. 이미 끝난 실행의 마지막 checkpoint(그림 맨 위 오른쪽의 `pay` 끝)에서 replay하면 다시 돌 노드가 없어 아무 일도 일어나지 않습니다.
 
-저장소는 공식 문서가 이렇게 안내합니다. `InMemorySaver`는 RAM에 두므로 재시작하면 사라지고 운영에는 맞지 않습니다. `SqliteSaver`는 파일 기반이라 개발용으로 권합니다. 운영에는 PostgreSQL 기반의 `PostgresSaver`를 권합니다. 대화가 길어지면 체크포인트가 쌓여 지연과 저장 비용이 늘 수 있어 정리 정책이 필요하다고도 적습니다.
+저장소는 공식 문서가 이렇게 안내합니다. `InMemorySaver`는 RAM에 두므로 재시작하면 사라지고 운영에는 맞지 않습니다. `SqliteSaver`는 파일 기반이라 개발용으로 권합니다. 운영에는 PostgreSQL 기반의 `PostgresSaver`를 권합니다. 대화가 길어지면 checkpoint가 쌓여 지연과 저장 비용이 늘 수 있어 정리 정책이 필요하다고도 적습니다.
 
 결과를 기다리지 않고 진행을 받아 보려면 `app.stream(...)`을 씁니다. `stream_mode="updates"`면 노드가 끝날 때마다 `{'prepare': {'log': ['prepare']}}` 같은 갱신분이 나오고, 멈춘 지점에서는 `__interrupt__` 항목이 나옵니다. 문서에는 `values`(매 단계의 전체 state), `messages`(LLM token), `custom` 같은 모드도 있습니다.
 
 ### 실행 따라가기
 
-아래 그림은 위의 두 예제를 한 걸음씩 재생합니다. 왼쪽이 그래프이고 오른쪽이 state와 checkpoint입니다. 주황 테두리가 방금 실행한 노드, 파랑이 이미 지난 노드와 edge, 점선이 아직 쓰이지 않은 conditional edge입니다. state 상자에서 주황 줄이 이번 노드가 바꾼 값이고 노드가 끝날 때마다 그 아래 checkpoint 목록이 한 줄씩 늘어납니다.
-
-보는 순서는 이렇습니다. 먼저 환불 문의에서 `ok=False` 때문에 `refund`가 한 번 더 도는 루프를 보고 배송 문의로 바꿔 같은 `classify`가 다른 edge를 고르는 모습을 확인해 보세요. 마지막 예에서는 `approve`에서 멈췄다가 재개할 때 어느 노드가 다시 도는지 보세요.
+아래 그림은 위의 두 예제를 한 걸음씩 재생합니다. 노드가 끝날 때마다 오른쪽 checkpoint 목록이 한 줄씩 늘어납니다. 환불 문의에서 `ok=False` 때문에 `refund`가 한 번 더 도는 루프를 보고 배송 문의로 바꿔 같은 `classify`가 다른 edge를 고르는 모습을 확인해 보세요. 마지막 예에서는 `approve`에서 멈췄다가 재개할 때 어느 노드가 다시 도는지 보세요.
 
 <StateGraphAnim />
 
@@ -161,7 +159,16 @@ app.invoke(Command(resume=True), cfg)          # 같은 thread_id로 재개. int
 
 ## 비용과 관측
 
-노드마다 모델 호출이 있으면 그래프가 커질수록 호출이 쌓입니다. 위 예제에서 모델 호출이 노드마다 하나씩이고 재시도를 최대 2번 허용하면 환불 경로의 최악 호출은 1(classify) + 3(refund) = 4번입니다. 분기와 재시도 상한은 비용 상한이기도 해서 그래프를 짤 때 같이 정합니다. 재시도 루프에는 횟수 상한을 두지 않으면 끝나지 않습니다.
+노드마다 모델 호출이 있으면 그래프가 커질수록 호출이 쌓입니다. 위 예제에서 노드 실행 한 번이 모델 호출 한 번이고 `refund`의 재시도를 최대 2번 허용한다고 하면, 환불 경로의 최악 호출 수는 이렇게 셉니다.
+
+```text
+classify          1번
+refund (처음)     1번
+refund (재시도)   2번
+합계              1 + 1 + 2 = 4번
+```
+
+분기와 재시도 상한은 비용 상한이기도 해서 그래프를 짤 때 같이 정합니다. 위 예제의 루프에는 상한이 없었고 이런 재시도 루프는 횟수 상한을 두지 않으면 끝나지 않습니다.
 
 실행 기록은 trace로 봅니다. 노드마다 입력, 출력, 걸린 시간, token이 나뉘어 남으면 어느 노드에서 비용이 새고 어디서 실패했는지 보입니다. → [에이전트 평가와 관측](../evaluation/agent-evaluation.md) LangChain 공식 문서는 LangSmith를 LangGraph와 다른 프레임워크에도 쓸 수 있는 trace, 평가, 배포 플랫폼으로 소개합니다.
 
@@ -171,7 +178,7 @@ LangGraph 말고 직접 짠 루프도 선택지입니다. Anthropic은 먼저 LL
 
 1. 재개하면 노드는 처음부터 다시 실행됨
    - `interrupt()`나 실패 지점에서 재개하면 그 노드의 앞부분이 다시 돎. 결제나 메일 발송은 `interrupt()` 뒤에 두거나 중복 실행해도 안전하게(멱등) 만듦
-   - 체크포인트는 노드 경계에 생기므로 노드를 크게 합칠수록 실패 때 반복하는 일이 늘어남
+   - checkpoint는 노드 경계에 생기므로 노드를 크게 합칠수록 실패 때 반복하는 일이 늘어남
 2. replay와 fork는 되감기가 아님
    - replay는 과거 시점 뒤의 LLM 호출을 다시 하므로 결과가 달라질 수 있고, interrupt도 다시 걸림. fork는 과거 시점에서 새 갈래를 만들 뿐 원래 기록은 그대로 둠
    - `thread_id`가 상태를 찾는 열쇠. 재개는 같은 값으로, 저장소는 운영에서 `InMemorySaver`가 아닌 것으로
