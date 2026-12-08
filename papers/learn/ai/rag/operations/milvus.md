@@ -9,12 +9,12 @@ import Quiz from '@site/src/components/viz/Quiz';
 import MilvusRoles from '@site/src/components/viz/ops/MilvusRoles';
 import MilvusLife from '@site/src/components/viz/ops/MilvusLife';
 
-Milvus는 벡터 검색 전용으로 만든 분산 데이터베이스입니다. 데이터는 오브젝트 스토리지(S3, MinIO)에 두고, 검색할 때는 QueryNode가 그 데이터를 메모리에 올려(load) 응답합니다. 그래서 용량 문제는 대부분 "QueryNode 메모리가 얼마나 필요한가"로 나타납니다.
+Milvus는 벡터 검색 전용으로 만든 분산 데이터베이스입니다. 데이터는 오브젝트 스토리지(S3, MinIO)에 두고 검색할 때는 Query Node가 그 데이터를 메모리에 올려(load) 응답합니다. 그래서 용량 문제는 대부분 "Query Node 메모리가 얼마나 필요한가"로 나타납니다.
 
 RAG나 에이전트를 만들 때 Milvus는 이런 상황에서 쓰입니다.
 
 - **인덱스 선택**: `HNSW`, `IVF_SQ8`, `DISKANN` 중 무엇을 고르느냐가 메모리를 몇 배씩 바꿉니다.
-- **QueryNode OOM**: 컬렉션을 load하는 순간 메모리가 모자라 노드가 죽습니다.
+- **Query Node OOM**: 컬렉션을 load하는 순간 메모리가 모자라 노드가 죽습니다.
 - **mmap·Tiered Storage**: 메모리를 줄이는 대신 지연을 내주는 설정입니다.
 - **재시작 후 지연**: 서비스를 올렸는데 load가 끝날 때까지 검색이 안 됩니다.
 
@@ -22,13 +22,13 @@ RAG나 에이전트를 만들 때 Milvus는 이런 상황에서 쓰입니다.
 
 ## 배경
 
-벡터를 수억 개 다루면 문제가 세 가지 생깁니다. 첫째, 한 대 메모리에 다 올라가지 않습니다. 둘째, 쓰기(색인)와 읽기(검색)가 같은 머신에서 서로 자원을 뺏습니다. 셋째, 인덱스를 만드는 일이 CPU를 오래 씁니다. 한 대짜리 라이브러리(FAISS 등)나 [Elasticsearch](./elasticsearch.md) 같은 범용 엔진에 벡터 검색을 추가해도 됩니다. 규모가 작을 때는 충분하지만, 인덱스 크기가 노드 메모리를 넘기면 노드를 키우거나 샤딩을 직접 짜야 합니다.
+벡터를 수억 개 다루면 인덱스가 한 대 메모리에 다 올라가지 않습니다. 게다가 쓰기(색인), 인덱스 빌드, 검색이 같은 머신의 CPU와 메모리를 서로 뺏습니다. 한 대짜리 라이브러리(FAISS 등)나 [Elasticsearch](./elasticsearch.md) 같은 범용 엔진에 벡터 검색을 붙이면 규모가 작을 때는 충분하지만 인덱스가 노드 메모리를 넘기면 노드를 키우거나 샤딩을 직접 짜야 합니다.
 
 Milvus는 역할을 나누는 쪽을 택했습니다. 쓰기를 받는 노드, 인덱스를 만드는 노드, 검색하는 노드를 분리하고, 원본 데이터는 값싼 오브젝트 스토리지에 둡니다. 아래 그림의 위쪽이 한 대에 모두 맡긴 경우이고, 아래쪽이 Milvus의 구성입니다.
 
 <MilvusRoles />
 
-위쪽에서는 세 일이 같은 CPU와 메모리를 나눠 쓰고, 1억 × 1024 HNSW 인덱스가 노드 메모리를 넘칩니다. 아래쪽에서는 인덱스가 Query Node 두 대에 나뉘어 올라가고 쓰기와 인덱스 빌드는 다른 노드가 맡습니다. 대신 구성요소가 많아 운영이 복잡하고, 검색 노드는 데이터를 메모리에 올려 두는 것이 기본이라 메모리 계산이 중요해집니다. 이 문서는 구조를 먼저 보고, 메모리가 어디서 커지는지 분해한 뒤, 줄이는 방법과 대가를 정리합니다.
+다만 구성요소가 많아 운영이 복잡합니다. 검색 노드는 데이터를 메모리에 올려 두는 것이 기본이라 메모리 계산이 중요해집니다.
 
 ## 구조
 
@@ -42,7 +42,7 @@ Milvus는 역할을 나누는 쪽을 택했습니다. 쓰기를 받는 노드, �
 | 종류 | 상태 | 누가 들고 있나 |
 | --- | --- | --- |
 | growing segment | 아직 오브젝트 스토리지에 저장되지 않은 새 데이터 | Streaming Node가 로드해 실시간 데이터를 유지 |
-| sealed segment | 저장이 끝나 수정 불가 | QueryNode가 로드. 인덱스는 sealed segment마다 따로 빌드 |
+| sealed segment | 저장이 끝나 수정 불가 | Query Node가 로드. 인덱스는 sealed segment마다 따로 빌드 |
 
 segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본 0.12)에 따라 1024MB × 0.12 = 약 123MB가 차면 seal(수정 불가로 닫음)됩니다. growing segment에도 임시 인덱스(interim index)가 쓰이는 설정이 있습니다(`queryNode.segcore.interimIndex.enableIndex`, 2.3 문서 기준 기본 true. 현재 버전 확인 필요).
 
@@ -54,7 +54,7 @@ segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본
 | Coordinator | 클러스터 구성과 작업 배정 |
 | Streaming Node | shard 단위 쓰기 일관성, growing 데이터, 저장(flush)해 sealed로 전환 |
 | Query Node | sealed segment를 로드해 검색에 응답 |
-| Data Node | compaction, 인덱스 빌드 같은 오프라인 작업 |
+| Data Node | compaction(작은 segment를 합치고 삭제된 데이터를 실제로 지우는 작업), 인덱스 빌드 같은 오프라인 작업 |
 | etcd | 메타데이터 저장, 서비스 등록 |
 | WAL | Woodpecker, Pulsar, Kafka 중 하나. 3.0 문서 기준 Standalone과 Distributed의 기본은 Woodpecker |
 | 오브젝트 스토리지 | MinIO, S3, Azure Blob. 데이터와 인덱스 파일의 원본 |
@@ -63,13 +63,13 @@ segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본
 
 이 구조에서 어느 시점에 어떤 데이터가 메모리에 올라오는지 아래 그림으로 따라갑니다. 왼쪽은 일을 하는 노드이고, 굵게 칠해진 노드가 그 단계의 담당입니다. 오른쪽 위는 오브젝트 스토리지, 오른쪽 아래는 RAM입니다. 막대의 숫자는 실제 용량이 아닌 임의 단위입니다. insert한 데이터는 growing segment로 RAM에 있다가 seal, 인덱스 빌드를 거쳐 오브젝트 스토리지에 놓이고, 4단계(load)가 되어서야 Query Node가 인덱스와 스칼라 필드를 RAM에 올립니다.
 
-단계는 자동으로 재생되고, 위쪽 버튼으로 멈추거나 한 걸음씩 넘길 수 있습니다. load 이후 단계에서 `mmap` 버튼을 눌러 보세요. load가 디스크 파일 매핑으로 바뀌어 RAM 상주 막대가 줄고, 매핑만 된 부분을 읽을 때 page fault가 나는 모습이 보입니다.
+load 이후 단계에서 `mmap` 버튼을 누르면 load가 디스크 파일 매핑으로 바뀌어 RAM 상주 막대가 줄고 매핑만 된 부분을 읽을 때 page fault가 나는 모습이 보입니다.
 
 <MilvusLife />
 
 ## 메모리가 커지는 이유
 
-공식 문서에 따르면 collection을 load하면 모든 필드의 원본 데이터와 인덱스 파일이 메모리에 올라옵니다(전체 load 모드). QueryNode 메모리는 이 조각의 합입니다.
+공식 문서에 따르면 collection을 load하면 모든 필드의 원본 데이터와 인덱스 파일이 메모리에 올라옵니다(전체 load 모드). Query Node 메모리는 이 조각의 합입니다.
 
 | 조각 | 설명 | 줄이는 방법 (대가) |
 | --- | --- | --- |
@@ -78,12 +78,20 @@ segment는 `dataCoord.segment.maxSize`(기본 1024MB)와 `sealProportion`(기본
 | primary key·스칼라 인덱스 | PK 조회와 필터용 인덱스(`INVERTED`, `BITMAP` 등) | 필터에 안 쓰는 필드는 인덱스 생략 |
 | growing segment 버퍼 | 아직 sealed되지 않은 새 데이터 | 쓰기 속도 조절, segment 설정 |
 | load 중 일시 피크 | 인덱스 파일을 받아 올리는 동안 임시 사용분 | 공식 수치 없음. 실측하고 여유 확보 |
-| replica | in-memory replica 하나마다 같은 segment가 다른 QueryNode에 또 로드됨 | replica 수 낮춤(가용성·QPS 하락) |
+| replica | in-memory replica 하나마다 같은 segment가 다른 Query Node에 또 로드됨 | replica 수 낮춤(가용성·QPS 하락) |
 | 쿼리 중 임시 버퍼 | topK, refine 후보 계산에 쓰는 임시 메모리 | topK, `refine_k` 낮춤 |
 
-가장 큰 조각은 인덱스입니다. 공식 문서의 계산법을 그대로 쓰면 1백만 개 × 128차원에서 HNSW는 그래프 128MB(벡터당 이웃 32개 × 4B)와 원본 512MB를 합해 640MB입니다. IVF 계열은 중심점, 할당 정보, 벡터 코드의 합입니다. 규모를 키운 계산은 아래 "규모 계산"에 있습니다.
+가장 큰 조각은 인덱스입니다. 공식 문서의 계산법을 1백만 개 × 128차원 HNSW에 적용하면 이렇습니다.
 
-스칼라 필드는 눈에 잘 안 띄지만 큽니다. 청크 본문(평균 2KB 가정)을 VARCHAR로 같이 넣으면 1억 개에서 200GB로, 양자화로 줄인 벡터보다 커질 수 있습니다. 본문은 오브젝트 스토리지나 DB에 두고 Milvus에는 ID만 두는 설계가 흔한 이유입니다.
+```text
+그래프  1,000,000 × (이웃 32개 × 4B) = 128MB
+원본    1,000,000 × (128차원 × 4B)   = 512MB
+합                                   = 640MB
+```
+
+IVF 계열은 중심점, 할당 정보, 벡터 코드의 합입니다. 규모를 키운 계산은 아래 "규모 계산"에 있습니다.
+
+스칼라 필드는 눈에 잘 안 띄지만 큽니다. 청크 본문(평균 2KB 가정)을 VARCHAR로 같이 넣으면 1억 × 2KB = 200GB로, 양자화로 줄인 벡터보다 커질 수 있습니다. 본문은 오브젝트 스토리지나 DB에 두고 Milvus에는 ID만 두는 설계가 흔한 이유입니다.
 
 ## 줄이는 방법
 
@@ -127,7 +135,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 - 문서 FAQ는 mmap에 HNSW를 권합니다. IVF 계열은 성능이 크게 떨어졌다고 적습니다.
 - 메모리가 충분하면 메모리 전용과 성능이 비슷하고, 부족하면 성능이 나빠집니다. 문서의 예로 2 CPU, 8GB 구성에서 최대 4배 데이터를 올릴 수 있다고 합니다. 로컬 저장소는 NVMe를 권합니다.
 
-**Tiered Storage**(2.6.4+)는 load 방식을 바꿉니다. 전체 load는 QueryNode가 segment의 모든 필드와 인덱스를 올리지만, Tiered Storage는 metadata만 올리고 필드는 chunk 단위, 인덱스는 segment 단위로 필요할 때 가져옵니다. 메모리나 디스크가 watermark(예시 설정: 메모리 0.80에서 시작, 0.75에서 중단)를 넘으면 LRU(가장 오래 안 쓴 것부터)로 내보냅니다. 공식 FAQ가 밝히듯 항상 빠른 것은 아니고, cold 데이터를 건드리는 쿼리는 지연이 늘어 지연에 민감한 워크로드는 전체 load를 권합니다. QueryNode 자원을 다른 워크로드와 나눠 쓰면 용량 판단이 틀려 죽을 수 있습니다. 3.0 계열에는 컬럼 그룹을 첫 접근 때까지 미루는 lazy loading 옵션도 릴리스 노트에 나옵니다(3.0.4).
+**Tiered Storage**(2.6.4+)는 load 방식을 바꿉니다. 전체 load는 Query Node가 segment의 모든 필드와 인덱스를 올리지만 Tiered Storage는 metadata만 올리고 필드는 chunk 단위, 인덱스는 segment 단위로 필요할 때 가져옵니다. 메모리나 디스크가 watermark(사용률 한계선, 예시 설정: 0.80에서 내보내기 시작, 0.75에서 중단)를 넘으면 LRU(가장 오래 안 쓴 것부터)로 내보냅니다. 공식 FAQ가 밝히듯 항상 빠르지는 않습니다. cold 데이터를 건드리는 쿼리는 지연이 늘어 지연에 민감한 워크로드는 전체 load를 권합니다. Query Node 자원을 다른 워크로드와 나눠 쓰면 용량 판단이 틀려 죽을 수 있습니다. 3.0 계열에는 lazy loading 옵션도 릴리스 노트에 나옵니다(3.0.4). 컬럼 그룹을 첫 접근 때까지 미루는 옵션입니다.
 
 ## 인덱스 종류
 
@@ -152,11 +160,11 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 
 ## 규모 계산
 
-공통 시나리오(청크 1억 개, 1024차원 FP32)의 QueryNode 메모리(replica 1)입니다. 계산 가정은 이렇습니다.
+공통 시나리오(청크 1억 개, 1024차원 FP32)의 Query Node 메모리(replica 1)입니다. 계산 가정은 이렇습니다.
 
 - 벡터 원본은 4,096B이고 GB는 10^9입니다.
 - HNSW 그래프는 공식 예시대로 벡터당 이웃 32개 × 4B = 128B(12.8GB)입니다.
-- IVF는 `nlist = 65,536`(중심점 65,536 × 1024 × 4B = 약 0.27GB)과 벡터당 할당 2B(그 벡터가 속한 군집 번호로, 군집이 65,536개 이하라 2B)를 더했습니다.
+- IVF는 `nlist = 65,536`(군집 수)을 씁니다. 중심점은 65,536 × 1024 × 4B = 약 0.27GB이고 벡터당 할당은 그 벡터가 속한 군집 번호로 군집이 65,536개 이하라 2B이므로 1억 × 2B = 0.2GB입니다.
 - PQ는 `m = 128`, `nbits = 8`(벡터당 128B), RaBitQ는 1비트(벡터당 128B)입니다.
 - refine 데이터는 인덱스에 포함되어 메모리에 올라간다고 가정했습니다.
 - 스칼라 필드는 별도로 적었고, 본문은 청크당 2KB 가정입니다.
@@ -164,16 +172,16 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 | 인덱스 | 구성 | 메모리 | 원본 대비 |
 | --- | --- | --- | --- |
 | `FLAT` | 원본 | 409.6GB | 100% |
-| `IVF_FLAT` | 원본 + 중심점 + 할당 | 410.1GB | 100% |
+| `IVF_FLAT` | 409.6GB + 중심점 0.27GB + 할당 0.2GB | 410.1GB | 100% |
 | `HNSW` | 원본 + 그래프 12.8GB | 422.4GB | 103% |
-| `IVF_SQ8` | 102.4GB + 중심점 + 할당 | 102.9GB | 25% |
+| `IVF_SQ8` | 102.4GB + 중심점 0.27GB + 할당 0.2GB | 102.9GB | 25% |
 | `HNSW_SQ` (SQ8) | 102.4GB + 그래프 12.8GB | 115.2GB | 28% |
 | `HNSW_SQ` (SQ4U) | 51.2GB + 그래프 12.8GB | 64.0GB | 16% |
 | `HNSW_SQ` (SQ8) + refine FP32 | 위 + 원본 409.6GB | 524.8GB | 128% |
 | `HNSW_PQ` (`m=128`) | 12.8GB + 그래프 12.8GB | 25.6GB | 6% |
-| `IVF_PQ` (`m=128`) | 12.8GB + 중심점 + 할당 | 13.3GB | 3% |
-| `IVF_RABITQ` | 12.8GB + 중심점 + 할당 | 13.3GB | 3% |
-| `IVF_RABITQ` + refine SQ8 | 위 + 102.4GB | 115.7GB | 28% |
+| `IVF_PQ` (`m=128`) | 12.8GB + 중심점 0.27GB + 할당 0.2GB | 13.3GB | 3% |
+| `IVF_RABITQ` | 12.8GB + 중심점 0.27GB + 할당 0.2GB | 13.3GB | 3% |
+| `IVF_RABITQ` + refine SQ8 | 13.3GB + 102.4GB | 115.7GB | 28% |
 | `DISKANN` | PQ 코드(비율 0.125) | 51.2GB (+ 캐시 설정분) | 12.5% |
 | 스칼라(PK int64 / 본문 2KB) | | 0.8GB / 200GB | |
 
@@ -182,8 +190,8 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 - **그래프는 양자화로 안 줄어듭니다.** `HNSW`에서 `HNSW_SQ`(SQ8)로 가면 422.4GB가 115.2GB로 줄지만, 12.8GB 그래프는 그대로입니다. 압축률이 높아질수록 그래프 비중이 커집니다.
 - **refine은 메모리를 되돌립니다.** FP32 refine 데이터가 메모리에 올라가면 양자화의 이득이 사라집니다. mmap으로 refine 데이터를 디스크에 두는 식의 조합은 버전별 동작을 확인하고 측정합니다.
 - **replica 2면 표의 값이 2배입니다.** `HNSW`는 844.8GB입니다.
-- **DiskANN의 디스크**는 원본과 그래프(`max_degree` 기본 56 × 4B = 224B/벡터)로 약 432GB입니다. 이 값은 공식 파라미터로 계산한 추정이고 실제 파일 크기는 다를 수 있습니다.
-- **양자화 인덱스에서 원본 벡터 필드를 따로 올리는지**는 버전과 설정에 따라 달라질 수 있어 이 표에 넣지 않았습니다. QueryNode 메모리를 실측해 확인합니다.
+- **DiskANN의 디스크**는 원본 409.6GB와 그래프(`max_degree` 기본 56 × 4B = 224B/벡터, 1억 개에서 22.4GB)로 약 432GB입니다. 이 값은 공식 파라미터로 계산한 추정이고 실제 파일 크기는 다를 수 있습니다.
+- **양자화 인덱스에서 원본 벡터 필드를 따로 올리는지**는 버전과 설정에 따라 달라질 수 있어 이 표에 넣지 않았습니다. Query Node 메모리를 실측해 확인합니다.
 
 노드 수, 여유율, 용량 계산 절차는 [용량 산정](./capacity-planning.md)을 봅니다.
 
@@ -192,7 +200,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 - **delete는 soft입니다.** 삭제는 표시만 하고 compaction이 실제로 정리합니다. 설정 `dataCoord.compaction.single.ratio.threshold` 기본값이 0.2입니다(문서는 단일 compaction 시작 비율이라고만 설명). compaction으로 새 segment가 생기면 옛 segment는 `Dropped`가 되고, GC가 `dataCoord.gc.dropTolerance`(기본 10,800초, 3시간) 뒤에 지웁니다. 삭제한 뒤에도 오브젝트 스토리지 용량은 바로 줄지 않습니다.
 - **compaction이 끝나면** 새 segment가 인덱싱되고 Coordinator가 handoff로 옛 segment를 대체합니다. 대량 삭제 직후에는 이 전환 구간의 메모리와 빌드 부하를 모니터링합니다.
 - **인덱스 빌드 시간.** 인덱스는 sealed segment마다 Data Node가 만듭니다. `efConstruction`이 높거나 `HNSW_SQ`처럼 양자화가 붙으면 빌드가 길어집니다. 인덱스 종류를 바꾸면 전체를 다시 빌드합니다.
-- **load 시간.** QueryNode가 오브젝트 스토리지에서 인덱스와 원본을 받아 올려야 검색이 됩니다. 재시작 후 서비스 재개까지의 시간은 데이터 크기에 비례합니다. 공식 문서 수치는 없으므로 운영 규모로 재야 합니다. Tiered Storage와 warm up이 이 시간을 줄이는 수단입니다.
+- **load 시간.** Query Node가 오브젝트 스토리지에서 인덱스와 원본을 받아 올려야 검색이 됩니다. 재시작 후 서비스 재개까지의 시간은 데이터 크기에 비례합니다. 공식 문서 수치는 없으므로 운영 규모로 재야 합니다. Tiered Storage와 warm up이 이 시간을 줄이는 수단입니다.
 - **consistency level.** 방금 쓴 데이터가 검색에 얼마나 빨리 보이는지 정하는 설정입니다. 기본은 bounded staleness(정해진 범위의 지연을 허용)이고 strong, session, eventually도 있습니다. 문서는 테스트 때 strong을 권하고, 지연은 strong에서 늘어납니다. 방금 쓴 데이터가 검색에 안 보인다면 일관성 수준을 의심합니다.
 - **멀티테넌시.** 테넌트를 collection으로 나눌지 partition key로 나눌지는 [필터·하이브리드 검색](./filtered-hybrid-search.md)에서 비교합니다.
 - **버전 확인.** 최신 문서 계열(3.0)과 옛 글은 구성요소 설명(Streaming Node, WAL 기본값)이 다를 수 있습니다. 쓰는 버전의 문서와 대조합니다.
@@ -210,7 +218,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 
 ## 정리
 
-1. Milvus 용량은 QueryNode 메모리로 계산
+1. Milvus 용량은 Query Node 메모리로 계산
    - load하면 모든 필드의 원본과 인덱스가 올라감. 본문 VARCHAR가 벡터보다 클 수 있음
    - replica 하나마다 같은 데이터가 한 벌 더 올라가므로 곱하기
 2. 인덱스 종류가 메모리를 몇 배씩 바꿈
@@ -240,7 +248,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 \text{HNSW} = N \cdot d \cdot 4\text{B} + N \cdot \text{(이웃 수)} \cdot 4\text{B}
 \]
 
-중심점은 `nlist × d × 4B`, 할당은 `nlist`가 65,536 이하이면 벡터당 2B로 잡았습니다(문서 예시는 `nlist` 2,000에서 2B). refine 오버헤드는 topK × 확대 배수 × `d` × 4B로 작아서(예: 50개 × 128차원 × 4B = 25.6KB) 규모 계산에서는 무시했습니다.
+중심점은 `nlist × d × 4B`입니다(할당 2B의 근거는 문서 예시가 `nlist` 2,000에서 2B로 잡은 것입니다). refine 오버헤드는 topK × 확대 배수 × `d` × 4B로 작아서(예: 50개 × 128차원 × 4B = 25.6KB) 규모 계산에서는 무시했습니다.
 
 버전 차이도 있습니다. mmap 설정은 2.4.10에서 `mmapEnabled` 하나가 네 개 키로 나뉘었습니다. Tiered Storage와 AISAQ는 2.6.4+, `SQ4U`는 2.6.8+, 3.0 계열(최신 확인 v3.0.5, 2026-10-30)에서는 Woodpecker가 기본 WAL이고 Standalone은 임베디드로 동작합니다. 위 표의 DiskANN 디스크 크기처럼 공식 문서에 수치가 없는 값은 추정이므로 운영 전에 측정합니다. 벤더가 낸 QPS·지연 수치는 조건이 달라 일반화하지 않았습니다.
 
