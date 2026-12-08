@@ -145,7 +145,7 @@ export default function AdaBoostRoundsAnim() {
   return (
     <Viz
       title="AdaBoost 세 라운드: 가중치와 합친 판정이 바뀌는 과정"
-      caption="같은 과정을 자동으로 되풀이해 보여 줍니다. 모든 값은 본문 표와 같고, 소수 셋째 자리(판정 막대는 둘째 자리)에서 반올림했습니다."
+      caption="같은 과정을 자동으로 되풀이해 보여 줍니다. 모든 값은 본문 칠판 계산과 같고, 소수 셋째 자리(판정 막대는 둘째 자리)에서 반올림했습니다."
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
