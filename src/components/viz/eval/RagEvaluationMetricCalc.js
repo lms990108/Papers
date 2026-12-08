@@ -158,7 +158,7 @@ export default function RagEvaluationMetricCalc() {
   return (
     <Viz
       title="규정 청크 두 개로 세 가지 점수 계산하기"
-      caption="① 답의 주장 4개 중 3개가 청크에서 뒷받침되면 faithfulness 0.75. ② reference의 주장 3개 중 검색된 청크로 나오는 것이 2개이면 context recall 0.67. ③ 같은 청크라도 쓸모 있는 청크가 위에 있으면 context precision이 높습니다. ✓와 ✗는 LLM의 판정을 가정한 값입니다."
+      caption="위에서부터 faithfulness, context recall, context precision을 계산합니다. ✓와 ✗는 LLM의 판정을 가정한 값입니다."
     >
       <div className={s.tipWrap}>
         <svg
