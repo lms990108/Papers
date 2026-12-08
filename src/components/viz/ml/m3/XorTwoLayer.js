@@ -4,7 +4,7 @@ import {useSvgTip} from '../../SvgTip';
 import TipLabel from '../m2/TipLabel';
 import {makeFrame, clipLine} from './geom';
 
-// 입력 네 점과 정답(XOR). 첫 단계 h1 = [x1+x2-0.5>0], h2 = [x1+x2-1.5>0]가 점을 옮깁니다.
+// 입력 네 점과 정답(XOR). 첫째 층 h1 = [x1+x2-0.5>0], h2 = [x1+x2-1.5>0]가 점을 옮깁니다.
 const PTS = [[0, 0], [1, 0], [0, 1], [1, 1]];
 const XOR = [0, 1, 1, 0];
 const MOVED = PTS.map((p) => [p[0] + p[1] - 0.5 > 0 ? 1 : 0, p[0] + p[1] - 1.5 > 0 ? 1 : 0]);
@@ -94,13 +94,13 @@ export default function XorTwoLayer() {
     {name: 'h₁ 경계', a: 1, b: 1, c: -0.5, tx: -0.45, ty: 1.12, dash: true, tip: 'h₁ = [x₁ + x₂ − 0.5 > 0]의 경계입니다. 이 선의 위쪽이면 h₁이 1입니다. 둘 중 하나라도 1이면 1이 되는 OR 역할입니다.'},
     {name: 'h₂ 경계', a: 1, b: 1, c: -1.5, tx: 1.15, ty: 0.4, dash: true, tip: 'h₂ = [x₁ + x₂ − 1.5 > 0]의 경계입니다. 이 선의 위쪽이면 h₂가 1입니다. 둘 다 1일 때만 1이 되는 AND 역할입니다.'},
   ];
-  const rightLines = [{name: 'h₁−h₂−0.5=0', a: 1, b: -1, c: -0.5, tx: 1.48, ty: 1.22, anchor: 'end', op: Math.max(0, (t - 0.8) / 0.2), tip: '둘째 단계의 경계입니다. h₁ − h₂ − 0.5가 0보다 크면(h₁이 1이고 h₂가 0이면) 1로 읽습니다. 이 직선 하나로 정답 1인 점과 0인 점이 갈립니다.'}];
-  const ptTip = (i) => `리뷰: ${POINT_DESC[i]}, 정답 ${XOR[i]}입니다. 첫 단계를 거치면 (h₁, h₂) = (${MOVED[i][0]}, ${MOVED[i][1]}) 자리로 옮겨집니다.`;
+  const rightLines = [{name: 'h₁−h₂−0.5=0', a: 1, b: -1, c: -0.5, tx: 1.48, ty: 1.22, anchor: 'end', op: Math.max(0, (t - 0.8) / 0.2), tip: '둘째 층의 경계입니다. h₁ − h₂ − 0.5가 0보다 크면(h₁이 1이고 h₂가 0이면) 1로 읽습니다. 이 직선 하나로 정답 1인 점과 0인 점이 갈립니다.'}];
+  const ptTip = (i) => `리뷰: ${POINT_DESC[i]}, 정답 ${XOR[i]}입니다. 첫째 층을 거치면 (h₁, h₂) = (${MOVED[i][0]}, ${MOVED[i][1]}) 자리로 옮겨집니다.`;
 
   return (
     <Viz
-      title="첫 단계가 점을 옮기면 직선 하나로 갈립니다"
-      caption="점 안의 숫자와 색이 XOR의 정답입니다(주황 1, 파랑 0). 왼쪽의 점선 두 개가 첫 단계의 단위 h₁(x₁+x₂=0.5), h₂(x₁+x₂=1.5)의 경계이고, 옮기기를 누르면 점이 (x₁, x₂) 자리에서 (h₁, h₂) 자리로 미끄러집니다. 값은 본문과 같습니다."
+      title="첫째 층이 점을 옮기면 직선 하나로 갈립니다"
+      caption="점 안의 숫자와 색이 XOR의 정답입니다(주황 1, 파랑 0). 왼쪽의 점선 두 개가 첫째 층의 단위 h₁(x₁+x₂=0.5), h₂(x₁+x₂=1.5)의 경계입니다."
     >
       <Controls>
         <Btn on={!done} onClick={play}>옮기기 (다시 보기)</Btn>
@@ -109,11 +109,11 @@ export default function XorTwoLayer() {
       <div className={s.two}>
         <div>
           <div className={s.ts}>입력 평면 (x₁, x₂)</div>
-          <Plane pts={PTS} lines={leftLines} xName="x₁" yName="x₂" tipProps={tipProps} ptTip={ptTip} xTip={'가로축 x₁입니다. 리뷰에 "좋다"가 나온 횟수(0 또는 1)입니다.'} yTip={'세로축 x₂입니다. 리뷰에 "나쁘다"가 나온 횟수(0 또는 1)입니다.'} label="입력 평면의 네 점과 첫 단계 경계 두 개: 대각선의 두 점이 같은 답이라 직선 하나로 못 가름" />
+          <Plane pts={PTS} lines={leftLines} xName="x₁" yName="x₂" tipProps={tipProps} ptTip={ptTip} xTip={'가로축 x₁입니다. 리뷰에 "좋다"가 나온 횟수(0 또는 1)입니다.'} yTip={'세로축 x₂입니다. 리뷰에 "나쁘다"가 나온 횟수(0 또는 1)입니다.'} label="입력 평면의 네 점과 첫째 층 경계 두 개: 대각선의 두 점이 같은 답이라 직선 하나로 못 가름" />
         </div>
         <div>
-          <div className={s.ts}>옮긴 평면 (h₁, h₂)와 둘째 단계의 직선</div>
-          <Plane pts={moving} lines={rightLines} xName="h₁" yName="h₂" merged={done} tipProps={tipProps} ptTip={ptTip} xTip="가로축 h₁입니다. 첫 단계 단위 h₁의 출력(0 또는 1)으로, x₁ + x₂ − 0.5가 0보다 크면 1입니다." yTip="세로축 h₂입니다. 첫 단계 단위 h₂의 출력(0 또는 1)으로, x₁ + x₂ − 1.5가 0보다 크면 1입니다." label="옮긴 평면의 점과 둘째 단계 직선 h1 - h2 - 0.5 = 0" />
+          <div className={s.ts}>옮긴 평면 (h₁, h₂)와 둘째 층의 직선</div>
+          <Plane pts={moving} lines={rightLines} xName="h₁" yName="h₂" merged={done} tipProps={tipProps} ptTip={ptTip} xTip="가로축 h₁입니다. 첫째 층 단위 h₁의 출력(0 또는 1)으로, x₁ + x₂ − 0.5가 0보다 크면 1입니다." yTip="세로축 h₂입니다. 첫째 층 단위 h₂의 출력(0 또는 1)으로, x₁ + x₂ − 1.5가 0보다 크면 1입니다." label="옮긴 평면의 점과 둘째 층 직선 h1 - h2 - 0.5 = 0" />
         </div>
       </div>
       {tipLayer}
