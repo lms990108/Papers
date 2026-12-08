@@ -21,6 +21,8 @@ export function Viz({title, caption, children}) {
     if (!el) return undefined;
     const apply = () => {
       el.querySelectorAll('svg[viewBox]').forEach((sv) => {
+        // 수식(KaTeX)의 제곱근 기호 등은 viewBox가 매우 넓은 작은 SVG라 그림으로 치지 않는다.
+        if (sv.closest('.katex')) return;
         const vb = sv.viewBox && sv.viewBox.baseVal;
         if (!vb) return;
         if (vb.width >= WIDE_VIEWBOX) {

@@ -115,7 +115,7 @@ export default function EmbeddingSituation() {
   return (
     <Viz
       title="같은 세 단어를 번호, 원-핫, 임베딩으로 바꿔 비교하기"
-      caption="사전은 단어 5개짜리 장난감이고, 임베딩은 2칸짜리 장난감 값입니다. 원-핫은 어떤 쌍이든 똑같이 멀고, 번호는 뜻과 상관없이 가깝거나 멀어 보입니다. 임베딩은 뜻이 비슷한 좋다와 훌륭하다가 가깝습니다."
+      caption="사전은 단어 5개짜리 장난감이고, 임베딩은 2칸짜리 장난감 값입니다. 코사인은 두 벡터가 같은 방향을 가리키는 정도입니다."
     >
       <div className={s.tipWrap}>
         <svg

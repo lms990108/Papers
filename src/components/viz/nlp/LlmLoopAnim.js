@@ -253,7 +253,7 @@ function SceneB({ph, still}) {
       className={s.svg}
       style={{maxWidth: 520, margin: '0 auto', display: 'block'}}
       role="img"
-      aria-label="단계마다 도구 결과 2,000 token씩 context window에 쌓여 10번째 요청에서 한도 20,000 token에 닿고 답을 쓸 칸이 없어지는 과정"
+      aria-label="요청마다 도구 결과 2,000 token씩 context window에 쌓여 10번째 요청에서 한도 20,000 token에 닿고 답을 쓸 칸이 없어지는 과정"
     >
       <g {...tipProps(`context window의 한도입니다. 설명하려고 ${comma(LIMIT_B)} token으로 정했고, 칸 하나가 도구 결과 ${comma(STEP)} token입니다. 실제 한도는 모델마다 다릅니다.`)}>
         <text x={10} y={16} className={s.ts}>context window: 한도 {comma(LIMIT_B)} token (설명용), 한 칸 = {comma(STEP)} token</text>

@@ -42,22 +42,22 @@ function caption(t, k) {
     const tail = r.f === 0
       ? (r.prev === 0 ? ' f = 0이면 이전 값을 지웁니다. 지금은 이전 값이 0이라 달라지는 것은 없습니다.' : ' f = 0이라 이전 값이 지워집니다.')
       : ' f = 1이라 이전 값이 그대로 지나갑니다.';
-    return `시점 ${t}, 잊는 문: 잊는 문 값은 f = ${num(r.f)}이고, 이전 통로 값은 c = ${num(r.prev)}입니다. 둘을 곱하면 ${num(r.f)} × ${num(r.prev)} = ${num(r.fc)}.${tail}`;
+    return `자리 ${t}, 잊는 문: 잊는 문 값은 f = ${num(r.f)}이고, 이전 통로 값은 c = ${num(r.prev)}입니다. 둘을 곱하면 ${num(r.f)} × ${num(r.prev)} = ${num(r.fc)}.${tail}`;
   }
   if (k === 2) {
     const tail = r.i === 1
       ? ' i = 1이라 문이 완전히 열려 새 내용이 통째로 들어옵니다.'
       : ' i = 0이라 g가 얼마든 하나도 들어오지 않습니다.';
-    return `시점 ${t}, 넣는 문: 넣는 문 값은 i = ${num(r.i)}이고, 새 내용은 g = ${num(r.g)}입니다. 둘을 곱하면 ${num(r.i)} × ${paren(r.g)} = ${num(r.ig)}.${tail}`;
+    return `자리 ${t}, 넣는 문: 넣는 문 값은 i = ${num(r.i)}이고, 새 내용은 g = ${num(r.g)}입니다. 둘을 곱하면 ${num(r.i)} × ${paren(r.g)} = ${num(r.ig)}.${tail}`;
   }
   if (k === 3) {
     const tail = t === 1 ? ' 통로에 1이 저장되었습니다.' : ` 통로 값이 ${num(r.c)} 그대로입니다. 이전 값이 곱셈 한 번(×${num(r.f)})만 거쳐 넘어왔습니다.`;
-    return `시점 ${t}, 더하기: 새 c = ${num(r.fc)} + ${num(r.ig)} = ${num(r.c)}.${tail}`;
+    return `자리 ${t}, 더하기: 새 c = ${num(r.fc)} + ${num(r.ig)} = ${num(r.c)}.${tail}`;
   }
   const tail = r.o === 0
     ? ` o = 0이라 통로에 ${num(r.c)}이 들어 있어도 밖으로 나가지 않습니다.`
     : ` o = 1이라 문이 열려 h = ${num(r.h)}가 나갑니다. 첫 자리에서 저장한 값이 두 자리를 건너 나온 것입니다.`;
-  return `시점 ${t}, 내보내는 문: h = ${num(r.o)} × tanh(${num(r.c)}) = ${num(r.o)} × ${num(r.th)} = ${num(r.h)}.${tail}`;
+  return `자리 ${t}, 내보내는 문: h = ${num(r.o)} × tanh(${num(r.c)}) = ${num(r.o)} × ${num(r.th)} = ${num(r.h)}.${tail}`;
 }
 
 // hover 설명 (tip: tipProps가 돌려준 props)
@@ -66,7 +66,7 @@ const TIP_TANH = '통로 값 c를 -1과 1 사이로 누르는 함수입니다. �
 const TIP_PLUS = '넣는 문에서 온 i × g를 통로에 더하는 자리입니다.';
 const TIP_MUL_F = '잊는 문입니다. 이전 통로 값 c에 f를 곱합니다. f가 1이면 그대로 지나가고 0이면 지워집니다.';
 const TIP_MUL_O = '내보내는 문입니다. tanh(c)에 o를 곱해 밖으로 나갈 값 h를 만듭니다.';
-const tipTime = (t) => `시점 ${t}: 문장의 ${t}번째 자리입니다. 한 자리마다 통로 c가 한 번 갱신됩니다.`;
+const tipTime = (t) => `자리 ${t}: 문장의 ${t}번째 token을 읽는 자리입니다. 한 자리마다 통로 c가 한 번 갱신됩니다.`;
 const tipF = (r) => `잊는 문 값 f = ${num(r.f)}입니다. 0과 1 사이의 수이고 이전 통로 값에 곱해집니다.`;
 const tipFC = (r) => `f × 이전 c = ${num(r.f)} × ${num(r.prev)} = ${num(r.fc)}입니다. 이전 통로 값 중 남는 양입니다.`;
 const tipIG = (r) => `i × g = ${num(r.i)} × ${paren(r.g)} = ${num(r.ig)}입니다. 통로에 새로 더해지는 양입니다.`;
@@ -169,12 +169,12 @@ export default function LstmGatesAnim() {
   const reached = (t, k) => p >= (t - 1) * 4 + k;
   const isActive = (t, k) => p === (t - 1) * 4 + k;
 
-  const status = ph.t === 0 ? '시작' : `시점 ${ph.t} · ${NAMES[ph.k - 1]}`;
+  const status = ph.t === 0 ? '시작' : `자리 ${ph.t} · ${NAMES[ph.k - 1]}`;
 
   return (
     <Viz
       title="장단기 메모리: 통로 c가 네 자리를 지나는 과정"
-      caption="값은 본문 표와 같습니다. 둘째~넷째 자리의 g(0.8, -0.6, 0.4)는 i = 0이면 g가 얼마든 결과가 같다는 것을 보이려고 고른 값입니다."
+      caption="값은 그림 아래 표와 같습니다."
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
@@ -216,8 +216,8 @@ export default function LstmGatesAnim() {
           return (
             <g key={t}>
               <g {...tipProps(tipTime(t))}>
-                <text x={bp + 46} y={16} textAnchor="middle" className={s.ts} style={{fontWeight: 700}}>시점 {t}</text>
-                <TipMark x={bp + 46} y={16} text={`시점 ${t}`} size={11.5} bold />
+                <text x={bp + 46} y={16} textAnchor="middle" className={s.ts} style={{fontWeight: 700}}>자리 {t}</text>
+                <TipMark x={bp + 46} y={16} text={`자리 ${t}`} size={11.5} bold />
               </g>
               {/* 잊는 문 */}
               <line x1={xf} y1={93} x2={xf} y2={HY + 10} stroke={orange} strokeWidth={2} style={{opacity: reached(t, 1) ? 1 : 0.2, transition: tr || 'opacity 500ms ease'}} />
