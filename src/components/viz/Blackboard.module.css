@@ -118,6 +118,8 @@
     grid-column: 2 / -1;
     padding: 0 0 6px 14px;
     margin-top: -3px;
+    /* 설명 글이 칸 폭을 넓히지 않고 수식 폭 안에서 줄바꿈되게 한다. */
+    contain: inline-size;
   }
   .noteEmpty {
     display: none;

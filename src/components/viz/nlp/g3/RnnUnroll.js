@@ -78,7 +78,7 @@ export default function RnnUnroll() {
   return (
     <Viz
       title="시간 순서로 펼친 순환 신경망"
-      caption="‘처음으로’를 누른 뒤 ‘다음 token’으로 한 칸씩 읽어 보세요. 상태 h는 직전 상태에 w = 0.5를 곱하고 지금 token을 더한 뒤 tanh로 누른 값입니다. tanh는 값을 -1과 1 사이로 누르는 함수이고, h0은 시작 상태([0, 0])입니다. 파랑이 상태의 첫째 칸, 보라가 둘째 칸입니다. 본문의 계산 예(오늘, 날씨, 좋다)입니다."
+      caption="‘처음으로’를 누른 뒤 ‘다음 token’으로 한 칸씩 읽어 보세요. 상태 h는 직전 상태에 w = 0.5를 곱하고 지금 token을 더한 뒤 tanh로 누른 값입니다. h0은 시작 상태([0, 0])입니다. 파랑이 상태의 첫째 칸, 보라가 둘째 칸입니다. 본문의 계산 예(오늘, 날씨, 좋다)입니다."
     >
       <Controls>
         <Btn onClick={() => setT(Math.min(3, t + 1))}>다음 token</Btn>

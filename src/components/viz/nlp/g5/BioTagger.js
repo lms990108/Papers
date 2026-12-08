@@ -13,16 +13,16 @@ const PRESETS = [
 // hover 풀이: 표지 버튼과 표 머리글. 설명이 있는 머리글에는 점선 밑줄을 긋는다.
 const MARK = {cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3};
 const TAG_TIP = {
-  O: 'O(outside): 이름이 아닌 칸입니다. 이 token은 어떤 이름에도 속하지 않습니다.',
-  'B-LOC': 'B-LOC: 장소 이름이 시작되는 칸(begin)입니다. 장소 이름은 항상 B-LOC에서 시작합니다.',
-  'I-LOC': 'I-LOC: 장소 이름의 속(inside)입니다. 바로 앞 칸이 B-LOC나 I-LOC일 때만 올 수 있습니다.',
-  'B-PER': 'B-PER: 사람 이름이 시작되는 칸(begin)입니다. 사람 이름은 항상 B-PER에서 시작합니다.',
-  'I-PER': 'I-PER: 사람 이름의 속(inside)입니다. 바로 앞 칸이 B-PER나 I-PER일 때만 올 수 있습니다.',
+  O: 'O(outside): 개체가 아닌 칸입니다. 이 token은 어떤 개체에도 속하지 않습니다.',
+  'B-LOC': 'B-LOC: 장소 개체가 시작되는 칸(begin)입니다. 장소 개체는 항상 B-LOC에서 시작합니다.',
+  'I-LOC': 'I-LOC: 장소 개체의 속(inside)입니다. 바로 앞 칸이 B-LOC나 I-LOC일 때만 올 수 있습니다.',
+  'B-PER': 'B-PER: 사람 개체가 시작되는 칸(begin)입니다. 사람 개체는 항상 B-PER에서 시작합니다.',
+  'I-PER': 'I-PER: 사람 개체의 속(inside)입니다. 바로 앞 칸이 B-PER나 I-PER일 때만 올 수 있습니다.',
 };
 const TH_TIP = {
-  name: '추출된 이름: 표지 열에서 B로 시작해 같은 종류의 I가 이어지는 동안을 한 구간으로 묶어 꺼낸 이름입니다.',
-  kind: '종류: 이름의 종류입니다. LOC는 장소, PER는 사람입니다.',
-  span: '구간: 문장에서 그 이름이 차지하는 단어 번호입니다. 번호는 1부터 셉니다.',
+  name: '추출된 개체: 표지 열에서 B로 시작해 같은 종류의 I가 이어지는 동안을 한 구간으로 묶어 꺼낸 개체입니다.',
+  kind: '종류: 개체의 종류입니다. LOC는 장소, PER는 사람입니다.',
+  span: '구간: 문장에서 그 개체가 차지하는 단어 번호입니다. 번호는 1부터 셉니다.',
 };
 const WORD_TIP = (w) => `${w}: token 하나입니다. 아래 버튼으로 이 token의 표지를 바꿉니다.`;
 
@@ -74,7 +74,7 @@ export default function BioTagger() {
 
   return (
     <Viz
-      title="표지를 눌러 바꾸고, 추출되는 이름 보기"
+      title="표지를 눌러 바꾸고, 추출되는 개체 보기"
       caption="단어 아래 표지 버튼을 누르면 O, B-LOC, I-LOC, B-PER, I-PER 순서로 바뀝니다. 규칙에 어긋난 칸은 빨간 글씨와 설명으로 표시합니다."
     >
       <Controls>
@@ -127,7 +127,7 @@ export default function BioTagger() {
       <table className={s.grid}>
         <thead>
           <tr>
-            <th>{T('name', '추출된 이름')}</th>
+            <th>{T('name', '추출된 개체')}</th>
             <th>{T('kind', '종류')}</th>
             <th>{T('span', '구간')}</th>
           </tr>
@@ -145,7 +145,7 @@ export default function BioTagger() {
             ))
           ) : (
             <tr>
-              <td colSpan={3}>추출된 이름이 없습니다 (전부 O)</td>
+              <td colSpan={3}>추출된 개체가 없습니다 (전부 O)</td>
             </tr>
           )}
         </tbody>
@@ -157,13 +157,13 @@ export default function BioTagger() {
             .map((i) => {
               const t = tags[i];
               const prev = i === 0 ? '문장 앞(O)' : words[i - 1] + '의 ' + tags[i - 1];
-              return words[i] + '의 ' + t + ' 앞이 ' + prev + '이라 ' + t.slice(2) + ' 이름의 시작이 없습니다';
+              return words[i] + '의 ' + t + ' 앞이 ' + prev + '이라 ' + t.slice(2) + ' 개체의 시작이 없습니다';
             })
             .join('. ')}
           . I는 같은 종류의 B나 I 바로 뒤에서만 올 수 있습니다.
         </Note>
       ) : (
-        <Note>규칙에 맞는 표지 열입니다. B는 이름의 시작, I는 그 이름의 속, O는 이름이 아닌 칸입니다.</Note>
+        <Note>규칙에 맞는 표지 열입니다. B는 개체의 시작, I는 그 개체의 속, O는 개체가 아닌 칸입니다.</Note>
       )}
       {tipLayer}
       </div>
