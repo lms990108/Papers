@@ -1,0 +1,45 @@
+.term {
+  position: relative;
+  cursor: help;
+  text-decoration: underline dotted var(--ifm-color-emphasis-600);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.term:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* 상자 모양은 viz.module.css의 .tip과 같은 값 */
+.tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  display: none;
+  width: max-content;
+  max-width: 280px;
+  padding: 6px 10px;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  font-size: 0.8rem;
+  font-weight: var(--ifm-font-weight-normal);
+  font-style: normal;
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: none;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  cursor: default;
+}
+
+.tip.tipOn {
+  display: block;
+}
