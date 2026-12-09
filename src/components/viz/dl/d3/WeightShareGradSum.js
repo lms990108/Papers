@@ -109,7 +109,7 @@ export default function WeightShareGradSum() {
           <text x={14} y={176} className={s.ts}>자리 2는 줄이라고 합니다.</text>
           <text x={14} y={218} className={s.ts}>learning rate 0.1</text>
 
-          <Label x={W / 2} y={254} text="자리마다 따로 고쳤다면 0.9와 0.05로 갈라집니다" size={12} fill={MUTED} tip={tipProps('w를 자리별로 따로 고치면 자리 1은 0.5 − 0.1 × (−4.0) = 0.9, 자리 2는 0.5 − 0.1 × 4.5 = 0.05가 되어 같은 검출기라는 전제가 깨집니다.')} />
+          <Label x={W / 2} y={254} text="자리마다 따로 고쳤다면 0.9와 0.05로 갈라집니다" size={12} fill={MUTED} tip={tipProps('w를 자리별로 따로 고치면 자리 1은 0.5 − 0.1 × (−4.0) = 0.9, 자리 2는 0.5 − 0.1 × 4.5 = 0.05가 되어 같은 w 하나를 쓴다는 전제가 깨집니다.')} />
         </svg>
         {tipLayer}
       </div>
