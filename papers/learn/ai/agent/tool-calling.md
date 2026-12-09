@@ -10,19 +10,20 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import ToolCallFlow from '@site/src/components/viz/agent/ToolCallFlow';
 import ToolCallingManualVsApi from '@site/src/components/viz/agent/ToolCallingManualVsApi';
+import Term from '@site/src/components/Term';
 
-tool calling은 모델이 "이 도구를 이 인자로 불러 달라"는 요청을 정해진 모양으로 출력하고, 호출자(harness)가 그것을 실행해 결과를 다음 요청에 돌려주는 규격입니다. 모델은 실행하지 않습니다. 2026년 12월 기준 정리이고 필드 이름과 지원 범위는 제공사 문서에서 확인한 내용이라 바뀔 수 있습니다. 예제의 모델 이름은 `MODEL_ID`로 적었습니다.
+tool calling은 모델이 "이 도구를 이 인자로 불러 달라"는 요청을 정해진 모양으로 출력하고, 호출자(<Term>harness</Term>)가 그것을 실행해 결과를 다음 요청에 돌려주는 규격입니다. 모델은 실행하지 않습니다. 2026년 12월 기준 정리이고 필드 이름과 지원 범위는 제공사 문서에서 확인한 내용이라 바뀔 수 있습니다. 예제의 모델 이름은 `MODEL_ID`로 적었습니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
-- **도구 정의 작성**: 이름, description, 입력 schema를 쓰는 일이 도구 선택 정확도를 좌우합니다.
+- **도구 정의 작성**: 이름, description, 입력 <Term>schema</Term>를 쓰는 일이 도구 선택 정확도를 좌우합니다.
 - **호출 loop 구현**: 응답에서 호출을 꺼내 실행하고 결과를 붙여 다시 부르는 코드입니다. → [에이전트와 도구](./agents-and-tools.md)
 - **오류 처리**: 인자가 틀리거나 도구가 실패했을 때 모델이 고치게 할지 멈출지 정합니다.
-- **도구가 많아졌을 때**: MCP 서버를 붙이면 정의가 수십 개로 늘어 token과 선택 정확도에 영향을 줍니다. → [MCP](./mcp.md)
+- **도구가 많아졌을 때**: <Term>MCP</Term> 서버를 붙이면 정의가 수십 개로 늘어 <Term>token</Term>과 선택 정확도에 영향을 줍니다. → [MCP](./mcp.md)
 
 ## 한계
 
-모델은 내 시스템의 데이터를 모르고 DB를 조회하지도 못합니다. 필요한 자료를 prompt에 미리 붙일 수 있지만 무엇이 필요한지 미리 알 때만 통합니다. 연차 질문에 전 직원의 연차 표를 붙일 수는 없습니다.
+모델은 내 시스템의 데이터를 모르고 DB를 조회하지도 못합니다. 필요한 자료를 <Term>prompt</Term>에 미리 붙일 수 있지만 무엇이 필요한지 미리 알 때만 통합니다. 연차 질문에 전 직원의 연차 표를 붙일 수는 없습니다.
 
 이번에는 모델에게 "조회가 필요하면 JSON을 써 줘"라고 부탁하고 그 글을 직접 파싱해 함수를 불러 봅시다. 되기는 하지만 문제가 세 가지 있습니다. 형식이 가끔 어긋납니다(`{"user": me}`처럼 따옴표가 빠지거나 앞에 설명 문장이 붙습니다). 도구 목록을 prompt에 어떻게 적을지, 결과를 어떤 모양으로 돌려줄지를 서비스마다 새로 정해야 합니다. 호출과 결과가 짝이 맞는지, 한 번에 여러 개를 불렀는지도 직접 추적해야 합니다.
 
@@ -30,7 +31,7 @@ tool calling은 모델이 "이 도구를 이 인자로 불러 달라"는 요청�
 
 <ToolCallingManualVsApi />
 
-tool calling은 이 세 가지를 API 규격이 맡게 한 것입니다. 서비스마다 파싱 규칙을 새로 정하지 않아도 됩니다. 인자가 schema와 틀리지 않게 강제하는 옵션(strict)은 [구조화 출력](./structured-output.md)과 같은 기술을 씁니다.
+tool calling은 이 세 가지를 API 규격이 맡게 한 것입니다. 서비스마다 파싱 규칙을 새로 정하지 않아도 됩니다. 인자가 schema와 틀리지 않게 강제하는 옵션(<Term>strict</Term>)은 [구조화 출력](./structured-output.md)과 같은 기술을 씁니다.
 
 ## 한 번의 왕복
 
@@ -43,7 +44,7 @@ tool calling은 이 세 가지를 API 규격이 맡게 한 것입니다. 서비�
 4. 요청: 지금까지의 메시지 전부 + 결과 → 모델이 답하거나 호출을 또 출력
 ```
 
-아래 그림은 이 네 단계를 "이번 달 연차 며칠 남았고, 공휴일은 언제야?"라는 질문으로 걸음마다 보여 줍니다. 도구는 `get_leave_balance`, `get_holidays` 두 개입니다. 왼쪽 세 칸은 지금 일하는 쪽(모델, harness, 도구)이고 불이 켜진 칸이 이번 걸음의 주인입니다. 오른쪽이 모델을 부를 때마다 통째로 보내는 메시지 목록이며 화면 아래 두 줄은 이번 걸음에서 모델이 한 일과 harness가 한 일을 나눠 적습니다. `정상`을 끝까지 보면 두 호출이 서로 독립이라 한 번에 나오고 결과도 한 메시지로 모여 돌아옵니다. 이 병렬 호출은 아래 "호출 제어"에서 다시 다룹니다.
+아래 그림은 이 네 단계를 "이번 달 연차 며칠 남았고, 공휴일은 언제야?"라는 질문으로 걸음마다 보여 줍니다. 도구는 `get_leave_balance`, `get_holidays` 두 개입니다. 왼쪽 세 칸은 지금 일하는 쪽(모델, harness, 도구)이고 불이 켜진 칸이 이번 걸음의 주인입니다. 오른쪽이 모델을 부를 때마다 통째로 보내는 메시지 목록이며 화면 아래 두 줄은 이번 걸음에서 모델이 한 일과 harness가 한 일을 나눠 적습니다. `정상`을 끝까지 보면 두 호출이 서로 독립이라 한 번에 나오고 결과도 한 메시지로 모여 돌아옵니다. 이 <Term>병렬 호출</Term>은 아래 "호출 제어"에서 다시 다룹니다.
 
 <ToolCallFlow />
 
@@ -116,7 +117,7 @@ OpenAI Responses API는 모양이 다릅니다. 도구 정의에 `type: "functio
 | 결과를 담는 곳 | `user` 메시지 안의 `tool_result` 블록 | `input` 목록의 `function_call_output` 항목 |
 | 호출이 있다는 신호 | `stop_reason: "tool_use"` | `output`에 `function_call` 항목이 있음 |
 
-OpenAI는 모델의 `response.output` 항목들을 `input` 목록에 먼저 붙인 뒤 `function_call_output`을 덧붙여 보냅니다. 추론 모델은 호출과 함께 온 reasoning 항목도 같이 돌려줘야 한다고 문서가 적습니다. Google Gemini도 같은 구조입니다. Interactions API 문서에서는 `function_call` 단계가 오고 `function_result`에 `call_id`와 `result`를 담아 돌려줍니다.
+OpenAI는 모델의 `response.output` 항목들을 `input` 목록에 먼저 붙인 뒤 `function_call_output`을 덧붙여 보냅니다. <Term>추론 모델</Term>은 호출과 함께 온 reasoning 항목도 같이 돌려줘야 한다고 문서가 적습니다. Google Gemini도 같은 구조입니다. Interactions API 문서에서는 `function_call` 단계가 오고 `function_result`에 `call_id`와 `result`를 담아 돌려줍니다.
 
 ## 도구 정의 쓰기
 
@@ -127,7 +128,7 @@ OpenAI는 모델의 `response.output` 항목들을 `input` 목록에 먼저 붙�
 | 이름 | 동사로 시작하고 서비스를 앞에 붙임(`hr_get_leave_balance`). Anthropic은 `^[a-zA-Z0-9_-]{1,128}$` 규칙 | `tool1`, `query` |
 | description | 무엇을 하는지, 언제 쓰는지, 언제 쓰지 않는지, 돌려주지 않는 정보 | "연차 조회" |
 | 파라미터 | 형식과 예(`YYYY-MM`), 생략하면 어떻게 되는지 | 설명 없는 `string` |
-| enum, required | 고를 수 있는 값은 enum, 꼭 필요한 값은 required | 자유 문자열로 열어 둠 |
+| <Term>enum</Term>, required | 고를 수 있는 값은 enum, 꼭 필요한 값은 required | 자유 문자열로 열어 둠 |
 | 반환 값 | 다음 판단에 필요한 필드만. 안정적인 식별자(slug, UUID) | DB 행 전체, 내부 코드 |
 
 OpenAI 문서도 같은 방향입니다. 언제 쓰고 언제 쓰지 않을지 적고, enum과 객체 구조로 잘못된 상태를 막고, 코드가 이미 아는 값은 모델에게 채우게 하지 말라고 합니다. 이미 아는 값의 예로 현재 로그인한 사용자의 사번을 들 수 있습니다. 인자로 받지 않고 harness가 넣습니다.
@@ -138,7 +139,7 @@ OpenAI 문서도 같은 방향입니다. 언제 쓰고 언제 쓰지 않을지 �
 - Anthropic: 도구가 30~50개를 넘으면 선택 정확도가 떨어진다고 적습니다. 비슷한 동작은 `action` 파라미터를 둔 도구 하나로 합치라고 권합니다(`create_pr`, `review_pr`, `merge_pr` 대신 `pr` 하나).
 - Google: 대략 20~30개를 넘으면 도구 검색(retrieval)을 고려하라고 합니다.
 
-대응은 두 가지입니다. 이번 요청에 필요한 도구만 `tools`에 넣거나, 공식 tool search 기능으로 정의를 필요할 때 불러옵니다. Anthropic은 도구에 `defer_loading: true`를 두고 `tool_search_tool_regex_20251119` 또는 `tool_search_tool_bm25_20251119` 도구를 함께 넣습니다. 모델이 검색해서 찾은 도구만 context에 들어옵니다(기본 5개까지). 단 정의 전체는 매 요청에 여전히 보내야 하고 자주 쓰는 도구 3~5개는 deferred로 두지 않기를 권합니다. OpenAI도 `defer_loading: true`와 `namespace`로 비슷한 기능을 제공하고 문서는 이를 `gpt-5.4` 이후 모델로 적습니다. 지원 모델은 바뀌므로 쓰기 전에 확인합니다.
+대응은 두 가지입니다. 이번 요청에 필요한 도구만 `tools`에 넣거나, 공식 <Term>tool search</Term> 기능으로 정의를 필요할 때 불러옵니다. Anthropic은 도구에 `defer_loading: true`를 두고 `tool_search_tool_regex_20251119` 또는 `tool_search_tool_bm25_20251119` 도구를 함께 넣습니다. 모델이 검색해서 찾은 도구만 <Term>context</Term>에 들어옵니다(기본 5개까지). 단 정의 전체는 매 요청에 여전히 보내야 하고 자주 쓰는 도구 3~5개는 deferred로 두지 않기를 권합니다. OpenAI도 `defer_loading: true`와 `namespace`로 비슷한 기능을 제공하고 문서는 이를 `gpt-5.4` 이후 모델로 적습니다. 지원 모델은 바뀌므로 쓰기 전에 확인합니다.
 
 ## 호출 제어
 
@@ -150,7 +151,7 @@ OpenAI 문서도 같은 방향입니다. 언제 쓰고 언제 쓰지 않을지 �
 | 반드시 하나 이상 | `{"type": "any"}` | `"required"` |
 | 이 도구를 반드시 | `{"type": "tool", "name": "get_holidays"}` | `{"type": "function", "name": "get_holidays"}` |
 | 도구를 쓰지 못하게 | `{"type": "none"}` | `"none"` |
-| 일부 도구만 허용 | 확인하지 못함(`tools` 자체를 줄임) | `{"type": "allowed_tools", ...}`. `tools` 목록은 그대로라 prompt caching에 유리 |
+| 일부 도구만 허용 | 확인하지 못함(`tools` 자체를 줄임) | `{"type": "allowed_tools", ...}`. `tools` 목록은 그대로라 <Term>prompt caching</Term>에 유리 |
 
 Google은 `tool_choice`에 `auto`, `any`, `none`, `validated`와 `allowed_tools`를 둔다고 Interactions API 문서가 적습니다. Anthropic에서 `any`나 `tool`을 쓰면 응답이 곧바로 `tool_use`로 시작해서 앞에 설명 문장이 붙지 않습니다. 문서는 모델과 설정(manual extended thinking 등)에 따라 `any`와 `tool`이 400 오류인 경우가 있다고 하므로 모델별 표를 확인합니다. `tool_choice`를 바꾸면 Anthropic에서는 캐시된 메시지 블록이 무효화됩니다.
 
@@ -167,9 +168,9 @@ Google은 `tool_choice`에 `auto`, `any`, `none`, `validated`와 `allowed_tools`
 | 인자 검증 | schema로 다시 검사하고, 값(존재하는 사번인지, 허용 범위인지)도 확인 |
 | 권한과 승인 | 이 사용자의 이 도구 호출이 허용되는지 확인. 삭제, 결제, 외부 전송은 사람 승인 → [에이전트 보안](./agent-security.md) |
 | 타임아웃 | 도구마다 제한 시간을 두고, 넘으면 오류 결과로 돌려줌 |
-| 멱등성 | 같은 호출이 두 번 가도 한 번만 반영되게 요청 키를 둠. 재시도가 있으니 필요 |
+| <Term>멱등성</Term> | 같은 호출이 두 번 가도 한 번만 반영되게 요청 키를 둠. 재시도가 있으니 필요 |
 | 결과 크기 | 길면 필요한 줄만 자르고 잘렸다고 표시. 안 자르면 context가 찬다 |
-| 최대 단계 수 | loop 횟수 상한을 두고, 같은 호출이 반복되면 중단 |
+| <Term>최대 단계 수</Term> | loop 횟수 상한을 두고, 같은 호출이 반복되면 중단 |
 
 공식 문서에는 타임아웃, 멱등성, 최대 단계 수에 대한 규정이 없고 이 표는 설계 원칙입니다. 다만 Anthropic 문서도 오류를 돌려주면 모델이 같은 도구를 다시 부를 수 있으니 loop의 재시도 횟수를 제한하라고 적습니다.
 
@@ -206,7 +207,7 @@ Anthropic 문서는 오류 문구에 무엇이 틀렸고 다음에 무엇을 해
 도구 100개: 100 × 150 = 15,000 token   → 10번 부르면 15,000 × 10 = 150,000 token
 ```
 
-같은 앞부분은 prefix cache가 줄여 줍니다. → [에이전트와 도구](./agents-and-tools.md). tool search로 필요한 5개만 불러오면 정의는 \(5 \times 150 = 750\) token이고 100개 전체(15,000)의 \(750 / 15{,}000 = 5\%\)입니다. 검색 도구 자신의 정의는 따로 들어가며 크기는 확인하지 못했습니다. Anthropic 문서는 deferred 도구가 system prompt의 prefix에서 빠진다고 설명합니다.
+같은 앞부분은 <Term>prefix cache</Term>가 줄여 줍니다. → [에이전트와 도구](./agents-and-tools.md). tool search로 필요한 5개만 불러오면 정의는 \(5 \times 150 = 750\) token이고 100개 전체(15,000)의 \(750 / 15{,}000 = 5\%\)입니다. 검색 도구 자신의 정의는 따로 들어가며 크기는 확인하지 못했습니다. Anthropic 문서는 deferred 도구가 system prompt의 prefix에서 빠진다고 설명합니다.
 
 **왕복 횟수**: 호출 사이의 의존 관계가 모델 호출 횟수를 정합니다. 최종 답을 내는 호출 1번을 포함해 셉니다.
 

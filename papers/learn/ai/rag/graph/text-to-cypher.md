@@ -7,14 +7,15 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import TextToCypherSilentFail from '@site/src/components/viz/rag/r5/TextToCypherSilentFail';
+import Term from '@site/src/components/Term';
 
-Text-to-Cypher는 자연어 질문을 Cypher(그래프 DB의 질의 언어)로 바꾸는 일이고 보통 LLM이 맡습니다. 에이전트에게 그래프 DB tool을 줄 때 이 변환이 가장 먼저 깨지는 곳입니다. 이 문서의 Cypher 문법은 Neo4j 기준입니다.
+Text-to-Cypher는 자연어 질문을 Cypher(그래프 DB의 질의 언어)로 바꾸는 일이고 보통 <Term>LLM</Term>이 맡습니다. <Term>에이전트</Term>에게 그래프 DB tool을 줄 때 이 변환이 가장 먼저 깨지는 곳입니다. 이 문서의 Cypher 문법은 Neo4j 기준입니다.
 
 에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **그래프 DB tool**: 에이전트가 질문을 Cypher로 바꿔 실행하고 행을 돌려받습니다. → [지식 그래프](./knowledge-graph.md)
-- **GraphRAG의 로컬 질의**: 그래프에서 개체를 찾아 근거를 모을 때 질의를 쓰기도 합니다. → [GraphRAG](./graph-rag.md)
-- **프레임워크 체인**: LangChain의 `GraphCypherQAChain`처럼 스키마(노드와 관계의 종류 목록)를 prompt에 넣고 질의를 만들어 실행하는 묶음입니다.
+- **<Term>GraphRAG</Term>의 로컬 질의**: 그래프에서 개체를 찾아 근거를 모을 때 질의를 쓰기도 합니다. → [GraphRAG](./graph-rag.md)
+- **프레임워크 체인**: LangChain의 `GraphCypherQAChain`처럼 스키마(노드와 관계의 종류 목록)를 <Term>prompt</Term>에 넣고 질의를 만들어 실행하는 묶음입니다.
 
 ## 배경
 
@@ -36,7 +37,7 @@ RETURN p.name
 ```
 
 - `(p:Person)`은 `Person` 라벨(종류)이 붙은 노드에 `p`라는 이름을 붙인 것입니다.
-- `-[:LEADS]->`는 왼쪽에서 오른쪽으로 `LEADS` 관계가 있다는 뜻입니다. 두 홉 질문이라 노드 세 개를 관계 두 개로 이었습니다.
+- `-[:LEADS]->`는 왼쪽에서 오른쪽으로 `LEADS` 관계가 있다는 뜻입니다. 두 <Term>홉</Term> 질문이라 노드 세 개를 관계 두 개로 이었습니다.
 - `{name: '연차 규정'}`은 속성이 이 값인 노드만 고릅니다. `WHERE r.name = '연차 규정'`으로 써도 같은 조건입니다.
 - `RETURN p.name`은 `p`의 `name` 속성을 돌려줍니다. 끝에 `LIMIT 5`를 붙이면 최대 5행만 받습니다.
 
@@ -55,7 +56,7 @@ RETURN p.name
 질문: 연차 규정을 관리하는 팀의 팀장은 누구인가요?
 ```
 
-이 지시문은 Text2Cypher 논문(Ozsoy 외, 2024)이 쓴 prompt와 같은 뼈대로, 스키마에 있는 관계 유형과 속성만 쓰고 Cypher 문장 외의 글은 내지 말라고 지시합니다. 여기에 질문과 정답 쿼리 쌍을 몇 개 붙이는 것이 few-shot입니다. LangChain 문서의 예는 "Top Gun에 출연한 배우는 몇 명인가요?"와 그에 맞는 `count(*)` 쿼리를 prompt 템플릿에 넣어 `cypher_prompt`로 넘깁니다.
+이 지시문은 Text2Cypher 논문(Ozsoy 외, 2024)이 쓴 prompt와 같은 뼈대로, 스키마에 있는 관계 유형과 속성만 쓰고 Cypher 문장 외의 글은 내지 말라고 지시합니다. 여기에 질문과 정답 쿼리 쌍을 몇 개 붙이는 것이 <Term>few-shot</Term>입니다. LangChain 문서의 예는 "Top Gun에 출연한 배우는 몇 명인가요?"와 그에 맞는 `count(*)` 쿼리를 prompt 템플릿에 넣어 `cypher_prompt`로 넘깁니다.
 
 LangChain의 `GraphCypherQAChain`은 이 과정을 묶어 둔 것입니다. 2026년 12월 기준으로 문서와 소스에서 확인한 구성은 다음과 같고 버전마다 바뀔 수 있으니 쓰기 전에 최신 문서를 봅니다.
 
@@ -85,21 +86,21 @@ Kuzu는 없는 관계 이름에 오류를 내지만 Neo4j는 다릅니다. Neo4j
 
 - **관계 이름과 방향**: 스키마를 정확히 줍니다. 관계 유형만 나열하지 말고 `(:Team)-[:MANAGES]->(:Rule)`처럼 양쪽 라벨과 방향까지 적어야 방향을 뒤집지 않습니다. `validate_cypher`가 방향을 고쳐 주기도 합니다.
 - **문법과 스키마 위반**: 실행 전에 `EXPLAIN`을 앞에 붙여 돌립니다. Neo4j 문서에 따르면 `EXPLAIN`은 쿼리를 계획만 하고 실행하지 않으며 실행해서 쓸 수 있는 `PROFILE`과 다릅니다. Text2Cypher 논문도 데이터셋의 쿼리를 `EXPLAIN`으로 문법 검사해 오류가 난 것을 걸러 냈습니다. 위 Kuzu 실험에서도 `EXPLAIN`이 오타 난 관계를 실행 전에 같은 오류로 잡았습니다.
-- **개체 표기**: 사용자가 쓴 말과 그래프의 표기가 다른 entity resolution 문제입니다. 쿼리에 이름을 바로 넣지 말고 먼저 후보 이름을 DB에서 찾아(실무 방법) 그래프에 있는 표기를 쓰게 합니다. 그래프 쪽에서 같은 개체를 합치는 방법은 [그래프 구축](./graph-construction.md)에 있습니다.
+- **개체 표기**: 사용자가 쓴 말과 그래프의 표기가 다른 <Term>entity resolution</Term> 문제입니다. 쿼리에 이름을 바로 넣지 말고 먼저 후보 이름을 DB에서 찾아(실무 방법) 그래프에 있는 표기를 쓰게 합니다. 그래프 쪽에서 같은 개체를 합치는 방법은 [그래프 구축](./graph-construction.md)에 있습니다.
 - **빈 결과**: 오류가 아니므로 쿼리를 다시 쓰게 하는 루프에 넣으면 끝나지 않을 수 있습니다(실무 방법). 한 번 확인한 뒤 빈 결과는 "그래프에서 찾지 못함"으로 전달하고 에이전트가 이 말을 사실 없음으로 바꿔 쓰지 않게 합니다. LangChain의 기본 답변 prompt에는 "정보가 비어 있으면 답을 모른다고 말하라"는 지시가 있지만 이는 prompt일 뿐 모델이 지킨다는 보증은 아닙니다.
 
 자유로운 쿼리 대신 tool 인자를 구조화하는 방법도 있습니다(실무 방법). 관계 유형을 `enum`으로 묶은 JSON을 모델이 내고 코드가 Cypher를 채우면 없는 관계 이름은 처음부터 나올 수 없습니다. 다만 [구조화 출력](../../agent/structured-output.md)은 형식만 막습니다. 자유 쿼리 문자열 하나를 받는 `{"query": string}` 스키마는 Cypher가 스키마에 맞는지를 보장하지 않습니다.
 
 ## 안전
 
-모델이 쓴 쿼리를 그대로 실행하면 `MATCH (n) DETACH DELETE n`(모든 노드와 그 관계를 지우는 쿼리)도 모델이 쓸 수 있는 문장입니다. prompt에 "삭제하지 마라"고 적는 것은 [에이전트 보안](../../agent/agent-security.md)에서 본 대로 말로 막아 둔 것뿐입니다. 권한 분리와 최소 권한을 DB 쪽에 적용합니다.
+모델이 쓴 쿼리를 그대로 실행하면 `MATCH (n) DETACH DELETE n`(모든 노드와 그 관계를 지우는 쿼리)도 모델이 쓸 수 있는 문장입니다. prompt에 "삭제하지 마라"고 적는 것은 [에이전트 보안](../../agent/agent-security.md)에서 본 대로 말로 막아 둔 것뿐입니다. 권한 분리와 <Term>최소 권한</Term>을 DB 쪽에 적용합니다.
 
 - **읽기 전용 계정**: Neo4j의 내장 역할 `reader`는 시스템 DB를 뺀 모든 그래프에서 읽기 질의만 허용하고 쓰기는 `editor` 역할부터입니다. 에이전트용 계정에 `reader`만 줍니다.
 - **쓰기 구문 차단**: `CREATE`, `DELETE`, `SET`, `MERGE`가 들어 있으면 실행하지 않는 검사를 코드에 둡니다(실무 방법). 문자열 검사는 우회될 수 있으므로 위 계정 권한 뒤의 두 번째 층으로만 씁니다.
 - **LIMIT 강제**: 모델이 `LIMIT`을 안 쓰면 전체 노드가 돌아와 prompt가 터집니다. 코드가 행 수를 자르고(LangChain `top_k`가 이 역할), 몇 행에서 잘렸는지 알립니다.
 - **질의 시간 제한**: Neo4j에는 트랜잭션이 끝나야 하는 최대 시간을 정하는 설정 `db.transaction.timeout`이 있습니다. 홉이 많은 쿼리가 DB를 붙잡지 않게 값을 정해 둡니다.
 
-돌아온 행의 문자열도 untrusted일 수 있습니다. 규정 이름 속성에 숨은 지시문이 들어 있으면 읽는 순간 prompt로 들어옵니다. 결과를 근거로 넣는 방법은 [지식 그래프](./knowledge-graph.md)의 "그래프 결과를 prompt에 넣기"를 봅니다.
+돌아온 행의 문자열도 <Term>untrusted</Term>일 수 있습니다. 규정 이름 속성에 숨은 지시문이 들어 있으면 읽는 순간 prompt로 들어옵니다. 결과를 근거로 넣는 방법은 [지식 그래프](./knowledge-graph.md)의 "그래프 결과를 prompt에 넣기"를 봅니다.
 
 ## 평가
 

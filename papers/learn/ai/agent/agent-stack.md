@@ -8,8 +8,9 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import StackMap from '@site/src/components/viz/agent/StackMap';
 import AgentStackProblemSpots from '@site/src/components/viz/agent/AgentStackProblemSpots';
+import Term from '@site/src/components/Term';
 
-RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라옵니다. 이 문서는 그 부품 12가지가 각각 무엇이고, 없으면 어떤 문제가 생기고, 대표 제품이 무엇이고, 쓰면 무엇이 대가인지 한 장에 정리한 지도입니다. 벡터 DB 자체는 [벡터 DB 선택](../rag/operations/vector-db-comparison.md)이 다룹니다. 제품 정보는 2026년 12월 기준으로 공식 문서에서 확인한 것만 적었고, 버전·가격·인기 지표는 빨리 바뀌어서 적지 않았습니다.
+<Term>RAG</Term>나 <Term>에이전트</Term>를 만들면 <Term>벡터 DB</Term> 말고도 부품이 줄줄이 따라옵니다. 이 문서는 그 부품 12가지가 각각 무엇이고, 없으면 어떤 문제가 생기고, 대표 제품이 무엇이고, 쓰면 무엇이 대가인지 한 장에 정리한 지도입니다. 벡터 DB 자체는 [벡터 DB 선택](../rag/operations/vector-db-comparison.md)이 다룹니다. 제품 정보는 2026년 12월 기준으로 공식 문서에서 확인한 것만 적었고, 버전·가격·인기 지표는 빨리 바뀌어서 적지 않았습니다.
 
 개발하다 보면 이런 곳에서 이 지도를 펼치게 됩니다.
 
@@ -20,7 +21,7 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 
 ## 문제점
 
-처음 만드는 RAG는 보통 이렇게 시작합니다. PDF 몇 개를 읽어 청크로 자르고, 임베딩해서 벡터 DB에 넣고, 질문이 오면 검색해서 모델 API에 붙여 보냅니다. 코드 200줄이면 돌아갑니다.
+처음 만드는 RAG는 보통 이렇게 시작합니다. PDF 몇 개를 읽어 <Term>청크</Term>로 자르고, <Term>임베딩</Term>해서 벡터 DB에 넣고, 질문이 오면 검색해서 모델 API에 붙여 보냅니다. 코드 200줄이면 돌아갑니다.
 
 문제는 그다음에 하나씩 나옵니다. 스캔된 PDF에서 글자가 안 나옵니다. 표가 한 줄로 뭉개져서 숫자 열이 어긋납니다. 에이전트가 20단계 작업 중 12단계에서 죽으면 처음부터 다시 돌아야 합니다. 사용자가 늘면 같은 질문에 같은 비용을 계속 냅니다. 모델 제공사 하나가 느려지면 서비스 전체가 멈춥니다. 답이 틀렸는데 모델에 어떤 청크가 들어갔는지 기록이 없어서 원인을 못 찾습니다.
 
@@ -32,7 +33,7 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 
 ## 전체 구조
 
-요청이 흐르는 온라인 경로와, 문서를 미리 색인하는 오프라인 경로가 있습니다. 아래 그림의 위쪽 파란 영역이 온라인 경로입니다. 사용자의 요청이 가드레일을 지나 에이전트 루프에 들어가고 루프는 검색, 도구, 메모리를 불러 재료를 모은 뒤 게이트웨이를 거쳐 모델에 보냅니다. 아래쪽 보라 영역이 오프라인 경로입니다. 원본 문서를 파서, 청킹, 임베딩을 거쳐 벡터 DB와 그래프 DB에 넣습니다. 주황 동그라미의 숫자는 다음 절 표의 번호와 같습니다. 번호 칸이나 위쪽 버튼을 눌러 부품마다 없을 때 생기는 문제를 읽어 보고 지금 만드는 서비스에서 이미 겪는 문제가 몇 번인지 찾아보세요.
+요청이 흐르는 온라인 경로와, 문서를 미리 색인하는 오프라인 경로가 있습니다. 아래 그림의 위쪽 파란 영역이 온라인 경로입니다. 사용자의 요청이 <Term>가드레일</Term>을 지나 <Term>에이전트 루프</Term>에 들어가고 루프는 검색, 도구, 메모리를 불러 재료를 모은 뒤 <Term>게이트웨이</Term>를 거쳐 모델에 보냅니다. 아래쪽 보라 영역이 오프라인 경로입니다. 원본 문서를 <Term k="문서 파서">파서</Term>, <Term>청킹</Term>, 임베딩을 거쳐 벡터 DB와 그래프 DB에 넣습니다. 주황 동그라미의 숫자는 다음 절 표의 번호와 같습니다. 번호 칸이나 위쪽 버튼을 눌러 부품마다 없을 때 생기는 문제를 읽어 보고 지금 만드는 서비스에서 이미 겪는 문제가 몇 번인지 찾아보세요.
 
 <StackMap />
 
@@ -41,25 +42,25 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 | # | 부품 | 없으면 생기는 문제 | 대표 제품 (공식 문서로 확인) | 대가 |
 | --- | --- | --- | --- | --- |
 | 1 | 문서 파서 | 표·스캔 PDF가 깨져 들어가 검색 자체가 틀림 | Docling, Unstructured, LlamaParse, Apache Tika, Textract·Azure Document Intelligence·Document AI | 느림, 페이지당 비용, 레이아웃 오류가 조용히 섞임 |
-| 2 | 오케스트레이션 | 루프·재시도·분기를 직접 짬 | LangGraph, LangChain, LlamaIndex, Haystack, DSPy, 모델사 Agent SDK | 추상화가 동작을 가림, 버전마다 API 변경 |
-| 3 | 상태 저장소 | 긴 작업이 중간에 죽으면 처음부터, 승인 대기 불가 | LangGraph checkpointer (SQLite·PostgreSQL·Redis) | 단계마다 저장해 용량 증가, 재개 시 부작용 중복 |
+| 2 | <Term>오케스트레이션</Term> | 루프·재시도·분기를 직접 짬 | <Term>LangGraph</Term>, LangChain, LlamaIndex, Haystack, DSPy, 모델사 Agent SDK | 추상화가 동작을 가림, 버전마다 API 변경 |
+| 3 | 상태 저장소 | 긴 작업이 중간에 죽으면 처음부터, 승인 대기 불가 | LangGraph <Term>checkpointer</Term> (SQLite·PostgreSQL·Redis) | 단계마다 저장해 용량 증가, 재개 시 부작용 중복 |
 | 4 | 메모리 계층 | 세션이 끝나면 사용자 정보를 잊음 | Mem0, Letta, Zep·Graphiti, LangGraph Store | 잘못된 기억이 쌓임, 오염 공격 경로 |
 | 5 | 그래프 DB | 관계를 따라가는 질문에 약함 | Neo4j, Memgraph, FalkorDB, Amazon Neptune | 스키마·색인 작업이 큼, 쿼리 생성 오류 |
-| 6 | 캐시 | 같은 질문에 같은 비용을 반복 | 정확 일치, 시맨틱(Redis LangCache, GPTCache), 모델 API prompt caching | 권한 다른 사용자에게 답이 샘, 오래된 답 |
-| 7 | 도구 연결 | 도구마다 연결 코드를 새로 짬 | 함수 호출, MCP | 도구 설명이 prompt를 차지, 신뢰 경계 확대 |
-| 8 | 게이트웨이 | 모델 교체·폴백·비용 집계가 앱마다 제각각 | LiteLLM, OpenRouter, Portkey | hop 추가, 장애 지점 추가 |
-| 9 | 서빙 엔진 | 직접 호스팅한 모델이 느리고 GPU 낭비 | vLLM, SGLang, TensorRT-LLM, llama.cpp, Ollama | GPU 운영 부담 |
-| 10 | 관측·평가 | 틀린 답의 원인을 모름 | LangSmith, Langfuse, Arize Phoenix, OpenTelemetry GenAI 규약 | 저장량, 민감 정보가 trace에 남음 |
-| 11 | 가드레일·보안 | 주입·권한 우회에 무방비 | NeMo Guardrails, 각 SDK의 guardrail, ACL 필터, 샌드박스 | 지연과 오탐 |
+| 6 | 캐시 | 같은 질문에 같은 비용을 반복 | 정확 일치, <Term k="시맨틱 캐시">시맨틱</Term>(Redis LangCache, GPTCache), 모델 API <Term>prompt caching</Term> | 권한 다른 사용자에게 답이 샘, 오래된 답 |
+| 7 | 도구 연결 | 도구마다 연결 코드를 새로 짬 | 함수 호출, <Term>MCP</Term> | 도구 설명이 <Term>prompt</Term>를 차지, 신뢰 경계 확대 |
+| 8 | 게이트웨이 | 모델 교체·<Term>폴백</Term>·비용 집계가 앱마다 제각각 | LiteLLM, OpenRouter, Portkey | hop 추가, 장애 지점 추가 |
+| 9 | 서빙 엔진 | 직접 호스팅한 모델이 느리고 GPU 낭비 | <Term>vLLM</Term>, <Term>SGLang</Term>, TensorRT-LLM, llama.cpp, Ollama | GPU 운영 부담 |
+| 10 | 관측·평가 | 틀린 답의 원인을 모름 | LangSmith, Langfuse, Arize Phoenix, OpenTelemetry <Term k="GenAI semantic conventions">GenAI 규약</Term> | 저장량, 민감 정보가 <Term>trace</Term>에 남음 |
+| 11 | 가드레일·보안 | 주입·권한 우회에 무방비 | NeMo Guardrails, 각 SDK의 guardrail, <Term>ACL</Term> 필터, <Term>샌드박스</Term> | 지연과 오탐 |
 | 12 | 큐·워크플로 엔진 | 오래 걸리는 일이 요청을 막음 | Temporal, Celery | 운영할 서비스가 하나 더 |
 
 ## 부품별 정리
 
 ### 1. 문서 파서
 
-모델은 글자를 받지, PDF를 받지 않습니다. 파서가 문서를 글자(대개 markdown)로 바꿔 주는데, 여기서 틀리면 뒤의 모든 단계가 틀린 재료로 일합니다. 텍스트 PDF는 글자를 그대로 꺼내면 되지만 스캔본은 OCR(이미지에서 글자 읽기)이 필요하고, 표와 다단 편집은 읽는 순서까지 복원해야 합니다.
+모델은 글자를 받지, PDF를 받지 않습니다. 파서가 문서를 글자(대개 markdown)로 바꿔 주는데, 여기서 틀리면 뒤의 모든 단계가 틀린 재료로 일합니다. 텍스트 PDF는 글자를 그대로 꺼내면 되지만 스캔본은 <Term>OCR</Term>(이미지에서 글자 읽기)이 필요하고, 표와 다단 편집은 읽는 순서까지 복원해야 합니다.
 
-문서 종류를 기준으로 고릅니다. docx·html처럼 구조가 살아 있는 형식이 대부분이면 Apache Tika(1,000가지 넘는 형식에서 텍스트와 메타데이터를 꺼내는 ASF 프로젝트)로 충분한 경우가 많습니다. PDF 레이아웃이 문제면 Docling(MIT 라이선스 오픈소스, 레이아웃·읽기 순서·표 구조·OCR 포함, IBM Research Zurich에서 시작해 LF AI & Data가 호스팅)처럼 레이아웃을 분석하는 도구를 씁니다. Unstructured의 오픈소스 라이브러리는 문서가 말하기를 "빠른 프로토타입의 출발점"이고, 최신 VLM(이미지를 읽는 모델)·튜닝된 OCR·더 나은 표 추출은 호스팅 API 쪽에 있습니다. LlamaParse는 정확도와 비용을 바꾸는 등급(tier)이 있고, 쉬운 페이지는 싼 등급으로 보내는 Cost Optimizer를 제공하는 호스팅 서비스입니다. AWS Textract, Azure Document Intelligence, Google Document AI 같은 클라우드 OCR은 표·양식 추출에 강하게 설계돼 있고 페이지 단위 과금입니다.
+문서 종류를 기준으로 고릅니다. docx·html처럼 구조가 살아 있는 형식이 대부분이면 Apache Tika(1,000가지 넘는 형식에서 텍스트와 메타데이터를 꺼내는 ASF 프로젝트)로 충분한 경우가 많습니다. PDF 레이아웃이 문제면 Docling(MIT 라이선스 오픈소스, 레이아웃·읽기 순서·표 구조·OCR 포함, IBM Research Zurich에서 시작해 LF AI & Data가 호스팅)처럼 레이아웃을 분석하는 도구를 씁니다. Unstructured의 오픈소스 라이브러리는 문서가 말하기를 "빠른 프로토타입의 출발점"이고, 최신 <Term>VLM</Term>(이미지를 읽는 모델)·튜닝된 OCR·더 나은 표 추출은 호스팅 API 쪽에 있습니다. LlamaParse는 정확도와 비용을 바꾸는 등급(tier)이 있고, 쉬운 페이지는 싼 등급으로 보내는 Cost Optimizer를 제공하는 호스팅 서비스입니다. AWS Textract, Azure Document Intelligence, Google Document AI 같은 클라우드 OCR은 표·양식 추출에 강하게 설계돼 있고 페이지 단위 과금입니다.
 
 조심할 점은 오류가 조용하다는 것입니다. 표 열이 한 칸 밀려도 예외가 나지 않고, 틀린 숫자가 그대로 색인됩니다. 파서를 고를 때는 내 문서 20장에서 30장을 실제로 돌려 표와 읽기 순서를 눈으로 대조합니다. 대량 색인에서 파서가 병목이 되는 이야기는 [색인 파이프라인](../rag/operations/ingestion-pipeline.md), 청크 경계는 [청킹](../rag/chunking.md)을 봅니다.
 
@@ -71,12 +72,12 @@ RAG나 에이전트를 만들면 벡터 DB 말고도 부품이 줄줄이 따라�
 
 | 제품 | 추상화하는 것 (공식 설명 기준) |
 | --- | --- |
-| LangGraph | 상태·노드·간선으로 짜는 저수준 실행 런타임. durable execution(중간에 죽어도 저장된 지점부터 이어 가는 실행), human-in-the-loop(사람 승인), memory 제공 |
+| LangGraph | 상태·노드·간선으로 짜는 저수준 실행 런타임. <Term>durable execution</Term>(중간에 죽어도 저장된 지점부터 이어 가는 실행), <Term>human-in-the-loop</Term>(사람 승인), memory 제공 |
 | LangChain | 모델·도구·에이전트 루프 추상화와 연동. LangGraph 위에 만들어짐 |
 | LlamaIndex | 데이터 커넥터, 인덱스, query engine, 이벤트 기반 workflow (MIT) |
-| Haystack | 직접 연결하는 pipeline(실행이 매번 같음)과 LLM에 맡기는 agent (deepset 오픈소스) |
+| Haystack | 직접 연결하는 pipeline(실행이 매번 같음)과 <Term>LLM</Term>에 맡기는 agent (deepset 오픈소스) |
 | DSPy | prompt 대신 입출력 signature(입력·출력 필드 선언)를 쓰고, optimizer가 예시와 지표로 프로그램을 조정 |
-| OpenAI Agents SDK | agent, handoff(다른 에이전트에 작업 넘기기), guardrail, session, tracing. 기본은 OpenAI Responses API이고 다른 제공사는 어댑터로 연결 |
+| OpenAI Agents SDK | agent, <Term>handoff</Term>(다른 에이전트에 작업 넘기기), guardrail, session, tracing. 기본은 OpenAI Responses API이고 다른 제공사는 어댑터로 연결 |
 | Claude Agent SDK | Claude Code와 같은 agent loop·내장 도구·hooks·MCP·권한·session을 라이브러리로 제공 |
 
 프레임워크가 가리는 것은 실제로 모델에 들어가는 prompt입니다. 추상화 아래에서 시스템 prompt가 덧붙고 도구 설명이 삽입되는데, trace 없이는 보이지 않습니다. 버전마다 API 이름이 바뀌는 것도 대가입니다. 모델 호출 한두 번으로 끝나는 RAG라면 프레임워크 없이 SDK 직접 호출이 오히려 디버깅이 쉽습니다. 분기와 루프, 중간 저장이 필요해질 때 도입을 검토합니다. 흐름 설계는 [에이전트 워크플로](./agent-workflows.md)를 봅니다.
@@ -100,7 +101,7 @@ LangGraph에서는 이를 checkpointer가 맡습니다. 그래프를 컴파일�
 
 ### 4. 메모리 계층
 
-메모리는 두 층으로 나눠 생각합니다. 단기 기억은 지금 대화의 context window와 그 스레드의 checkpoint입니다. 장기 기억은 세션이 끝나도 남겨 두었다가 다음 대화에서 다시 꺼내는 저장소입니다. "사용자는 채식을 한다" 같은 사실이 대표적이고, 보통 벡터나 그래프에 저장해 검색으로 꺼냅니다. 장기 기억이 없으면 에이전트는 매 세션 처음 만난 사이로 시작합니다.
+메모리는 두 층으로 나눠 생각합니다. 단기 기억은 지금 대화의 <Term>context window</Term>와 그 스레드의 <Term k="checkpoint (그래프 상태)">checkpoint</Term>입니다. <Term>장기 기억</Term>은 세션이 끝나도 남겨 두었다가 다음 대화에서 다시 꺼내는 저장소입니다. "사용자는 채식을 한다" 같은 사실이 대표적이고, 보통 벡터나 그래프에 저장해 검색으로 꺼냅니다. 장기 기억이 없으면 에이전트는 매 세션 처음 만난 사이로 시작합니다.
 
 LangGraph는 스레드를 넘나드는 장기 기억용으로 Store(`InMemoryStore`, `PostgresStore` 등)를 둡니다. namespace를 `("memories", user_id)`처럼 사용자 id로 만들면 스레드가 달라도 같은 사용자의 기억을 읽습니다. 메모리 전용 제품도 있습니다. 모두 공식 문서에서 확인한 범위만 적습니다.
 
@@ -114,11 +115,11 @@ LangGraph는 스레드를 넘나드는 장기 기억용으로 Store(`InMemorySto
 
 ### 5. 그래프 DB
 
-벡터 DB는 "이 질문과 비슷한 글"을 찾고, 그래프 DB는 "이 회사의 자회사의 대표가 누구인가"처럼 관계를 따라가는 질문에 답합니다. 비슷한 글이 아무리 많아도 두세 걸음 건너야 나오는 사실은 청크 검색으로 모이지 않습니다. 그래서 개체와 관계를 저장한 [지식 그래프](../rag/graph/knowledge-graph.md)를 만들고 이를 검색에 쓰는 것이 [GraphRAG](../rag/graph/graph-rag.md)입니다. 자연어 질문을 Cypher(그래프 DB용 질의 언어) 질의로 바꾸는 부분은 [Text-to-Cypher](../rag/graph/text-to-cypher.md)를 봅니다.
+벡터 DB는 "이 질문과 비슷한 글"을 찾고, 그래프 DB는 "이 회사의 자회사의 대표가 누구인가"처럼 관계를 따라가는 질문에 답합니다. 비슷한 글이 아무리 많아도 두세 걸음 건너야 나오는 사실은 청크 검색으로 모이지 않습니다. 그래서 개체와 관계를 저장한 [지식 그래프](../rag/graph/knowledge-graph.md)를 만들고 이를 검색에 쓰는 것이 [GraphRAG](../rag/graph/graph-rag.md)입니다. 자연어 질문을 <Term>Cypher</Term>(그래프 DB용 질의 언어) 질의로 바꾸는 부분은 [Text-to-Cypher](../rag/graph/text-to-cypher.md)를 봅니다.
 
 | 제품 | 공식 문서에서 확인한 특성 |
 | --- | --- |
-| Neo4j | 네이티브 그래프 DB, Cypher, Community·Enterprise 에디션과 관리형 Aura. 벡터 인덱스는 Lucene 기반 HNSW이고 두 에디션 모두 지원(`vector.hnsw.m` 등 설정) |
+| Neo4j | 네이티브 그래프 DB, Cypher, Community·Enterprise 에디션과 관리형 Aura. <Term>벡터 인덱스</Term>는 Lucene 기반 <Term>HNSW</Term>이고 두 에디션 모두 지원(`vector.hnsw.m` 등 설정) |
 | Memgraph | 인메모리 그래프 DB, Bolt 프로토콜, Cypher와 벡터 검색 지원 |
 | FalkorDB | Redis 또는 Valkey 모듈(Redis 8.0.0 이상), 희소 인접 행렬 저장, openCypher, 벡터 인덱스 지원, 관리형 Cloud 있음 |
 | Amazon Neptune | 관리형. openCypher·Gremlin·SPARQL 지원. 메모리에서 분석하는 Neptune Analytics가 별도로 있음 |
@@ -133,7 +134,7 @@ LangGraph는 스레드를 넘나드는 장기 기억용으로 Store(`InMemorySto
 | --- | --- | --- | --- |
 | 정확 일치 | 요청 전체의 해시(내용을 짧은 값 하나로 줄인 지문)가 같음 (LiteLLM의 `redis`, `local`, `disk` 같은 유형) | 호출 전체 | 대화가 한 글자만 달라도 miss(적중 실패, 모델을 새로 호출) |
 | 시맨틱 | 질문 임베딩이 임계값 안에서 비슷함 (Redis LangCache, GPTCache, LiteLLM의 `redis-semantic`) | 호출 전체 | 오답 재사용, 권한 누수 |
-| prompt caching | 앞부분(prefix)이 token 단위로 완전히 같음. 모델 제공사 API가 처리 | prefix 입력 token 비용과 지연 | 앞부분이 조금만 달라도 miss |
+| prompt caching | 앞부분(<Term>prefix</Term>)이 <Term>token</Term> 단위로 완전히 같음. 모델 제공사 API가 처리 | prefix 입력 token 비용과 지연 | 앞부분이 조금만 달라도 miss |
 
 prompt caching은 가장 안전한 첫 단계입니다. Anthropic API는 `cache_control`로 켜며 `tools`, `system`, `messages` 순서의 prefix를 저장하고 모델별 최소 길이(512 token에서 4,096 token까지)를 넘어야 하며 기본 수명은 5분입니다. 읽기는 기본 입력 가격의 0.1배인 모델이 많고(0.05배인 모델도 있어 가격표를 확인) 쓰기는 1.25배입니다. 공통 prefix가 10,000 token이고 5분 안에 10번 호출하는 경우를 계산합니다. 첫 호출은 캐시에 쓰는 비용(1.25배)이고 나머지 9번은 읽는 비용(0.1배)입니다.
 
@@ -149,11 +150,11 @@ OpenAI는 기본으로 자동 적용되고(GPT-5.6 이상은 최소 1,024 token,
 
 ### 7. 도구 연결
 
-함수 호출(function calling)은 모델 API에 도구의 이름과 인자 스키마를 JSON으로 넘기고, 모델이 호출할 도구와 인자를 고르게 하는 방식입니다. 도구가 내 코드 안에 있으면 이것으로 충분합니다. 문제는 도구가 늘고 앱이 여러 개일 때입니다. 같은 사내 시스템 연동을 앱마다 다시 짜게 됩니다.
+함수 호출(<Term k="tool calling">function calling</Term>)은 모델 API에 도구의 이름과 인자 <Term k="schema">스키마</Term>를 JSON으로 넘기고, 모델이 호출할 도구와 인자를 고르게 하는 방식입니다. 도구가 내 코드 안에 있으면 이것으로 충분합니다. 문제는 도구가 늘고 앱이 여러 개일 때입니다. 같은 사내 시스템 연동을 앱마다 다시 짜게 됩니다.
 
-MCP(Model Context Protocol, 자세한 구조는 [MCP](./mcp.md))는 이 연결을 표준으로 만든 오픈 프로토콜입니다. AI 앱인 host가 서버마다 client를 하나씩 만들고, server가 tools(실행 함수), resources(맥락 데이터), prompts(템플릿)를 노출합니다. 전송은 로컬 프로세스용 stdio와 원격용 Streamable HTTP 두 가지입니다. 이 설명은 프로토콜 버전 2026-07-28 문서 기준입니다. 한 번 만든 서버를 여러 앱이 재사용하는 것이 이점입니다.
+MCP(Model Context Protocol, 자세한 구조는 [MCP](./mcp.md))는 이 연결을 표준으로 만든 오픈 프로토콜입니다. AI 앱인 <Term>host</Term>가 서버마다 client를 하나씩 만들고, server가 tools(실행 함수), resources(맥락 데이터), prompts(템플릿)를 노출합니다. 전송은 로컬 프로세스용 <Term>stdio</Term>와 원격용 <Term>Streamable HTTP</Term> 두 가지입니다. 이 설명은 프로토콜 버전 2026-07-28 문서 기준입니다. 한 번 만든 서버를 여러 앱이 재사용하는 것이 이점입니다.
 
-대가는 두 가지입니다. 첫째는 context 비용입니다. 연결한 서버의 도구 설명이 전부 prompt에 들어가므로, MCP 공식 문서도 서버가 많은 client는 도구를 처음부터 다 싣지 않는 progressive tool discovery를 권합니다. 둘째는 신뢰 경계입니다. 서드파티 서버의 도구 설명과 출력도 모델이 읽는 글이라 주입 경로가 됩니다. 도구 설계는 [도구 호출](./tool-calling.md)에 있습니다.
+대가는 두 가지입니다. 첫째는 <Term>context</Term> 비용입니다. 연결한 서버의 도구 설명이 전부 prompt에 들어가므로, MCP 공식 문서도 서버가 많은 client는 도구를 처음부터 다 싣지 않는 <Term>progressive tool discovery</Term>를 권합니다. 둘째는 신뢰 경계입니다. 서드파티 서버의 도구 설명과 출력도 모델이 읽는 글이라 주입 경로가 됩니다. 도구 설계는 [도구 호출](./tool-calling.md)에 있습니다.
 
 ### 8. LLM 게이트웨이와 라우터
 
@@ -165,22 +166,22 @@ LiteLLM은 100개가 넘는 모델을 OpenAI 형식으로 부르게 해 주는 M
 
 ### 9. 모델 서빙 엔진
 
-모델 API를 쓰면 이 부품은 필요 없습니다. 모델을 직접 호스팅할 때(데이터가 밖으로 못 나가거나, 호출량이 많아 GPU가 싸지거나, 파인튜닝 모델을 쓸 때) 서빙 엔진이 필요합니다. 모델 파일을 그냥 로딩해 요청을 하나씩 처리하면 GPU가 놀기 때문에, 엔진은 여러 요청을 한꺼번에 묶어 처리하고 KV cache 메모리를 효율적으로 관리합니다.
+모델 API를 쓰면 이 부품은 필요 없습니다. 모델을 직접 호스팅할 때(데이터가 밖으로 못 나가거나, 호출량이 많아 GPU가 싸지거나, <Term k="fine-tuning">파인튜닝</Term> 모델을 쓸 때) 서빙 엔진이 필요합니다. 모델 파일을 그냥 로딩해 요청을 하나씩 처리하면 GPU가 놀기 때문에, 엔진은 여러 요청을 한꺼번에 묶어 처리하고 <Term>KV cache</Term> 메모리를 효율적으로 관리합니다.
 
 | 엔진 | 용도 (공식 문서 기준) |
 | --- | --- |
-| vLLM | PagedAttention, continuous batching, prefix caching, OpenAI 호환 서버. NVIDIA·AMD GPU와 CPU, 플러그인으로 TPU 등 지원. 서버 운영의 기본 선택지 |
+| vLLM | <Term>PagedAttention</Term>, <Term>continuous batching</Term>, <Term k="prefix cache">prefix caching</Term>, OpenAI 호환 서버. NVIDIA·AMD GPU와 CPU, 플러그인으로 TPU 등 지원. 서버 운영의 기본 선택지 |
 | SGLang | RadixAttention, prefix caching, 다중 GPU. LMSYS가 호스팅. 서버용 |
-| TensorRT-LLM | NVIDIA 라이브러리. in-flight batching, 양자화, speculative decoding, `trtllm-serve`. NVIDIA GPU 전용 |
+| TensorRT-LLM | NVIDIA 라이브러리. in-flight batching, <Term k="quantization">양자화</Term>, <Term>speculative decoding</Term>, `trtllm-serve`. NVIDIA GPU 전용 |
 | llama.cpp | C/C++ 구현(MIT). 노트북·CPU 같은 로컬 환경, OpenAI 호환 서버 포함 |
 | Ollama | 로컬에서 모델을 받아 실행하는 도구(MIT). `localhost:11434`에서 REST API 제공, llama.cpp를 백엔드로 지원 |
 | TGI | Hugging Face 엔진. 현재 유지보수 모드이며 공식 문서가 vLLM, SGLang, llama.cpp, MLX를 권장 |
 
-대가는 GPU 운영입니다. 용량 산정, 장애 대응, 모델 업데이트를 직접 맡습니다. 엔진 선택은 서버(vLLM, SGLang, TensorRT-LLM)와 개발 PC(llama.cpp, Ollama)로 먼저 가릅니다. 배경은 [모델 서빙](../inference/serving.md)과 [효율적 추론](../inference/efficient-inference.md)에 있고, 임베딩·리랭커 모델 서빙은 [임베딩·리랭커 서빙](../rag/operations/embedding-reranker-serving.md)이 다룹니다.
+대가는 GPU 운영입니다. 용량 산정, 장애 대응, 모델 업데이트를 직접 맡습니다. 엔진 선택은 서버(vLLM, SGLang, TensorRT-LLM)와 개발 PC(llama.cpp, Ollama)로 먼저 가릅니다. 배경은 [모델 서빙](../inference/serving.md)과 [효율적 추론](../inference/efficient-inference.md)에 있고, 임베딩·<Term k="reranker">리랭커</Term> 모델 서빙은 [임베딩·리랭커 서빙](../rag/operations/embedding-reranker-serving.md)이 다룹니다.
 
 ### 10. 관측과 평가
 
-RAG 답이 틀렸을 때 원인은 파서, 청킹, 검색, 리랭커, prompt, 모델 중 어디에나 있습니다. 로그에 최종 답만 남아 있으면 구간을 나눠 볼 수 없습니다. 관측 도구는 요청 하나를 단계별 span(한 단계의 기록)의 묶음인 trace로 기록하고 화면에서 펼쳐 보게 해 줍니다.
+RAG 답이 틀렸을 때 원인은 파서, 청킹, 검색, 리랭커, prompt, 모델 중 어디에나 있습니다. 로그에 최종 답만 남아 있으면 구간을 나눠 볼 수 없습니다. 관측 도구는 요청 하나를 단계별 <Term>span</Term>(한 단계의 기록)의 묶음인 trace로 기록하고 화면에서 펼쳐 보게 해 줍니다.
 
 Langfuse는 자체 호스팅 가능한 오픈소스로 tracing, session, 평가, prompt 관리를 제공하고 OpenTelemetry 위에 만들어졌습니다. Arize Phoenix는 OpenTelemetry(OTLP)와 OpenInference 계측으로 모델 호출·검색·도구 사용을 기록하고 평가를 붙입니다. LangSmith는 호스팅 서비스이며 cloud, hybrid, self-hosted 구성을 고를 수 있고 LangChain 밖의 SDK 연동도 안내합니다. OpenTelemetry는 GenAI용 semantic convention(span, metric, event 규약. MCP 포함)을 별도 저장소에서 관리하고 있어, 도구를 바꿔도 기록 형식을 유지하려면 이 규약을 따르는 쪽을 봅니다. 규약의 안정성 단계는 직접 확인하지 못했으므로 쓰기 전에 확인합니다.
 

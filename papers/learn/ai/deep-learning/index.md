@@ -4,7 +4,9 @@ mdx:
   format: mdx
 ---
 
-LLM과 임베딩 모델이 어떻게 만들어지는지를 다루는 섹션입니다. 모델을 호출하는 에이전트 개발자가 다루게 되는 모델 크기와 학습 설정(learning rate, epochs)을 설명합니다. 앞쪽은 신경망의 기본 부품과 학습 절차, 과적합입니다. 가운데는 이미지를 다루는 합성곱 신경망과 비전 트랜스포머이고, 뒤쪽은 멀티모달과 이미지 생성(diffusion)입니다. 서빙과 병렬화는 [추론·서빙](../inference/index.md) 섹션에 있습니다.
+import Term from '@site/src/components/Term';
+
+<Term>LLM</Term>과 <Term>임베딩</Term> 모델이 어떻게 만들어지는지를 다루는 섹션입니다. 모델을 호출하는 <Term>에이전트</Term> 개발자가 다루게 되는 모델 크기와 학습 설정(<Term>learning rate</Term>, <Term k="epoch">epochs</Term>)을 설명합니다. 앞쪽은 <Term>신경망</Term>의 기본 부품과 학습 절차, <Term>과적합</Term>입니다. 가운데는 이미지를 다루는 <Term k="CNN">합성곱 신경망</Term>과 <Term k="ViT">비전 트랜스포머</Term>이고, 뒤쪽은 <Term>멀티모달</Term>과 이미지 생성(<Term>diffusion</Term>)입니다. 서빙과 병렬화는 [추론·서빙](../inference/index.md) 섹션에 있습니다.
 
 - [신경망 (neural network)](./neural-network.md)
 - [층 (layer)](./layer.md)

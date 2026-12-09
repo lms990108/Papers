@@ -8,10 +8,11 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import TokenMask from '@site/src/components/viz/agent/TokenMask';
 import StructuredOutputBrokenOutputs from '@site/src/components/viz/agent/StructuredOutputBrokenOutputs';
+import Term from '@site/src/components/Term';
 
-구조화 출력은 모델의 답을 JSON 같은 정해진 형식으로 받는 방법입니다. 가장 강한 방식은 형식(schema)을 API에 주고 모델이 token을 고를 때 그 형식에 어긋나는 token을 아예 못 고르게 막는 것입니다. 이 막는 기술을 constrained decoding이라고 부릅니다. 2026년 11월 기준 정리이고 지원 범위와 제한은 자주 바뀌므로 제공사 문서를 확인하세요.
+구조화 출력은 모델의 답을 JSON 같은 정해진 형식으로 받는 방법입니다. 가장 강한 방식은 형식(<Term>schema</Term>)을 API에 주고 모델이 <Term>token</Term>을 고를 때 그 형식에 어긋나는 token을 아예 못 고르게 막는 것입니다. 이 막는 기술을 constrained decoding이라고 부릅니다. 2026년 11월 기준 정리이고 지원 범위와 제한은 자주 바뀌므로 제공사 문서를 확인하세요.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
 - **tool call 인자**: 모델이 만든 JSON 인자를 그대로 함수에 넘깁니다. 인자 하나가 깨지면 함수가 예외를 냅니다. → [도구 호출](./tool-calling.md)
 - **추출과 분류**: 문서에서 필드를 뽑거나 티켓의 카테고리를 정할 때 결과를 코드가 바로 읽어야 합니다.
@@ -19,27 +20,27 @@ import StructuredOutputBrokenOutputs from '@site/src/components/viz/agent/Struct
 
 ## 한계
 
-주문 접수 에이전트가 `book(passengers: int)`라는 함수를 갖고 있다고 합시다. 모델에게 "인원수를 JSON으로 알려 줘"라고 부탁하면 대부분은 `{"passengers": 2}`가 나옵니다. 가끔은 `{"passengers": "two"}`가 나오고 앞에 "다음은 요청하신 JSON입니다:"가 붙기도 하고 마크다운 코드 블록으로 감싸서 나오기도 합니다. 필드 하나가 빠지거나 응답이 `max_tokens`에서 잘려 괄호가 닫히지 않을 수도 있습니다. Anthropic 문서도 strict 모드(schema를 강제하는 옵션, 아래 "세 단계")를 쓰지 않으면 `"2"` 같은 맞지 않는 타입이 오거나 필수 필드가 빠질 수 있다고 적습니다.
+주문 접수 에이전트가 `book(passengers: int)`라는 함수를 갖고 있다고 합시다. 모델에게 "인원수를 JSON으로 알려 줘"라고 부탁하면 대부분은 `{"passengers": 2}`가 나옵니다. 가끔은 `{"passengers": "two"}`가 나오고 앞에 "다음은 요청하신 JSON입니다:"가 붙기도 하고 마크다운 코드 블록으로 감싸서 나오기도 합니다. 필드 하나가 빠지거나 응답이 `max_tokens`에서 잘려 괄호가 닫히지 않을 수도 있습니다. Anthropic 문서도 <Term>strict</Term> 모드(schema를 강제하는 옵션, 아래 "세 단계")를 쓰지 않으면 `"2"` 같은 맞지 않는 타입이 오거나 필수 필드가 빠질 수 있다고 적습니다.
 
 아래 그림은 같은 부탁에 모델이 쓸 수 있는 글을 줄로 늘어놓고 각각을 `book` 함수에 그대로 넘겼을 때 어떻게 되는지 보여 줍니다. 코드가 글을 JSON으로 읽는 일을 파싱이라 하고 파싱에 실패하면 예외가 납니다.
 
 <StructuredOutputBrokenOutputs />
 
-그림 맨 아래 문구처럼 이 문제는 모델이 글을 쓰는 방식에서 나옵니다. [다음 token 예측](../nlp/next-token.md)은 token을 하나씩 고르고 한 번 고른 token은 되돌리지 못합니다. 형식을 지키라는 prompt는 token이 뽑힐 확률을 형식 쪽으로 기울일 뿐입니다. 어긋난 token의 확률이 0이 되지는 않아서 충분히 많이 호출하면 언젠가는 뽑힙니다. 그때가 파싱 예외가 되고 에이전트의 한 단계가 실패합니다. 그래서 "부탁"에서 "강제"로 가는 방법이 나왔습니다.
+그림 맨 아래 문구처럼 이 문제는 모델이 글을 쓰는 방식에서 나옵니다. [다음 token 예측](../nlp/next-token.md)은 token을 하나씩 고르고 한 번 고른 token은 되돌리지 못합니다. 형식을 지키라는 <Term>prompt</Term>는 token이 뽑힐 확률을 형식 쪽으로 기울일 뿐입니다. 어긋난 token의 확률이 0이 되지는 않아서 충분히 많이 호출하면 언젠가는 뽑힙니다. 그때가 파싱 예외가 되고 에이전트의 한 단계가 실패합니다. 그래서 "부탁"에서 "강제"로 가는 방법이 나왔습니다.
 
 ## 세 단계
 
 | 단계 | 방법 | 얻는 것 |
 | --- | --- | --- |
 | 1 | prompt로 "JSON으로 답해"라고 부탁 | 없음. 형식이 틀려도 막을 방법이 없음 |
-| 2 | JSON mode | 파싱되는 JSON. 필드 이름과 타입은 보장 안 됨 |
+| 2 | <Term>JSON mode</Term> | 파싱되는 JSON. 필드 이름과 타입은 보장 안 됨 |
 | 3 | schema를 주는 structured outputs | JSON이 schema를 따름. tool call이면 `strict: true` |
 
 2단계는 OpenAI 문서의 설명입니다. JSON mode는 출력이 "valid and parses without errors"임만 보장하고 특정 schema를 따르는지는 보장하지 않습니다. 같은 문서가 JSON을 내라고 대화 안에서 따로 지시해야 하고 그렇지 않으면 token 한도에 닿을 때까지 이어질 수 있다고 적으며 가능하면 JSON mode 대신 structured outputs를 쓰라고 권합니다. 3단계는 Anthropic에서 `output_config.format`(응답 형식)과 tool 정의의 `strict: true`(tool 인자)로 켭니다. OpenAI에서는 `json_schema`와 `strict: true`입니다. Google도 schema를 주는 방식이 있고 설정 이름은 문서를 확인하세요.
 
 ## 동작 방식
 
-3단계가 어떻게 어긋난 token을 막는지 작은 예로 봅니다. schema가 `{"age": 정수}`이고 모델이 `{"age": ` 다음 칸을 고르는 순간입니다. 모델은 후보 token마다 logit(소프트맥스를 거치기 전의 점수)을 냅니다. 후보 네 개의 logit이 아래 표의 둘째 열과 같다고 합시다(숫자는 설명용이고 숫자 token은 한 자리씩 나온다고 단순화했습니다).
+3단계가 어떻게 어긋난 token을 막는지 작은 예로 봅니다. schema가 `{"age": 정수}`이고 모델이 `{"age": ` 다음 칸을 고르는 순간입니다. 모델은 후보 token마다 logit(<Term>소프트맥스</Term>를 거치기 전의 점수)을 냅니다. 후보 네 개의 logit이 아래 표의 둘째 열과 같다고 합시다(숫자는 설명용이고 숫자 token은 한 자리씩 나온다고 단순화했습니다).
 
 [소프트맥스](../machine-learning/softmax.md)는 token이 뽑힐 확률을 만드는 식입니다. logit마다 \(e^{\text{logit}}\)을 구하고(\(e\)는 약 2.718이고 \(e^0 = 1\), \(e^1 = 2.718\), \(e^2 = 7.389\), \(e^3 = 20.086\)), 그 값을 전부 더한 합으로 각각을 나눕니다. 표의 "비율"이 그 확률입니다.
 
@@ -79,7 +80,7 @@ schema
   → 남은 token에서 sampling (확률대로 하나를 뽑음)
 ```
 
-이 문법 변환과 token 가리기를 서버 쪽에서 해 주는 것이 제공사의 structured outputs입니다. Anthropic 문서는 schema를 grammar로 컴파일해 출력을 제약한다고 설명합니다. 모델을 직접 호스팅한다면 오픈소스 도구를 씁니다. XGrammar는 vLLM, SGLang, TensorRT-LLM, MLC-LLM(모델 서빙 엔진, [모델 서빙](../inference/serving.md))의 기본 structured generation backend라고 README가 밝히고 JSON, regex, context-free grammar를 지원합니다. Outlines는 README가 "생성하는 동안" 구조를 보장한다고 소개하며 JSON schema, Pydantic, regex, 문법을 받습니다.
+이 문법 변환과 token 가리기를 서버 쪽에서 해 주는 것이 제공사의 structured outputs입니다. Anthropic 문서는 schema를 grammar로 컴파일해 출력을 제약한다고 설명합니다. 모델을 직접 호스팅한다면 오픈소스 도구를 씁니다. XGrammar는 <Term>vLLM</Term>, <Term>SGLang</Term>, TensorRT-LLM, MLC-LLM(모델 서빙 엔진, [모델 서빙](../inference/serving.md))의 기본 structured generation backend라고 README가 밝히고 JSON, regex, context-free grammar를 지원합니다. Outlines는 README가 "생성하는 동안" 구조를 보장한다고 소개하며 JSON schema, Pydantic, regex, 문법을 받습니다.
 
 ## 세 겹 구성
 
@@ -128,7 +129,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
 
 1. 형식은 보장해도 값은 보장하지 않음
    - schema가 막는 것은 타입과 구조뿐. 나이가 35인데 3을 고르면 정수이지만 틀린 값(Google 문서도 값은 직접 검증하라고 권함)
-   - enum은 대소문자를 무시하고 비교(Anthropic 문서는 enum 대소문자를 보장하지 않는다고 함)
+   - <Term>enum</Term>은 대소문자를 무시하고 비교(Anthropic 문서는 enum 대소문자를 보장하지 않는다고 함)
    - 범위·길이 같은 값의 제약은 서버가 무시하는 곳이 있어 클라이언트 검증에 넣음
 2. 잘리거나 거절되면 schema를 따르지 않을 수 있음
    - 강제는 token을 고르는 동안만 작동. `max_tokens`에서 끊기면 JSON이 닫히기 전에 멈춤. `stop_reason: "refusal"`이면 200 응답이어도 출력이 schema와 다를 수 있음(OpenAI는 `refusal` 필드를 따로 둠)
@@ -138,7 +139,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
    - 순서: 정말 깨지면 곤란한 tool에만 strict, 가능한 필드는 `required`, 중첩 펴기, 그래도 안 되면 요청 분리. 키를 모르는 map은 `{key, value}` 배열로
 4. 추론은 구조 밖에서 시킴
    - grammar는 모델의 직접 출력에만 적용되고 thinking 구간(답하기 전의 추론)에는 적용되지 않음(Anthropic 문서). schema 안에 "step-by-step 추론" 필드를 두면 `reasoning_extraction` 거절로 이어질 수 있으니 이유는 짧은 설명 필드로 요청
-   - OpenAI와 Google의 추론 모델 지원은 확인하지 못했으니 모델별 문서 확인. citations를 켜면 `output_config.format`과 함께 쓸 수 없어 400 오류
+   - OpenAI와 Google의 <Term>추론 모델</Term> 지원은 확인하지 못했으니 모델별 문서 확인. citations를 켜면 `output_config.format`과 함께 쓸 수 없어 400 오류
 
 ## 퀴즈
 

@@ -8,13 +8,14 @@ mdx:
 import RagEvaluationStageBlame from '@site/src/components/viz/eval/RagEvaluationStageBlame';
 import RagEvaluationMetricCalc from '@site/src/components/viz/eval/RagEvaluationMetricCalc';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
-RAG 평가는 검색과 생성을 따로 채점해서 답이 틀렸을 때 어느 쪽을 고쳐야 하는지 가리는 일입니다. Ragas는 그 채점 지표(faithfulness, context recall 등)를 계산해 주는 도구입니다. 계산의 대부분을 LLM 심판이 맡습니다. 2026년 11월 기준 정리이고 지표 이름과 API는 버전마다 바뀌므로 공식 문서를 확인하세요.
+RAG 평가는 검색과 생성을 따로 채점해서 답이 틀렸을 때 어느 쪽을 고쳐야 하는지 가리는 일입니다. Ragas는 그 채점 지표(faithfulness, context recall 등)를 계산해 주는 도구입니다. 계산의 대부분을 <Term>LLM 심판</Term>이 맡습니다. 2026년 11월 기준 정리이고 지표 이름과 API는 버전마다 바뀌므로 공식 문서를 확인하세요.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
-- **검색 설정을 바꾼 뒤**: 청크 크기, top-k, 임베딩 모델을 바꿔서 나아졌는지 봅니다. → [청킹](../rag/chunking.md), [검색](../rag/retrieval.md)
-- **prompt를 바꾼 뒤**: 근거만 쓰라는 지시가 실제로 지켜지는지 봅니다. → [그라운딩](../rag/grounding.md)
+- **검색 설정을 바꾼 뒤**: <Term>청크</Term> 크기, <Term>top-k</Term>, <Term>임베딩</Term> 모델을 바꿔서 나아졌는지 봅니다. → [청킹](../rag/chunking.md), [검색](../rag/retrieval.md)
+- **<Term>prompt</Term>를 바꾼 뒤**: 근거만 쓰라는 지시가 실제로 지켜지는지 봅니다. → [그라운딩](../rag/grounding.md)
 - **운영 중 오답 신고**: 신고된 답 하나가 검색 탓인지 생성 탓인지 가립니다.
 
 ## 문제점
@@ -28,7 +29,7 @@ RAG 평가는 검색과 생성을 따로 채점해서 답이 틀렸을 때 어�
 | C | 개정 전 규정 "연차는 12일입니다" | "12일입니다" | 틀림 | 검색도 생성도 정상, 색인된 문서가 낡음 |
 | D | 병가 청크만 | "15일입니다" | 맞음 | 검색 실패를 모델의 일반 지식이 우연히 가림 |
 
-A, B, C는 똑같이 틀림인데 고칠 곳이 청킹, prompt, 문서 갱신으로 다릅니다. D는 만점이지만 규정이 바뀌면 바로 틀립니다. 이 때문에 검색이 가져온 것과 생성이 쓴 것을 따로 잽니다. 검색 쪽은 context precision과 context recall, 생성 쪽은 faithfulness와 response relevancy라는 지표로 재는데, 각 지표의 뜻은 아래 "동작 방식"에서 풀어 씁니다. 그림 위쪽에는 지표마다 맡는 구간을, 아래쪽에는 위 표의 네 경우를 단계별로 다시 채점한 결과를 그렸습니다.
+A, B, C는 똑같이 틀림인데 고칠 곳이 <Term>청킹</Term>, prompt, 문서 갱신으로 다릅니다. D는 만점이지만 규정이 바뀌면 바로 틀립니다. 이 때문에 검색이 가져온 것과 생성이 쓴 것을 따로 잽니다. 검색 쪽은 <Term>context precision</Term>과 context recall, 생성 쪽은 faithfulness와 <Term>response relevancy</Term>라는 지표로 재는데, 각 지표의 뜻은 아래 "동작 방식"에서 풀어 씁니다. 그림 위쪽에는 지표마다 맡는 구간을, 아래쪽에는 위 표의 네 경우를 단계별로 다시 채점한 결과를 그렸습니다.
 
 <RagEvaluationStageBlame />
 
@@ -36,7 +37,7 @@ A, B, C는 똑같이 틀림인데 고칠 곳이 청킹, prompt, 문서 갱신으
 
 ### Ragas 지표 네 가지
 
-현재 공식 문서(docs.ragas.io) 기준입니다. 표의 reference는 사람이 써 둔 정답 내용(정답 레퍼런스)이고 지표마다 이것이 필요한지가 다릅니다.
+현재 공식 문서(docs.ragas.io) 기준입니다. 표의 <Term>reference</Term>는 사람이 써 둔 정답 내용(정답 레퍼런스)이고 지표마다 이것이 필요한지가 다릅니다.
 
 | 지표 | 보는 쪽 | 계산 입력 | reference |
 | --- | --- | --- | --- |
@@ -45,7 +46,7 @@ A, B, C는 똑같이 틀림인데 고칠 곳이 청킹, prompt, 문서 갱신으
 | context precision | 검색(순위) | 질문, context, reference 또는 답 | 변형에 따라 다름 |
 | context recall | 검색(누락) | 질문, context, reference | 필요 |
 
-faithfulness는 답을 주장(claim) 단위로 쪼개고 각 주장이 검색된 context에서 뒷받침되는지 LLM이 판정합니다. 점수는 뒷받침된 주장 수를 전체 주장 수로 나눈 값입니다. 논문의 정의와 같습니다.
+faithfulness는 답을 주장(claim) 단위로 쪼개고 각 주장이 검색된 context에서 뒷받침되는지 <Term>LLM</Term>이 판정합니다. 점수는 뒷받침된 주장 수를 전체 주장 수로 나눈 값입니다. 논문의 정의와 같습니다.
 
 response relevancy는 답만 보고 LLM이 질문을 거꾸로 만들어 보게 합니다(기본 3개). 만든 질문과 원래 질문의 [코사인 유사도](../nlp/cosine-similarity.md) 평균이 점수입니다. 코사인 유사도는 두 질문을 뜻을 담은 숫자 묶음(임베딩)으로 바꾸고 두 묶음이 가리키는 방향이 얼마나 같은지를 -1에서 1 사이로 나타낸 값입니다. 같은 뜻이면 1에 가깝고 관련이 없으면 0 근처입니다. 답이 질문에 정확히 답했다면 거꾸로 만든 질문이 원래 질문과 닮습니다. 사실 여부는 보지 않고 답이 불완전하거나 군더더기가 많으면 낮아집니다.
 
@@ -53,13 +54,13 @@ context recall은 reference를 주장으로 쪼개고 각 주장이 검색된 co
 
 context precision은 검색된 청크를 순위대로 보며 각 청크가 쓸모 있는지 판정하고 쓸모 있는 청크가 위쪽에 몰려 있을수록 높게 줍니다. reference로 판정하는 변형과 reference 없이 생성된 답으로 판정하는 변형이 있습니다.
 
-recall@k, MRR 같은 검색 지표는 정답 청크 ID를 이미 알 때 쓰는 계산이라 [검색 지표](./retrieval-metrics.md)에서 다룹니다. Ragas의 context recall은 청크 ID 대신 reference의 내용을 기준으로 삼는 점이 다릅니다.
+<Term>recall@k</Term>, <Term>MRR</Term> 같은 검색 지표는 정답 청크 ID를 이미 알 때 쓰는 계산이라 [검색 지표](./retrieval-metrics.md)에서 다룹니다. Ragas의 context recall은 청크 ID 대신 reference의 내용을 기준으로 삼는 점이 다릅니다.
 
 ### 계산 따라가기
 
 규정 청크 두 개가 있습니다. [1] "연차는 15일입니다. 입사 첫해는 11일입니다." [2] "병가는 연차와 별도입니다." reference는 "연차는 15일이고 입사 첫해는 11일이며 병가는 연차와 별도입니다"이고 모델의 답은 "연차는 15일입니다. 입사 첫해는 11일입니다. 병가는 연차와 별도입니다. 미사용 연차는 수당으로 지급됩니다."입니다. 아래 그림은 이 입력으로 세 지표를 위에서부터 faithfulness, context recall, context precision 순서로 계산합니다. ✓와 ✗는 LLM의 판정입니다. 가운데 패널은 검색이 [1]만 가져온 경우로 가정합니다. 아래 패널은 청크 3개를 순위대로 놓고 쓸모 있음(1)과 없음(0)의 판정이 1, 1, 0일 때와 0, 1, 1일 때를 비교합니다.
 
-context precision의 식은 쓸모 있는 청크가 있는 순위 k에서만 Precision@k를 구해 더하고 쓸모 있는 청크 수로 나눕니다. Precision@k는 상위 k개 중 쓸모 있는 청크의 비율이라서 2위까지 둘 다 쓸모 있으면 2/2입니다.
+context precision의 식은 쓸모 있는 청크가 있는 순위 k에서만 <Term k="precision@k">Precision@k</Term>를 구해 더하고 쓸모 있는 청크 수로 나눕니다. Precision@k는 상위 k개 중 쓸모 있는 청크의 비율이라서 2위까지 둘 다 쓸모 있으면 2/2입니다.
 
 <RagEvaluationMetricCalc />
 
@@ -95,16 +96,16 @@ print(context_precision([False, True, True]))    # 0.583...
 
 지표를 계산하려면 질문(과 reference)이 있어야 합니다. 출처는 두 가지를 섞습니다.
 
-문서에서 합성하는 방법입니다. Ragas에는 문서에서 질문을 만들어 주는 테스트 세트 생성 기능이 있습니다. 문서를 청크로 나눠 지식 그래프를 만들고 한 곳에서 답이 나오는 single-hop 질문과 여러 곳을 엮어야 하는 multi-hop 질문을 만듭니다. 시작 가이드는 만든 질문을 직접 훑어 쓸 것만 남기라고 안내합니다. 규모를 빠르게 만들 수 있지만 한계가 있습니다. 질문을 문서를 보고 만들면 문서의 단어를 그대로 가져오기 쉬워서 실제 사용자 질문("휴가 일수가 어떻게 되나요?")보다 검색이 쉬워질 수 있습니다. reference도 같은 문서에서 합성되므로 문서가 낡았거나 틀렸으면 reference도 틀립니다. 이 경우 recall과 faithfulness가 모두 높은데 사용자에게는 틀린 답이 나갑니다. 규모도 봐야 합니다. 질문이 50개이면 한 문제 차이가 0.02라서 그 정도 변화는 잡음일 수 있습니다.
+문서에서 합성하는 방법입니다. Ragas에는 문서에서 질문을 만들어 주는 테스트 세트 생성 기능이 있습니다. 문서를 청크로 나눠 <Term>지식 그래프</Term>를 만들고 한 곳에서 답이 나오는 <Term k="홉">single-hop</Term> 질문과 여러 곳을 엮어야 하는 <Term k="다중 홉">multi-hop</Term> 질문을 만듭니다. 시작 가이드는 만든 질문을 직접 훑어 쓸 것만 남기라고 안내합니다. 규모를 빠르게 만들 수 있지만 한계가 있습니다. 질문을 문서를 보고 만들면 문서의 단어를 그대로 가져오기 쉬워서 실제 사용자 질문("휴가 일수가 어떻게 되나요?")보다 검색이 쉬워질 수 있습니다. reference도 같은 문서에서 합성되므로 문서가 낡았거나 틀렸으면 reference도 틀립니다. 이 경우 recall과 faithfulness가 모두 높은데 사용자에게는 틀린 답이 나갑니다. 규모도 봐야 합니다. 질문이 50개이면 한 문제 차이가 0.02라서 그 정도 변화는 잡음일 수 있습니다.
 
-실제 질문도 섞습니다. 운영 로그에서 질문을 뽑아 사람이 정답과 근거 청크를 붙입니다. 한 번 틀린 질문은 회귀 테스트로 남깁니다. 방식은 [에이전트 평가](./agent-evaluation.md)의 "실패를 eval 데이터셋에 넣습니다"와 같습니다.
+실제 질문도 섞습니다. 운영 로그에서 질문을 뽑아 사람이 정답과 근거 청크를 붙입니다. 한 번 틀린 질문은 <Term>회귀 테스트</Term>로 남깁니다. 방식은 [에이전트 평가](./agent-evaluation.md)의 "실패를 eval 데이터셋에 넣습니다"와 같습니다.
 
 ### 진단 표
 
 | 관찰 | 의심할 곳 | 손볼 것 |
 | --- | --- | --- |
 | context recall 낮음 | 검색 | 청크 크기·경계, top-k, 임베딩 모델 → [청킹](../rag/chunking.md), [검색](../rag/retrieval.md) |
-| recall 높음, context precision 낮음 | 검색 순위와 잡음 | k 줄이기, reranking → [고급 RAG](../rag/advanced-rag.md) |
+| recall 높음, context precision 낮음 | 검색 순위와 잡음 | k 줄이기, <Term>reranking</Term> → [고급 RAG](../rag/advanced-rag.md) |
 | recall 높음, faithfulness 낮음 | 생성 | 근거만 쓰라는 지시, context 구성 → [그라운딩](../rag/grounding.md) |
 | faithfulness 높음, response relevancy 낮음 | 질문 해석 | 답이 근거에는 충실하지만 질문 밖을 말함. prompt와 질문 재작성 |
 | faithfulness 높은데 사람이 보기에 틀림 | context 자체 | 낡은 문서, 잘린 청크, 틀린 reference |

@@ -9,21 +9,22 @@ import AllReduceFlow from '@site/src/components/viz/inference/AllReduceFlow';
 import ParallelFitMemory from '@site/src/components/viz/inference/ParallelFitMemory';
 import PipelineBubbleAnim from '@site/src/components/viz/dl/d4/PipelineBubbleAnim';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
-parallelism은 모델이나 데이터를 여러 GPU에 나눠 두고, 나눈 뒤에도 한 장에서 계산한 것과 같은 결과를 내도록 중간 결과를 주고받는 방법입니다.
+parallelism은 모델이나 데이터를 여러 <Term>GPU</Term>에 나눠 두고, 나눈 뒤에도 한 장에서 계산한 것과 같은 결과를 내도록 중간 결과를 주고받는 방법입니다.
 
-에이전트를 만들 때 직접 학습을 분산할 일은 많지 않습니다. 모델을 서빙하고 고를 때 나옵니다.
+<Term>에이전트</Term>를 만들 때 직접 학습을 분산할 일은 많지 않습니다. 모델을 서빙하고 고를 때 나옵니다.
 
-- **큰 모델 서빙**: 가중치가 GPU 한 장에 안 들어가면 여러 장에 나눕니다. vLLM 같은 서빙 엔진의 `--tensor-parallel-size` 설정이 이것입니다.
-- **MoE 모델 읽기**: 전체 파라미터는 큰데 token마다 일부 expert만 계산합니다. 메모리와 계산량이 따로 움직입니다. → [MoE](./moe.md)
-- **긴 문맥**: token 축으로 나누는 context parallelism이 있습니다.
-- **fine-tuning 인프라**: FSDP, ZeRO 같은 이름이 설정에 나옵니다. FSDP2와 DTensor는 → [PyTorch의 새 개념](./pytorch-new-concepts.md)
+- **큰 모델 서빙**: <Term>가중치</Term>가 GPU 한 장에 안 들어가면 여러 장에 나눕니다. <Term>vLLM</Term> 같은 서빙 엔진의 `--tensor-parallel-size` 설정이 이것입니다.
+- **<Term>MoE</Term> 모델 읽기**: 전체 <Term>파라미터</Term>는 큰데 <Term>token</Term>마다 일부 <Term>expert</Term>만 계산합니다. 메모리와 계산량이 따로 움직입니다. → [MoE](./moe.md)
+- **긴 문맥**: token 축으로 나누는 <Term>context parallelism</Term>이 있습니다.
+- **<Term>fine-tuning</Term> 인프라**: <Term>FSDP</Term>, <Term>ZeRO</Term> 같은 이름이 설정에 나옵니다. <Term>FSDP2</Term>와 <Term>DTensor</Term>는 → [PyTorch의 새 개념](./pytorch-new-concepts.md)
 
 ## 배경
 
-GPU 한 장의 메모리는 정해져 있습니다. 파라미터 700억 개 모델을 bfloat16(수 하나에 2바이트)으로 두면 가중치만 \(70 \times 10^9 \times 2 = 140\)GB라서 80GB짜리 GPU 한 장에는 들어가지 않습니다.
+GPU 한 장의 메모리는 정해져 있습니다. 파라미터 700억 개 모델을 <Term>bfloat16</Term>(수 하나에 2바이트)으로 두면 가중치만 \(70 \times 10^9 \times 2 = 140\)GB라서 80GB짜리 GPU 한 장에는 들어가지 않습니다.
 
-장을 늘린다고 일이 저절로 나뉘지는 않습니다. 장마다 서로 다른 batch를 처리하는 방법은 모델 전체가 장마다 한 벌씩 들어가야 하므로 140GB 문제를 풀지 못합니다. 그래서 모델 자체를 나눕니다. 큰 행렬 하나를 쪼개 장마다 일부를 계산하거나, 층 묶음을 장마다 배정합니다. 아래 그림은 장 4개에 140GB 모델을 올리는 세 방법을 비교합니다. 위쪽은 한 장에 들어가지 않는 상황이고 아래쪽 상자 하나가 80GB짜리 GPU 한 장입니다.
+장을 늘린다고 일이 저절로 나뉘지는 않습니다. 장마다 서로 다른 <Term>batch</Term>를 처리하는 방법은 모델 전체가 장마다 한 벌씩 들어가야 하므로 140GB 문제를 풀지 못합니다. 그래서 모델 자체를 나눕니다. 큰 행렬 하나를 쪼개 장마다 일부를 계산하거나, <Term>층</Term> 묶음을 장마다 배정합니다. 아래 그림은 장 4개에 140GB 모델을 올리는 세 방법을 비교합니다. 위쪽은 한 장에 들어가지 않는 상황이고 아래쪽 상자 하나가 80GB짜리 GPU 한 장입니다.
 
 <ParallelFitMemory />
 
@@ -31,7 +32,7 @@ GPU 한 장의 메모리는 정해져 있습니다. 파라미터 700억 개 모�
 
 ## 계산
 
-GPU 4장(장은 GPU 한 개)이 서로 다른 batch를 보고, 각자 기울기([역전파](../deep-learning/backpropagation.md)가 구하는 값)를 만듭니다. 가중치가 4개뿐인 모델이라 기울기도 가중치마다 하나씩 4칸이고, 네 장의 기울기는 \([1, 0, 0, 0]\), \([0, 2, 0, 0]\), \([0, 0, 3, 0]\), \([0, 0, 0, 4]\)입니다. 칸마다 더하면 \([1, 2, 3, 4]\)이고, 이 합을 네 장이 모두 가져야 다음 가중치가 같습니다. 모두가 가진 값을 더해 모두에게 보내는 통신이 all-reduce입니다. 합은 평균의 4배라서 장 수 4로 나눈 \([0.25, 0.5, 0.75, 1]\)로 갱신합니다. 이것이 data parallelism입니다. 네 장의 평균은 batch를 네 배로 키워 한 장에서 구한 기울기와 같습니다.
+GPU 4장(장은 GPU 한 개)이 서로 다른 batch를 보고, 각자 <Term>기울기</Term>([역전파](../deep-learning/backpropagation.md)가 구하는 값)를 만듭니다. 가중치가 4개뿐인 모델이라 기울기도 가중치마다 하나씩 4칸이고, 네 장의 기울기는 \([1, 0, 0, 0]\), \([0, 2, 0, 0]\), \([0, 0, 3, 0]\), \([0, 0, 0, 4]\)입니다. 칸마다 더하면 \([1, 2, 3, 4]\)이고, 이 합을 네 장이 모두 가져야 다음 가중치가 같습니다. 모두가 가진 값을 더해 모두에게 보내는 통신이 all-reduce입니다. 합은 평균의 4배라서 장 수 4로 나눈 \([0.25, 0.5, 0.75, 1]\)로 갱신합니다. 이것이 data parallelism입니다. 네 장의 평균은 batch를 네 배로 키워 한 장에서 구한 기울기와 같습니다.
 
 한 행렬을 나누는 것은 tensor parallelism입니다. \(W\)의 열이 \([1, 3]\)과 \([2, 4]\)이고 입력 \(x = [1, 1]\)이면 \(Wx = [3, 7]\)입니다. 열을 GPU 두 장에 나눠, 1장은 첫 열에 입력의 첫 칸을 곱한 \([1, 3]\), 2장은 둘째 열에 둘째 칸을 곱한 \([2, 4]\)를 계산합니다. all-reduce로 더하면 같은 \([3, 7]\)입니다. 각 장이 \(W\)의 절반만 가지면 되므로 가중치 메모리가 반으로 줄고, 대가로 부분 결과를 더하는 통신이 생깁니다. 이 통신은 층을 지날 때마다 반복됩니다.
 
@@ -58,7 +59,7 @@ GPU 4장(장은 GPU 한 개)이 서로 다른 batch를 보고, 각자 기울기(
 
 ## 서빙 설정에서는
 
-vLLM의 `--tensor-parallel-size 4`는 모든 층의 행렬을 위 tensor parallelism으로 4장에 나눕니다. 140GB 가중치는 장당 35GB가 되어 80GB 장에 들어가고, 남은 메모리가 KV cache 몫이 됩니다. 블록마다 all-reduce가 들어가므로 장 사이 연결이 느린 서버(GPU끼리 잇는 전용 고속 연결인 NVLink 없이 PCIe로만 이은 경우 등)에서는 장을 늘려도 기대만큼 빨라지지 않습니다.
+vLLM의 `--tensor-parallel-size 4`는 모든 층의 행렬을 위 tensor parallelism으로 4장에 나눕니다. 140GB 가중치는 장당 35GB가 되어 80GB 장에 들어가고, 남은 메모리가 <Term>KV cache</Term> 몫이 됩니다. 블록마다 all-reduce가 들어가므로 장 사이 연결이 느린 서버(GPU끼리 잇는 전용 고속 연결인 <Term>NVLink</Term> 없이 <Term>PCIe</Term>로만 이은 경우 등)에서는 장을 늘려도 기대만큼 빨라지지 않습니다.
 
 ## 정리
 
@@ -66,13 +67,13 @@ vLLM의 `--tensor-parallel-size 4`는 모든 층의 행렬을 위 tensor paralle
    - 들어가면 data parallelism만으로 충분
    - 안 들어가면 한 서버 안의 빠른 연결로 tensor parallelism, 그래도 모자랄 때 서버 사이를 pipeline parallelism으로 잇는 순서가 흔함. 통신이 잦을수록 빠른 연결이 필요하기 때문
 2. all-reduce의 합으로 바로 갱신하면 안 됨
-   - 네 장의 합은 평균의 4배. 4로 나누지 않으면 learning rate를 네 배로 키운 것과 같음
+   - 네 장의 합은 평균의 4배. 4로 나누지 않으면 <Term>learning rate</Term>를 네 배로 키운 것과 같음
 3. pipeline은 장을 늘린 만큼 빨라지지 않음
    - 표에서 10칸 중 2칸이 쉼. microbatch가 1개뿐이면 쉬는 비율이 0.5로 더 큼
    - microbatch를 늘리면 쉬는 비율이 줄어듦
 4. MoE는 token이 몰리면 일부 expert가 쉼
    - token 4개, expert 2개, token마다 1개씩 고르면 고르게 갔을 때 expert마다 2 token. 4 token이 모두 첫째로 가면 둘째는 놂
-   - 한 expert가 받을 token 상한(capacity factor)을 넘은 token은 넘침. 그래서 학습 때 쏠릴수록 커지는 load-balancing loss를 오차에 더함
+   - 한 expert가 받을 token 상한(<Term>capacity factor</Term>)을 넘은 token은 넘침. 그래서 학습 때 쏠릴수록 커지는 <Term>load-balancing loss</Term>를 <Term>오차</Term>에 더함
 
 ## 퀴즈
 

@@ -8,24 +8,25 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import GraphConstructionProblem from '@site/src/components/viz/rag/r5/GraphConstructionProblem';
 import GraphConstructionMerge from '@site/src/components/viz/rag/r5/GraphConstructionMerge';
+import Term from '@site/src/components/Term';
 
-그래프 자동 구축은 문서 청크에서 LLM이 개체와 관계를 뽑고, 같은 것을 가리키는 이름을 하나로 합쳐 [지식 그래프](./knowledge-graph.md)로 저장하는 과정입니다. 이름을 합치는 일이 entity resolution(개체 정규화)입니다.
+그래프 자동 구축은 문서 <Term>청크</Term>에서 <Term>LLM</Term>이 개체와 관계를 뽑고, 같은 것을 가리키는 이름을 하나로 합쳐 [지식 그래프](./knowledge-graph.md)로 저장하는 과정입니다. 이름을 합치는 일이 entity resolution(개체 정규화)입니다.
 
-에이전트를 만들 때는 [GraphRAG](./graph-rag.md)나 Neo4j 같은 그래프 DB를 붙이는 순간 필요해집니다.
+<Term>에이전트</Term>를 만들 때는 [GraphRAG](./graph-rag.md)나 Neo4j 같은 그래프 DB를 붙이는 순간 필요해집니다.
 
-- **추출 prompt와 스키마**: 어떤 개체와 관계를 뽑게 할지 정합니다. 결과의 일관성이 여기서 갈립니다.
+- **추출 <Term>prompt</Term>와 스키마**: 어떤 개체와 관계를 뽑게 할지 정합니다. 결과의 일관성이 여기서 갈립니다.
 - **정규화 단계**: 합치는 기준이 약하면 길이 끊기고, 강하면 다른 개체가 섞입니다.
 - **품질 점검**: 사람이 라벨한 청크 몇 개로 추출을 채점해 두어야 prompt나 모델을 바꿀 때 비교할 수 있습니다.
 
 ## 문제점
 
-GraphRAG를 켜고 "김민수가 이끄는 팀이 관리하는 규정은 무엇인가요?"라고 물었는데 답이 비어 있다고 합시다. 검색 설정도, 그래프 DB도 문제가 없었습니다. 그래프를 열어 보니 한 청크에서는 팀 이름이 "인사팀", 다른 청크에서는 "HR팀", 또 다른 청크에서는 "인사부"로 뽑혀 노드 세 개가 되어 있었습니다. 김민수는 HR팀 노드에 붙어 있고 규정은 인사팀 노드에 붙어 있으니 두 홉 길이 이어지지 않습니다.
+<Term>GraphRAG</Term>를 켜고 "김민수가 이끄는 팀이 관리하는 규정은 무엇인가요?"라고 물었는데 답이 비어 있다고 합시다. 검색 설정도, 그래프 DB도 문제가 없었습니다. 그래프를 열어 보니 한 청크에서는 팀 이름이 "인사팀", 다른 청크에서는 "HR팀", 또 다른 청크에서는 "인사부"로 뽑혀 노드 세 개가 되어 있었습니다. 김민수는 HR팀 노드에 붙어 있고 규정은 인사팀 노드에 붙어 있으니 두 <Term>홉</Term> 길이 이어지지 않습니다.
 
 청크는 문서를 잘라 놓은 조각이고, 노드는 그래프의 점(개체 하나)입니다. 아래 그림 위쪽은 청크 셋이고 LLM이 청크마다 따로 읽어 세 쌍을 뽑습니다. 가운데는 그 세 쌍이 쌓인 그래프, 아래쪽은 질문이 이 그래프에서 어디까지 가는지입니다.
 
 <GraphConstructionProblem />
 
-그래서 추출 뒤에 이름을 합치는 단계가 필요합니다. 같은 개체를 가리키는 이름을 한 노드로 모읍니다. 아래에서는 세 쌍(트리플이라고도 부릅니다)을 뽑는 단계, 이름을 합치는 단계, 결과가 쓸 만한지 재는 방법을 차례로 따라갑니다. 어떤 종류의 개체와 관계를 둘지는 [온톨로지 설계](./ontology-design.md)에서, 추출 방법을 고르는 기준과 도구 지도는 [엔티티·관계 추출](./entity-extraction.md)에서 먼저 봅니다.
+그래서 추출 뒤에 이름을 합치는 단계가 필요합니다. 같은 개체를 가리키는 이름을 한 노드로 모읍니다. 아래에서는 세 쌍(<Term>트리플</Term>이라고도 부릅니다)을 뽑는 단계, 이름을 합치는 단계, 결과가 쓸 만한지 재는 방법을 차례로 따라갑니다. 어떤 종류의 개체와 관계를 둘지는 [온톨로지 설계](./ontology-design.md)에서, 추출 방법을 고르는 기준과 도구 지도는 [엔티티·관계 추출](./entity-extraction.md)에서 먼저 봅니다.
 
 ## 파이프라인
 
@@ -46,9 +47,9 @@ GraphRAG를 켜고 "김민수가 이끄는 팀이 관리하는 규정은 무엇�
 
 청크와 지시문을 LLM에 주고 개체와 관계를 받는 방식이 가장 흔합니다. 받는 형식이 JSON이면 [구조화 출력](../../agent/structured-output.md)으로 모양을 강제할 수 있습니다.
 
-Microsoft GraphRAG(Edge 외, 2024)의 추출 prompt는 두 단계로 나뉩니다. 저장소의 `extract_graph` prompt를 보면 첫 단계에서 개체마다 이름, 유형, 설명(`entity_name`, `entity_type`, `entity_description`)을 뽑습니다. 둘째 단계에서는 그 개체들 중 분명히 관련된 쌍마다 출발, 도착, 관계 설명, 관계 강도(`source_entity`, `target_entity`, `relationship_description`, `relationship_strength`)를 뽑습니다. 논문은 개체와 관계를 하나의 구분자 목록으로 받는다고 적고, 의학이나 법률 같은 전문 분야에는 그 분야의 few-shot 예시를 권합니다. 관계에는 `MANAGES` 같은 유형 이름이 아니라 설명 문장이 붙는 점이 뒤의 스키마 절과 이어집니다.
+Microsoft GraphRAG(Edge 외, 2024)의 추출 prompt는 두 단계로 나뉩니다. 저장소의 `extract_graph` prompt를 보면 첫 단계에서 개체마다 이름, 유형, 설명(`entity_name`, `entity_type`, `entity_description`)을 뽑습니다. 둘째 단계에서는 그 개체들 중 분명히 관련된 쌍마다 출발, 도착, 관계 설명, 관계 강도(`source_entity`, `target_entity`, `relationship_description`, `relationship_strength`)를 뽑습니다. 논문은 개체와 관계를 하나의 구분자 목록으로 받는다고 적고, 의학이나 법률 같은 전문 분야에는 그 분야의 <Term>few-shot</Term> 예시를 권합니다. 관계에는 `MANAGES` 같은 유형 이름이 아니라 설명 문장이 붙는 점이 뒤의 스키마 절과 이어집니다.
 
-한 번 뽑고 끝내면 놓치는 개체가 많아서 gleaning을 씁니다. 논문에 따르면 추출이 끝난 뒤 LLM에게 놓친 개체가 있는지 예/아니오로 묻고, 있다고 답하면 "지난 추출에서 많은 개체를 놓쳤다"고 알려 더 뽑게 합니다. 이 과정은 정해 둔 최대 횟수까지 반복합니다. 예/아니오 답은 logit bias(특정 token이 나올 점수를 미리 올려 두는 API 옵션)를 100으로 주어 둘 중 하나로 강제한다고 합니다. gleaning을 쓰는 이유는 청크 크기 때문입니다. 긴 청크는 호출 수가 줄지만, 논문 부록은 HotPotQA 표본에서 GPT-4가 600 token 청크에서 2,400 token 청크보다 거의 두 배의 개체 언급을 뽑았다고 보고합니다. 논문은 gleaning이 있으면 품질 하락 없이 큰 청크를 쓸 수 있다고 주장합니다. 저장소 설정에는 `max_gleanings`가 있고 2026년 11월 기준 코드의 기본값은 1입니다(청크 기본값은 크기 1,200, 오버랩 100 token이고 논문 실험은 600과 100이었습니다). 기본값은 버전마다 바뀔 수 있으니 저장소의 `defaults.py`를 확인하세요.
+한 번 뽑고 끝내면 놓치는 개체가 많아서 <Term>gleaning</Term>을 씁니다. 논문에 따르면 추출이 끝난 뒤 LLM에게 놓친 개체가 있는지 예/아니오로 묻고, 있다고 답하면 "지난 추출에서 많은 개체를 놓쳤다"고 알려 더 뽑게 합니다. 이 과정은 정해 둔 최대 횟수까지 반복합니다. 예/아니오 답은 <Term>logit bias</Term>(특정 <Term>token</Term>이 나올 점수를 미리 올려 두는 API 옵션)를 100으로 주어 둘 중 하나로 강제한다고 합니다. gleaning을 쓰는 이유는 청크 크기 때문입니다. 긴 청크는 호출 수가 줄지만, 논문 부록은 HotPotQA 표본에서 GPT-4가 600 token 청크에서 2,400 token 청크보다 거의 두 배의 개체 언급을 뽑았다고 보고합니다. 논문은 gleaning이 있으면 품질 하락 없이 큰 청크를 쓸 수 있다고 주장합니다. 저장소 설정에는 `max_gleanings`가 있고 2026년 11월 기준 코드의 기본값은 1입니다(청크 기본값은 크기 1,200, <Term>오버랩</Term> 100 token이고 논문 실험은 600과 100이었습니다). 기본값은 버전마다 바뀔 수 있으니 저장소의 `defaults.py`를 확인하세요.
 
 도구는 뒤의 [도구 비교](#도구-비교)에서 한꺼번에 봅니다. 여기서는 스키마를 가장 세밀하게 받는 Neo4j의 `SimpleKGPipeline`(neo4j-graphrag 1.24.0)을 예로 봅니다. 직접 설치해 인자 목록과 스키마 검증까지 확인했고 모델 호출은 하지 않았습니다.
 
@@ -69,7 +70,7 @@ kg = SimpleKGPipeline(
 
 | 인자 | 하는 일 |
 | --- | --- |
-| `llm`, `driver`, `embedder` | 추출용 LLM, Neo4j 연결, 청크 임베딩 |
+| `llm`, `driver`, `embedder` | 추출용 LLM, Neo4j 연결, 청크 <Term>임베딩</Term> |
 | `schema` | 기본값(`None`)은 `"EXTRACTED"`와 같고, LLM이 입력 글에서 스키마를 한 번 뽑아 모든 청크에 같은 안내로 씀. `"FREE"`는 스키마 없이 추출. 위처럼 dict나 `GraphSchema`로 직접 줄 수도 있음 |
 | `additional_node_types` 등 | `schema` dict 안에 둠. 문서에 따르면 스키마는 안내일 뿐이라 기본은 스키마 밖의 결과도 그래프에 남기고, `False`로 두면 걸러냄 |
 | `on_error` | 기본 `"IGNORE"`이면 추출이 실패한 청크를 건너뜀 |
@@ -83,7 +84,7 @@ LangChain의 `LLMGraphTransformer`는 `langchain-experimental`에 들어 있습�
 
 청크마다 큰 LLM을 부르는 비용이 부담이면 추출만 하는 작은 모델이 있습니다. 논문 초록으로 확인한 설명은 한 줄씩입니다.
 
-- **GLiNER**(Zaratiana 외, arXiv 2311.08526): 양방향 트랜스포머 인코더로 어떤 유형의 개체든 찾도록 학습한 작은 NER(개체명 인식) 모델입니다. token을 하나씩 생성하지 않고 개체를 병렬로 뽑으며, zero-shot 벤치마크에서 ChatGPT와 파인튜닝한 LLM보다 낫다고 보고합니다. 개체를 뽑는 모델이라 관계는 다른 단계가 맡아야 합니다. 평가 방식은 [개체명 인식](../../nlp/ner.md)을 봅니다.
+- **GLiNER**(Zaratiana 외, arXiv 2311.08526): 양방향 <Term>트랜스포머</Term> 인코더로 어떤 유형의 개체든 찾도록 학습한 작은 <Term k="개체명 인식">NER</Term>(개체명 인식) 모델입니다. token을 하나씩 생성하지 않고 개체를 병렬로 뽑으며, <Term>zero-shot</Term> <Term>벤치마크</Term>에서 ChatGPT와 파인튜닝한 LLM보다 낫다고 보고합니다. 개체를 뽑는 모델이라 관계는 다른 단계가 맡아야 합니다. 평가 방식은 [개체명 인식](../../nlp/ner.md)을 봅니다.
 - **REBEL**(Huguet Cabot & Navigli, EMNLP Findings 2021): BART 기반 seq2seq 모델(글을 받아 글을 내놓는 모델)로 글에서 관계 세 쌍을 end-to-end로 생성합니다. 200개가 넘는 관계 유형을 다루고 여러 관계 추출 벤치마크에서 최고 성능을 보고했습니다.
 
 두 모델 모두 학습 때 본 문서와 유형에서 보고된 점수이므로, 내 문서에서의 성능은 뒤의 품질 점검 방식으로 따로 재야 합니다.
@@ -93,15 +94,15 @@ LangChain의 `LLMGraphTransformer`는 `langchain-experimental`에 들어 있습�
 NVIDIA Technical Blog의 "Insights, Techniques, and Evaluation for LLM-Driven Knowledge Graphs"(2024년 12월 16일)는 트리플 추출용으로 LLM을 파인튜닝한 사례를 소개합니다. 글에 적힌 내용은 이렇습니다.
 
 - Llama-3 70B NIM 모델에 상세한 prompt를 주고 청크에서 트리플을 뽑게 했더니 대체로 잘 됐지만 일부 출력이 부정확했습니다.
-- 그래서 더 작은 Llama3-8B를 NVIDIA NeMo Framework와 LoRA(가중치 일부만 학습하는 파인튜닝 방식)로 파인튜닝했습니다. 학습 데이터는 Mixtral-8x7B가 만든 트리플입니다. 양은 글에 나오지 않습니다.
+- 그래서 더 작은 Llama3-8B를 NVIDIA NeMo Framework와 <Term>LoRA</Term>(가중치 일부만 학습하는 파인튜닝 방식)로 파인튜닝했습니다. 학습 데이터는 Mixtral-8x7B가 만든 트리플입니다. 양은 글에 나오지 않습니다.
 - 추출 prompt에 구두점 정규화와 개체 표기 일관성 지시를 넣고, 출력 파싱을 보강하고, 형식이 깨진 출력은 다시 요청하는 방법을 더했습니다.
 - 뉴스 문서 100개로 비교한 그림에서 파인튜닝한 8B와 이런 방법을 합친 쪽이 정확도 98%, 비교 모델이 54%로 나옵니다.
 
-읽을 때 주의할 점이 있습니다. accuracy를 어떻게 정의했는지, precision과 recall이 얼마인지 글에 없습니다. 본문은 비교 모델을 Llama-3 70B라고 쓰는데 그림 설명에는 Llama2-70b라고 적혀 있어서 어느 쪽인지 원문에서 확인해야 합니다. 이 숫자를 내 문서의 기대치로 쓰지 말고, "작은 모델을 파인튜닝해 추출 비용을 줄이는 길도 있다" 정도로 읽고 같은 점검 방식으로 내 데이터에서 재야 합니다.
+읽을 때 주의할 점이 있습니다. accuracy를 어떻게 정의했는지, <Term k="정밀도">precision</Term>과 <Term k="재현율">recall</Term>이 얼마인지 글에 없습니다. 본문은 비교 모델을 Llama-3 70B라고 쓰는데 그림 설명에는 Llama2-70b라고 적혀 있어서 어느 쪽인지 원문에서 확인해야 합니다. 이 숫자를 내 문서의 기대치로 쓰지 말고, "작은 모델을 파인튜닝해 추출 비용을 줄이는 길도 있다" 정도로 읽고 같은 점검 방식으로 내 데이터에서 재야 합니다.
 
 ## 스키마 주도 추출과 자유 추출
 
-스키마(온톨로지)를 주면 모델이 뽑을 수 있는 개체와 관계 유형이 정해집니다. 안 주면 모델이 알아서 이름을 붙입니다. 같은 두 문장으로 비교해 봅니다.
+스키마(<Term>온톨로지</Term>)를 주면 모델이 뽑을 수 있는 개체와 관계 유형이 정해집니다. 안 주면 모델이 알아서 이름을 붙입니다. 같은 두 문장으로 비교해 봅니다.
 
 ```text
 청크: "인사팀은 연차 규정을 관리합니다. 김민수 팀장은 재무팀과 협의해 출장비 한도를 정했습니다."
@@ -142,7 +143,7 @@ NVIDIA Technical Blog의 "Insights, Techniques, and Evaluation for LLM-Driven Kn
 
 ### Microsoft GraphRAG는 어떻게 합치는가
 
-GraphRAG는 title과 type이 같은 개체를 합칩니다. 공식 문서의 색인 데이터 흐름에 따르면 합칠 때 설명들을 배열로 모으고, LLM이 그 설명들의 고유한 정보를 담은 짧은 요약을 씁니다. 출발과 도착이 같은 관계도 같은 방식으로 합쳐집니다. 논문 3.1.3절은 개체 매칭에 정확한 문자열 일치를 썼고, 약간의 prompt나 코드 수정으로 느슨한 매칭도 쓸 수 있다고 적습니다. 위 예의 "인사팀"과 "HR팀"은 문자열이 달라서 이 기본 방식으로는 합쳐지지 않습니다. 논문은 중복 개체가 있어도 이후 단계에서 보통 같은 커뮤니티로 묶여 요약되므로 GraphRAG가 중복에 비교적 강하다고 설명합니다. 전체를 묻는 글로벌 검색에는 그럴 수 있지만, 위 예처럼 특정 개체에서 출발해 간선을 따라가는 질문은 노드가 갈라지면 길이 끊깁니다. 이 부분은 논문이 보인 결과가 아니라 위 계산에서 나온 추론입니다.
+GraphRAG는 title과 type이 같은 개체를 합칩니다. 공식 문서의 색인 데이터 흐름에 따르면 합칠 때 설명들을 배열로 모으고, LLM이 그 설명들의 고유한 정보를 담은 짧은 요약을 씁니다. 출발과 도착이 같은 관계도 같은 방식으로 합쳐집니다. 논문 3.1.3절은 개체 매칭에 정확한 문자열 일치를 썼고, 약간의 prompt나 코드 수정으로 느슨한 매칭도 쓸 수 있다고 적습니다. 위 예의 "인사팀"과 "HR팀"은 문자열이 달라서 이 기본 방식으로는 합쳐지지 않습니다. 논문은 중복 개체가 있어도 이후 단계에서 보통 같은 <Term>커뮤니티</Term>로 묶여 요약되므로 GraphRAG가 중복에 비교적 강하다고 설명합니다. 전체를 묻는 <Term>글로벌 검색</Term>에는 그럴 수 있지만, 위 예처럼 특정 개체에서 출발해 간선을 따라가는 질문은 노드가 갈라지면 길이 끊깁니다. 이 부분은 논문이 보인 결과가 아니라 위 계산에서 나온 추론입니다.
 
 ### 방법 비교
 
@@ -150,7 +151,7 @@ GraphRAG는 title과 type이 같은 개체를 합칩니다. 공식 문서의 색
 | --- | --- | --- | --- | --- |
 | 이름 문자열 일치 | label(유형)과 이름이 같으면 합침 | 싸고 결과가 예측 가능 | "HR팀"과 "인사팀"을 못 잇습니다 | GraphRAG 논문, `SinglePropertyExactMatchResolver` |
 | 유사 문자열 | Levenshtein 거리(글자를 몇 번 고쳐야 같아지는지)가 가까운 이름을 합침 | 오타와 표기 차이에 강하고 빠름 | 정밀도가 떨어질 수 있음. 철자가 다른 약어는 못 잡음 | Neo4j 문서의 `FuzzyMatchResolver`(RapidFuzz) |
-| 임베딩 유사도 | 이름 임베딩의 코사인이 가까우면 합침 | 의미가 가까운 표현을 잡음 | 임계값을 직접 정해야 하고 가까운데 다른 개체가 섞일 수 있음 | Neo4j 문서의 `SpaCySemanticMatchResolver` |
+| 임베딩 유사도 | 이름 임베딩의 <Term k="코사인 유사도">코사인</Term>이 가까우면 합침 | 의미가 가까운 표현을 잡음 | 임계값을 직접 정해야 하고 가까운데 다른 개체가 섞일 수 있음 | Neo4j 문서의 `SpaCySemanticMatchResolver` |
 | 임베딩 후보 + LLM 확인 | 임베딩으로 후보를 좁히고 LLM이 맥락을 보고 고름 | 맥락을 볼 수 있어 오탐이 줄 수 있음 | 호출 비용 | EDC 논문(관계 표현에 대해) |
 | 추출 prompt에서 통일 | 뽑을 때 "같은 것은 한 이름으로"라고 지시 | 후처리가 필요 없음 | 청크 사이의 일관성은 보장 못함 | NVIDIA 블로그 |
 
@@ -162,7 +163,7 @@ GraphRAG는 title과 type이 같은 개체를 합칩니다. 공식 문서의 색
 
 | 도구 | 최신 릴리스 | stars | 라이선스 | 한 줄 |
 | --- | --- | --- | --- | --- |
-| [LightRAG](https://github.com/HKUDS/LightRAG) | v1.5.8 (11/23) | 41k | MIT | 개체·관계 그래프를 만들고 두 단계로 검색하는 문서용 RAG |
+| [LightRAG](https://github.com/HKUDS/LightRAG) | v1.5.8 (11/23) | 41k | MIT | 개체·관계 그래프를 만들고 두 단계로 검색하는 문서용 <Term>RAG</Term> |
 | [Microsoft GraphRAG](https://github.com/microsoft/graphrag) | v3.3.0 (10/08) | 37k | MIT | 커뮤니티 요약까지 만드는 원조. README에 "largely in maintenance mode" |
 | [Cognee](https://github.com/topoteretes/cognee) | v1.6.11 (11/26) | 34k | Apache-2.0 | agent의 장기 memory 플랫폼 |
 | [Graphiti](https://github.com/getzep/graphiti) | PyPI 0.32.1 | 33k | Apache-2.0 | agent용 temporal 그래프 |
@@ -178,7 +179,7 @@ stars는 쓰기 쉬운 정도나 추출 품질이 아니라 관심의 크기입�
 | neo4j-graphrag | `schema`가 `EXTRACTED` / `FREE` / 직접 지정(안내이고 기본은 강제 아님) | 정확 일치, 퍼지, 시맨틱 resolver 3종 | Neo4j |
 | Graphiti | Pydantic으로 `entity_types`, `edge_types`, `edge_type_map`을 줌. `custom_extraction_instructions`도 받음 | 정확한 이름 일치 → MinHash/LSH 퍼지 → LLM 순(코드의 설명). 짧거나 단조로운 이름은 퍼지를 건너뛰고 LLM에 넘김 | Neo4j, FalkorDB, Amazon Neptune 등 |
 
-Graphiti는 성격이 다릅니다. 문서 한 벌을 한꺼번에 색인하는 도구가 아니라 대화나 이벤트를 조각(episode) 단위로 계속 넣으면서 바뀐 부분만 반영하는 증분 갱신으로 그래프를 키웁니다. README에 따르면 새 사실이 기존 사실과 모순되면 옛 사실을 지우지 않고 무효 처리해서 "지금 무엇이 참인가"와 "그때 무엇이 참이었나"를 둘 다 물을 수 있습니다. 그래서 이 글의 단계에서 보면 정규화에 시간 축이 더해진 도구입니다. 추출과 중복 제거가 JSON 구조화 출력에 의존해서 이를 잘 지키는 모델이 필요하다고 README가 안내합니다.
+Graphiti는 성격이 다릅니다. 문서 한 벌을 한꺼번에 색인하는 도구가 아니라 대화나 이벤트를 조각(episode) 단위로 계속 넣으면서 바뀐 부분만 반영하는 <Term>증분 갱신</Term>으로 그래프를 키웁니다. README에 따르면 새 사실이 기존 사실과 모순되면 옛 사실을 지우지 않고 무효 처리해서 "지금 무엇이 참인가"와 "그때 무엇이 참이었나"를 둘 다 물을 수 있습니다. 그래서 이 글의 단계에서 보면 정규화에 시간 축이 더해진 도구입니다. 추출과 중복 제거가 JSON <Term>구조화 출력</Term>에 의존해서 이를 잘 지키는 모델이 필요하다고 README가 안내합니다.
 
 고르는 기준은 이렇습니다.
 
@@ -186,9 +187,9 @@ Graphiti는 성격이 다릅니다. 문서 한 벌을 한꺼번에 색인하는 
 - **Neo4j를 이미 쓰거나 스키마와 resolver를 코드로 통제하고 싶을 때**: neo4j-graphrag입니다. 코드를 안 쓰고 감부터 잡으려면 LLM Graph Builder를 먼저 돌려 봅니다.
 - **agent가 대화하며 기억을 쌓고 사실이 바뀌는 것까지 다뤄야 할 때**: Graphiti나 Cognee입니다. Cognee는 설명 문구만 확인했습니다.
 
-이 비교는 기능과 설정을 읽은 것이고, 같은 문서를 넣어 추출 품질을 겨룬 결과가 아닙니다. 그런 벤치마크는 찾지 못했습니다. 후보를 둘로 좁힌 뒤에는 내 청크 몇십 개에 둘 다 돌려 아래 품질 점검 방식으로 트리플 F1을 비교하는 것이 가장 믿을 만합니다.
+이 비교는 기능과 설정을 읽은 것이고, 같은 문서를 넣어 추출 품질을 겨룬 결과가 아닙니다. 그런 벤치마크는 찾지 못했습니다. 후보를 둘로 좁힌 뒤에는 내 청크 몇십 개에 둘 다 돌려 아래 품질 점검 방식으로 트리플 <Term>F1</Term>을 비교하는 것이 가장 믿을 만합니다.
 
-NVIDIA의 [txt2kg playbook](https://build.nvidia.com/playbooks/txt2kg/instructions)은 별도 모델이 아니라 워크플로입니다. 로컬 LLM에 스키마를 강제해 트리플을 뽑고 ArangoDB나 Neo4j에 저장하며, vLLM 경로의 기본 모델은 `Llama-3_3-Nemotron-Super-49B-v1_5-FP8`, Ollama 경로는 llama3.1:8b입니다. 위 파인튜닝 사례의 모델을 쓴다는 설명은 playbook에서 찾지 못했습니다.
+NVIDIA의 [txt2kg playbook](https://build.nvidia.com/playbooks/txt2kg/instructions)은 별도 모델이 아니라 워크플로입니다. 로컬 LLM에 스키마를 강제해 트리플을 뽑고 ArangoDB나 Neo4j에 저장하며, <Term>vLLM</Term> 경로의 기본 모델은 `Llama-3_3-Nemotron-Super-49B-v1_5-FP8`, Ollama 경로는 llama3.1:8b입니다. 위 파인튜닝 사례의 모델을 쓴다는 설명은 playbook에서 찾지 못했습니다.
 
 ## 품질 점검
 
@@ -200,7 +201,7 @@ recall    = 일치 / 정답 수   = 4 / 5 = 0.8
 F1        = 2 x 0.667 x 0.8 / (0.667 + 0.8) = 1.067 / 1.467 = 0.727
 ```
 
-F1은 precision과 recall을 하나로 묶은 값(조화평균)이라, 한쪽이 낮으면 다른 쪽이 높아도 크게 내려갑니다. [개체명 인식](../../nlp/ner.md)의 개체 단위 채점과 같은 식이고, 세는 단위가 이름 하나에서 (출발, 관계, 도착) 세 칸으로 바뀐 것입니다. 세 칸이 모두 같아야 일치로 칩니다. 코드는 이렇게 됩니다.
+F1은 precision과 recall을 하나로 묶은 값(<Term>조화평균</Term>)이라, 한쪽이 낮으면 다른 쪽이 높아도 크게 내려갑니다. [개체명 인식](../../nlp/ner.md)의 개체 단위 채점과 같은 식이고, 세는 단위가 이름 하나에서 (출발, 관계, 도착) 세 칸으로 바뀐 것입니다. 세 칸이 모두 같아야 일치로 칩니다. 코드는 이렇게 됩니다.
 
 ```python
 gold = {("인사팀","관리한다","연차 규정"), ("인사팀","관리한다","휴직 규정"),
@@ -223,7 +224,7 @@ precision, recall = tp / len(pred), tp / len(gold)
 
 - 심판은 보통 주어진 트리플을 판정하므로 precision에 가깝고, 놓친 사실(recall)은 따로 정답이 없으면 못 잽니다.
 - 그럴듯한 트리플을 원문이 암시만 해도 맞다고 하는 경향이 있을 수 있어서 사람이 라벨한 표본과 먼저 비교해 일치도를 잽니다.
-- 추출한 모델과 같은 계열이 채점하면 자기 출력에 후할 수 있습니다. 이 편향은 LLM 심판 문서의 self-enhancement bias에 정리되어 있습니다.
+- 추출한 모델과 같은 계열이 채점하면 자기 출력에 후할 수 있습니다. 이 편향은 <Term>LLM 심판</Term> 문서의 <Term>self-enhancement bias</Term>에 정리되어 있습니다.
 
 ## 비용
 
@@ -231,7 +232,7 @@ precision, recall = tp / len(pred), tp / len(gold)
 
 ## 정리
 
-1. 이름이 갈리면 다중 홉 경로가 끊김
+1. 이름이 갈리면 <Term>다중 홉</Term> 경로가 끊김
    - 청크 3개, 트리플 6개 예에서 정규화 전 노드 8개, 두 홉 경로 1개, 김민수에서 닿는 규정 0개. 정규화 후 노드 6개, 경로 4개, 규정 3개
    - Microsoft GraphRAG는 title과 type이 같은 개체만 합침(논문은 정확한 문자열 일치). 철자가 다른 "HR팀"과 "인사팀"은 직접 합쳐야 함
 2. 추출 점수는 트리플 단위로 채점

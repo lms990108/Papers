@@ -12,18 +12,19 @@ import SgdPaths from '@site/src/components/viz/dl/d2/SgdPaths';
 import SgdProblemSituation from '@site/src/components/viz/dl/d2/SgdProblemSituation';
 import SgdStepCompare from '@site/src/components/viz/dl/d2/SgdStepCompare';
 import SgdStepsBoard from '@site/src/components/viz/dl/d2/SgdStepsBoard';
+import Term from '@site/src/components/Term';
 
-확률적 경사하강법(SGD)은 학습 데이터 전체의 평균 기울기를 기다리지 않고, 표본 하나나 mini-batch(표본 몇 개를 묶은 것)의 기울기로 파라미터를 바로 고치는 방법입니다. 표본은 입력과 정답이 한 쌍으로 묶인 학습 데이터 한 건입니다. 파라미터를 한 번 고치는 일은 갱신이라고 부릅니다.
+확률적 경사하강법(SGD)은 <Term>학습 데이터</Term> 전체의 평균 <Term>기울기</Term>를 기다리지 않고, <Term>표본</Term> 하나나 <Term>mini-batch</Term>(표본 몇 개를 묶은 것)의 기울기로 <Term>파라미터</Term>를 바로 고치는 방법입니다. 표본은 입력과 정답이 한 쌍으로 묶인 학습 데이터 한 건입니다. 파라미터를 한 번 고치는 일은 갱신이라고 부릅니다.
 
-fine-tuning 설정의 batch size, epochs가 이 방법의 설정값입니다. epoch는 학습 데이터를 한 번씩 다 쓰는 일이고, epochs와 batch size가 정하는 것은 갱신 횟수입니다. 요즘 LLM 학습의 optimizer(파라미터를 고치는 규칙)는 대부분 Adam 계열이지만, mini-batch마다 갱신한다는 점은 같습니다.
+<Term>fine-tuning</Term> 설정의 <Term>batch size</Term>, <Term k="epoch">epochs</Term>가 이 방법의 설정값입니다. epoch는 학습 데이터를 한 번씩 다 쓰는 일이고, epochs와 batch size가 정하는 것은 갱신 횟수입니다. 요즘 <Term>LLM</Term> 학습의 <Term>optimizer</Term>(파라미터를 고치는 규칙)는 대부분 Adam 계열이지만, mini-batch마다 갱신한다는 점은 같습니다.
 
 ## 한계
 
-[경사하강법](./gradient-descent.md)은 갱신마다 기울기를 구합니다. 그런데 학습의 오차는 표본 전체의 평균이라서, 갱신 한 번을 하려면 표본을 전부 훑어야 합니다. 표본이 100만 개이면 파라미터를 한 번 고치는 데 순방향과 [역전파](./backpropagation.md)를 100만 번씩 해야 합니다. 갱신이 1,000번 필요하면 10억 번입니다(예).
+[경사하강법](./gradient-descent.md)은 갱신마다 기울기를 구합니다. 그런데 학습의 <Term>오차</Term>는 표본 전체의 평균이라서, 갱신 한 번을 하려면 표본을 전부 훑어야 합니다. 표본이 100만 개이면 파라미터를 한 번 고치는 데 <Term>순방향</Term>과 [역전파](./backpropagation.md)를 100만 번씩 해야 합니다. 갱신이 1,000번 필요하면 10억 번입니다(예).
 
 학습 데이터에는 비슷한 표본도 많습니다. 정답이 거의 같은 표본 열 개의 기울기를 모두 구해 평균을 내도, 그중 하나만 봤을 때와 가리키는 쪽이 거의 같습니다. 갱신 하나를 위해 전부 읽는 것은 낭비입니다.
 
-아래 그림의 위쪽은 정답이 거의 같은 표본 열 개의 기울기를 수직선에 찍은 것입니다. 기울기는 \(w\)를 조금 올릴 때 그 표본의 오차가 변하는 비율입니다. 아래쪽은 표본이 100만 개일 때입니다. 전부 읽고 갱신하는 방식(full batch라고 부릅니다)과 8개만 읽고 갱신하는 방식을 같은 계산 10억 번으로 견줍니다.
+아래 그림의 위쪽은 정답이 거의 같은 표본 열 개의 기울기를 수직선에 찍은 것입니다. 기울기는 \(w\)를 조금 올릴 때 그 표본의 오차가 변하는 비율입니다. 아래쪽은 표본이 100만 개일 때입니다. 전부 읽고 갱신하는 방식(<Term>full batch</Term>라고 부릅니다)과 8개만 읽고 갱신하는 방식을 같은 계산 10억 번으로 견줍니다.
 
 <SgdProblemSituation />
 
@@ -31,7 +32,7 @@ SGD는 일부만 읽고 바로 갱신합니다(그림 아래쪽의 둘째 줄). 
 
 ## 계산
 
-SGD는 평균 기울기를 기다리지 않고 표본 하나씩 보며 고칩니다. 표본이 네 개이고 정답이 3, 3, 1, 3이라고 합시다. 파라미터는 \(w\) 하나, 표본 \(p\)의 오차 \(E^p\)는 \((w - t_p)^2\)입니다. \(w = 0\), learning rate \(\epsilon = 0.1\)에서 시작합니다. 표본 하나의 기울기는 \(2(w - t_p)\)이고, 갱신은 이 기울기를 빼는 것입니다.
+SGD는 평균 기울기를 기다리지 않고 표본 하나씩 보며 고칩니다. 표본이 네 개이고 정답이 3, 3, 1, 3이라고 합시다. 파라미터는 \(w\) 하나, 표본 \(p\)의 오차 \(E^p\)는 \((w - t_p)^2\)입니다. \(w = 0\), <Term>learning rate</Term> \(\epsilon = 0.1\)에서 시작합니다. 표본 하나의 기울기는 \(2(w - t_p)\)이고, 갱신은 이 기울기를 빼는 것입니다.
 
 \[
 w \leftarrow w - \epsilon\, \frac{\partial E^{p}}{\partial w}
@@ -59,7 +60,7 @@ w \leftarrow w - \epsilon\, \frac{\partial E^{p}}{\partial w}
 
 full batch는 한 갱신에 표본 1,000개를 모두 읽으므로, batch size 8인 SGD보다 갱신 한 번의 계산이 125배입니다. 그림은 갱신 횟수를 같게 맞춰 그렸습니다. 같은 계산량이라면 SGD가 갱신을 훨씬 많이 할 수 있습니다. 또 표본 1,000개에 batch size 8이면 한 epoch가 125번 갱신이라서, 그림의 60번은 한 epoch도 채우지 못한 길입니다(0.48 epoch).
 
-learning rate를 고정하면 최솟값 근처에서도 표본마다 기울기가 달라 흔들림이 남습니다. 그래서 학습이 진행될수록 learning rate를 점점 낮추는 스케줄을 씁니다. epoch를 늘리는 데도 한계가 있습니다. 모델이 학습 데이터를 외우기 시작하면, 학습에 쓰지 않고 떼어 둔 검증 데이터의 오차(검증 loss)는 내려가다 다시 오르므로 epochs는 검증 loss를 보고 정합니다. → [용량과 정칙화](./capacity.md)
+learning rate를 고정하면 최솟값 근처에서도 표본마다 기울기가 달라 흔들림이 남습니다. 그래서 학습이 진행될수록 learning rate를 점점 낮추는 스케줄을 씁니다. epoch를 늘리는 데도 한계가 있습니다. 모델이 학습 데이터를 외우기 시작하면, 학습에 쓰지 않고 떼어 둔 검증 데이터의 오차(<Term>검증 loss</Term>)는 내려가다 다시 오르므로 epochs는 검증 loss를 보고 정합니다. → [용량과 정칙화](./capacity.md)
 
 ## 정리
 

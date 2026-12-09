@@ -11,19 +11,20 @@ import SlotSchedule from '@site/src/components/viz/dl/d4/SlotSchedule';
 import PageAllocAnim from '@site/src/components/viz/dl/d4/PageAllocAnim';
 import ServingStaticBatchIdle from '@site/src/components/viz/dl/d4/ServingStaticBatchIdle';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
-continuous batching은 매 회전(모델을 한 번 통과하는 계산 한 번)마다 끝난 요청을 빼고, decode 중인 요청(token을 하나씩 이어 쓰는 중)과 새 요청의 prefill 조각(prompt를 읽는 일의 일부)을 같은 가중치 읽기에 같이 넣는 서빙 방식입니다.
+continuous batching은 매 회전(모델을 한 번 통과하는 계산 한 번)마다 끝난 요청을 빼고, <Term>decode</Term> 중인 요청(<Term>token</Term>을 하나씩 이어 쓰는 중)과 새 요청의 <Term>prefill</Term> 조각(<Term>prompt</Term>를 읽는 일의 일부)을 같은 <Term>가중치</Term> 읽기에 같이 넣는 서빙 방식입니다.
 
-에이전트를 만들 때는 자체 서빙이나 서빙 엔진 설정에서 나옵니다.
+<Term>에이전트</Term>를 만들 때는 자체 서빙이나 서빙 엔진 설정에서 나옵니다.
 
-- **서빙 엔진**: vLLM, SGLang, TGI 같은 엔진이 기본으로 씁니다. 동시 요청 수를 늘리면 처리량은 오르고 요청 하나의 지연은 그대로이거나 늘 수 있습니다.
-- **prefix cache**: 에이전트는 시스템 prompt와 도구 정의가 매 호출 앞에 똑같이 붙습니다. 앞부분이 같으면 그 키와 값은 다시 계산하지 않습니다. → [프롬프트 캐싱](./prompt-caching.md)
-- **KV cache 메모리**: 동시에 받을 수 있는 요청 수의 한도를 정합니다. → [KV 캐시](./kv-cache.md)
+- **서빙 엔진**: <Term>vLLM</Term>, <Term>SGLang</Term>, TGI 같은 엔진이 기본으로 씁니다. 동시 요청 수를 늘리면 <Term>처리량</Term>은 오르고 요청 하나의 지연은 그대로이거나 늘 수 있습니다.
+- **<Term>prefix cache</Term>**: 에이전트는 시스템 prompt와 도구 정의가 매 호출 앞에 똑같이 붙습니다. 앞부분이 같으면 그 키와 값은 다시 계산하지 않습니다. → [프롬프트 캐싱](./prompt-caching.md)
+- **<Term>KV cache</Term> 메모리**: 동시에 받을 수 있는 요청 수의 한도를 정합니다. → [KV 캐시](./kv-cache.md)
 - **첫 token 시간**: 긴 prompt가 다른 요청의 decode를 막지 않도록 prefill을 잘라 넣습니다.
 
 ## 한계
 
-LLM 서버에는 요청이 동시에 여러 개 들어옵니다. 하나씩 따로 돌리면 GPU가 놉니다. [프리필과 디코드](./prefill-decode.md)에서 본 것처럼 decode는 token 하나를 만들 때마다 가중치 전체를 읽고, 시간의 대부분이 그 읽기에 듭니다. 예로 가중치가 14GB이고 GPU가 초당 2TB를 읽으면 한 번 읽는 데 7ms입니다. 요청 하나면 이 7ms에 token을 1개 얻습니다. 읽기가 시간을 정하는 동안은 곱셈이 늘어도 시간이 거의 그대로이므로, 요청 8개의 token을 같은 읽기에 함께 곱하면 8개를 얻습니다. 그래서 요청을 묶습니다(batch).
+<Term>LLM</Term> 서버에는 요청이 동시에 여러 개 들어옵니다. 하나씩 따로 돌리면 <Term>GPU</Term>가 놉니다. [프리필과 디코드](./prefill-decode.md)에서 본 것처럼 decode는 token 하나를 만들 때마다 가중치 전체를 읽고, 시간의 대부분이 그 읽기에 듭니다. 예로 가중치가 14GB이고 GPU가 초당 2TB를 읽으면 한 번 읽는 데 7ms입니다. 요청 하나면 이 7ms에 token을 1개 얻습니다. 읽기가 시간을 정하는 동안은 곱셈이 늘어도 시간이 거의 그대로이므로, 요청 8개의 token을 같은 읽기에 함께 곱하면 8개를 얻습니다. 그래서 요청을 묶습니다(batch).
 
 처음 쓰인 방식은 요청 몇 개를 batch로 묶어 모두 끝날 때까지 같이 돌리는 것입니다. 이때 요청 하나가 차지하는 칸을 자리라고 부릅니다. 한계는 요청마다 출력 길이가 다르다는 점입니다. 출력이 10, 10, 10, 100 token인 요청 넷을 묶으면 10회전 뒤 세 자리는 90회전 동안 비어 있고 자리 사용률은 \((10 \times 3 + 100) / (100 \times 4) = 0.325\)입니다. 기다리던 새 요청도 batch가 끝나야 시작합니다. 아래 그림에서 자리 1~3의 줄무늬 칸이 비어 있는 90회전이고 그 아래 요청 5~7이 자리가 비어 있어도 들어가지 못하는 새 요청입니다.
 
@@ -37,7 +38,7 @@ continuous batching은 회전마다 끝난 요청을 빼고 그 자리에 새 �
 
 자리가 비지 않는 대신 풀어야 할 일이 둘 늘어납니다. 새 요청의 긴 prompt를 읽는 일이 다른 요청의 decode를 붙잡지 않게 하는 것, 그리고 요청마다 쌓이는 KV cache(앞 token의 키와 값을 저장해 다시 계산하지 않게 하는 것)를 메모리에 어떻게 두느냐입니다. 이 절은 이 둘을 차례로 계산합니다.
 
-[프리필과 디코드](./prefill-decode.md)와 같이 가중치가 \(4 \times 4\) 행렬 하나뿐인 모델로 단순화합니다. 가중치 16개, 하나에 2바이트라 회전마다 읽기는 32바이트이고, token \(M\)개를 곱하면 연산은 \(2 \times M \times 16\)입니다. 요청 A는 KV cache를 갖고 다음 token 하나를 기다리고, 요청 B의 prompt는 8 token입니다.
+[프리필과 디코드](./prefill-decode.md)와 같이 가중치가 \(4 \times 4\) 행렬 하나뿐인 모델로 단순화합니다. 가중치 16개, 하나에 2바이트라 회전마다 읽기는 32바이트이고, token \(M\)개를 곱하면 연산은 \(2 \times M \times 16\)입니다. 요청 A는 KV cache를 갖고 <Term>다음 token</Term> 하나를 기다리고, 요청 B의 prompt는 8 token입니다.
 
 B의 8 token을 한 회전에 모두 넣으면 A의 1칸을 더해 \(M = 9\), 연산은 \(2 \times 9 \times 16 = 288\)입니다. 이 연산이 끝나야 A의 다음 token이 나옵니다. A만 있었다면 32면 끝났습니다. 8 token을 4칸씩 나누면 이렇습니다.
 
@@ -74,11 +75,11 @@ page 방식에도 빈 칸은 남지만 최대 길이 전체가 아니라 마지�
    - 처리량과 요청 하나의 지연은 다른 값
 2. 앞부분이 같아야 캐시를 재사용
    - 요청들이 같은 prompt 앞부분을 공유하면 그 page는 한 번만 둠(prefix cache). 같은 앞 4 token의 키와 값은 다시 계산하지 않고 뒷부분만 prefill
-   - 에이전트 루프는 시스템 prompt, 도구 정의, 지난 대화가 같은 순서로 앞에 붙어 효과가 큼
+   - <Term>에이전트 루프</Term>는 시스템 prompt, 도구 정의, 지난 대화가 같은 순서로 앞에 붙어 효과가 큼
    - 시스템 prompt나 도구 목록 중간에 매번 바뀌는 값(시각 등)을 넣으면 그 뒤가 모두 다시 계산됨. 바뀌는 내용은 prompt 끝쪽에 둠
 3. page도 빈 칸을 모두 없애지는 않음
    - 마지막 page의 남은 칸은 빔. 없어지는 것은 최대 길이를 미리 잡아 두던 낭비
-   - 메모리가 부족하면 진행 중인 요청을 멈추고 page를 반납(preemption). 다시 돌릴 때 prefill부터 새로 만들어 그 요청의 첫 token 시간이 늘어남
+   - 메모리가 부족하면 진행 중인 요청을 멈추고 page를 반납(<Term>preemption</Term>). 다시 돌릴 때 prefill부터 새로 만들어 그 요청의 첫 token 시간이 늘어남
 
 ## 퀴즈
 

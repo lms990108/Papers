@@ -9,25 +9,26 @@ import Quiz from '@site/src/components/viz/Quiz';
 import MultiAgentFlow from '@site/src/components/viz/agent/MultiAgentFlow';
 import MultiAgentContextSplit from '@site/src/components/viz/agent/MultiAgentContextSplit';
 import MultiAgentControlHandoff from '@site/src/components/viz/agent/MultiAgentControlHandoff';
+import Term from '@site/src/components/Term';
 
-멀티 에이전트는 에이전트 여러 개가 역할을 나눠 한 일을 하는 구조입니다. 에이전트 하나는 [에이전트와 도구](./agents-and-tools.md)에서 본 루프 하나이고, 멀티 에이전트는 그 루프를 여러 개 두고 서로 일을 넘기고 결과를 받게 짠 것입니다. 2026년 12월 기준 정리이고 SDK 이름과 옵션은 버전마다 바뀌므로 쓰기 전에 공식 문서를 확인하세요.
+멀티 에이전트는 <Term>에이전트</Term> 여러 개가 역할을 나눠 한 일을 하는 구조입니다. 에이전트 하나는 [에이전트와 도구](./agents-and-tools.md)에서 본 루프 하나이고, 멀티 에이전트는 그 루프를 여러 개 두고 서로 일을 넘기고 결과를 받게 짠 것입니다. 2026년 12월 기준 정리이고 SDK 이름과 옵션은 버전마다 바뀌므로 쓰기 전에 공식 문서를 확인하세요.
 
 에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
-- **조사·검색 에이전트**: 웹 문서를 수십 건 읽고 결론만 돌려주는 하위 에이전트를 둡니다.
+- **조사·검색 에이전트**: 웹 문서를 수십 건 읽고 결론만 돌려주는 <Term>하위 에이전트</Term>를 둡니다.
 - **코딩 에이전트**: 코드 탐색, 테스트 실행, 리뷰를 별도 하위 에이전트에 맡깁니다.
 - **상담·접수 에이전트**: 문의를 분류해 환불, 배송, 기술 지원 전문 에이전트로 넘깁니다.
-- **프레임워크 설정**: LangGraph의 subagents와 handoffs, OpenAI Agents SDK의 handoffs와 agents as tools, Google ADK의 workflow agent가 이 구조를 부르는 이름입니다.
+- **프레임워크 설정**: <Term>LangGraph</Term>의 subagents와 <Term k="handoff">handoffs</Term>, OpenAI Agents SDK의 handoffs와 <Term>agents as tools</Term>, Google ADK의 workflow agent가 이 구조를 부르는 이름입니다.
 
 ## 한계
 
-경쟁사 세 곳의 가격 정책을 조사해 비교하는 에이전트를 만든다고 합시다. 에이전트 하나가 회사마다 검색하고 페이지를 읽습니다. 검색 결과가 한 건에 10,000 token이면 세 건을 읽는 동안 context(모델이 호출마다 읽는 입력 전체)에 30,000 token이 쌓입니다. 쌓인 결과는 다음 호출 때마다 다시 모델에 들어가고 필요 없어진 내용이 끼어 있으면 모델이 중요한 부분을 놓치기 쉽습니다. 조사할 회사가 열 곳이 되면 context window가 모자라기도 합니다.
+경쟁사 세 곳의 가격 정책을 조사해 비교하는 에이전트를 만든다고 합시다. 에이전트 하나가 회사마다 검색하고 페이지를 읽습니다. 검색 결과가 한 건에 10,000 <Term>token</Term>이면 세 건을 읽는 동안 <Term>context</Term>(모델이 호출마다 읽는 입력 전체)에 30,000 token이 쌓입니다. 쌓인 결과는 다음 호출 때마다 다시 모델에 들어가고 필요 없어진 내용이 끼어 있으면 모델이 중요한 부분을 놓치기 쉽습니다. 조사할 회사가 열 곳이 되면 <Term>context window</Term>가 모자라기도 합니다.
 
 멀티 에이전트는 이 일을 나눕니다. 회사마다 하위 에이전트를 하나씩 띄우고 각자 자기 context에서 검색하고 읽습니다. 끝나면 요약 500 token만 일을 맡긴 에이전트(lead)에게 돌려줍니다. 그림 위쪽이 에이전트 하나가 모두 읽는 경우이고 아래쪽이 이렇게 나눈 경우입니다.
 
 <MultiAgentContextSplit />
 
-그림 아래쪽에서 lead의 context에 올라오는 것은 요약 3개 1,500 token뿐이고 원문 30,000 token은 하위 에이전트 안에만 남습니다. context 격리 말고도 이득이 둘 있습니다. 서로 상관없는 조사를 동시에 돌릴 수 있고(병렬) 하위 에이전트마다 prompt와 도구를 따로 줄 수 있습니다(역할 분리. 코드 리뷰 담당에게는 읽기 도구만 주는 식입니다).
+그림 아래쪽에서 lead의 context에 올라오는 것은 요약 3개 1,500 token뿐이고 원문 30,000 token은 하위 에이전트 안에만 남습니다. <Term>context 격리</Term> 말고도 이득이 둘 있습니다. 서로 상관없는 조사를 동시에 돌릴 수 있고(병렬) 하위 에이전트마다 <Term>prompt</Term>와 도구를 따로 줄 수 있습니다(역할 분리. 코드 리뷰 담당에게는 읽기 도구만 주는 식입니다).
 
 다만 먼저 에이전트 하나로 충분한지 봐야 합니다. LangChain 공식 문서는 알맞은 도구와 prompt를 가진 에이전트 하나로도 비슷한 결과가 나오는 경우가 많다고 씁니다. 멀티 에이전트가 맞는 때로는 도구가 너무 많아 한 에이전트가 고르기 어려운 경우, 긴 전문 지식이 필요한 경우, 순서 제약이 있는 경우를 듭니다. 일이 짧고 도구 결과가 작다면 하위 에이전트를 만드는 비용이 이득보다 큽니다. 비용 쪽 근거는 아래 계산에서 다룹니다.
 
@@ -37,15 +38,15 @@ import MultiAgentControlHandoff from '@site/src/components/viz/agent/MultiAgentC
 
 | 상황 | 패턴 | 공식 문서에서 부르는 이름 | 대가 |
 | --- | --- | --- | --- |
-| 일을 쪼개 맡기고 결과를 한 곳에서 종합 | orchestrator-worker | Anthropic "orchestrator-workers", LangChain "subagents", Claude Code "subagents", OpenAI Agents SDK "agents as tools"(`Agent.as_tool()`), ADK `AgentTool` | 모든 호출이 lead를 거침. 위임 설명이 부실하면 결과도 부실 |
+| 일을 쪼개 맡기고 결과를 한 곳에서 종합 | <Term>orchestrator-worker</Term> | Anthropic "orchestrator-workers", LangChain "subagents", Claude Code "subagents", OpenAI Agents SDK "agents as tools"(`Agent.as_tool()`), ADK `AgentTool` | 모든 호출이 lead를 거침. 위임 설명이 부실하면 결과도 부실 |
 | 전문 에이전트가 사용자와 직접 대화를 이어 감 | handoff | OpenAI "handoffs", LangChain "handoffs", AutoGen "Handoffs" | 받는 쪽이 기본으로 앞 대화를 다 봄. 순서대로 진행돼 병렬이 안 됨 |
-| 입력을 분류해 맞는 전문가에게 | router | Anthropic "routing", LangChain "router", ADK coordinator/dispatcher | 분류가 틀리면 처음부터 어긋남 |
-| 순서가 정해진 단계 | 순차 파이프라인 | Anthropic "prompt chaining", ADK `SequentialAgent`, CrewAI `Process.sequential`, AutoGen "Sequential Workflow" | 앞 단계 오류가 뒤로 전파됨 |
-| 만들고, 검토하고, 고치기 | 평가자-생성자 | Anthropic "evaluator-optimizer", ADK "Generator and Critic"와 `LoopAgent`, AutoGen "Reflection" | 평가 기준이 흐리면 효과가 없고, 반복 횟수 상한이 필요 |
-| 독립된 일을 동시에 | 병렬 팬아웃·팬인 | Anthropic "parallelization"(sectioning, voting), ADK `ParallelAgent`, AutoGen "Concurrent Agents" | 결과를 합치는 단계가 필요. 같은 state에 쓰면 충돌 |
+| 입력을 분류해 맞는 전문가에게 | <Term k="router (에이전트)">router</Term> | Anthropic "<Term>routing</Term>", LangChain "router", ADK coordinator/dispatcher | 분류가 틀리면 처음부터 어긋남 |
+| 순서가 정해진 단계 | 순차 파이프라인 | Anthropic "<Term>prompt chaining</Term>", ADK `SequentialAgent`, CrewAI `Process.sequential`, AutoGen "Sequential Workflow" | 앞 단계 오류가 뒤로 전파됨 |
+| 만들고, 검토하고, 고치기 | 평가자-생성자 | Anthropic "<Term>evaluator-optimizer</Term>", ADK "Generator and Critic"와 `LoopAgent`, AutoGen "Reflection" | 평가 기준이 흐리면 효과가 없고, 반복 횟수 상한이 필요 |
+| 독립된 일을 동시에 | 병렬 팬아웃·팬인 | Anthropic "<Term>parallelization</Term>"(sectioning, voting), ADK `ParallelAgent`, AutoGen "Concurrent Agents" | 결과를 합치는 단계가 필요. 같은 <Term>state</Term>에 쓰면 충돌 |
 | 하위 에이전트가 또 하위 에이전트를 부림 | 계층 | ADK "Hierarchical Decomposition", CrewAI `Process.hierarchical` | 깊을수록 비용, 지연, 추적이 어려워짐 |
 
-orchestrator-worker와 병렬 팬아웃은 비슷해 보이지만 차이가 있습니다. Anthropic의 정의에서 orchestrator-workers는 중앙 LLM이 일을 동적으로 쪼갭니다. 하위 작업이 무엇인지 미리 알 수 없을 때 맞습니다. 병렬 팬아웃은 나눌 일이 정해져 있고 코드가 동시에 돌립니다. CrewAI의 hierarchical은 `manager_llm`이나 `manager_agent`를 반드시 지정해야 하고, 그 manager가 작업을 에이전트에 배정하고 결과를 검토합니다.
+orchestrator-worker와 병렬 팬아웃은 비슷해 보이지만 차이가 있습니다. Anthropic의 정의에서 orchestrator-workers는 중앙 <Term>LLM</Term>이 일을 동적으로 쪼갭니다. 하위 작업이 무엇인지 미리 알 수 없을 때 맞습니다. 병렬 팬아웃은 나눌 일이 정해져 있고 코드가 동시에 돌립니다. CrewAI의 hierarchical은 `manager_llm`이나 `manager_agent`를 반드시 지정해야 하고, 그 manager가 작업을 에이전트에 배정하고 결과를 검토합니다.
 
 handoff는 제어권이 넘어가는 방식입니다. OpenAI Agents SDK 문서에서 handoff는 모델에게 `transfer_to_<agent_name>` 도구로 보입니다. 모델이 이 도구를 부르면 받은 에이전트가 이어서 응답합니다. 같은 문서가 agents as tools와 이렇게 구분합니다. manager가 최종 답을 책임지고 전문가 결과를 합칠 때는 agents as tools, 전문가가 사용자에게 직접 답해야 할 때는 handoffs입니다. 한 에이전트가 handoff로 넘겨받은 뒤에도 좁은 부작업은 다른 에이전트를 도구로 부를 수 있습니다. 아래 그림은 두 방식에서 사용자와 말하는 쪽이 어떻게 다른지 보여 줍니다.
 
@@ -81,11 +82,11 @@ handoff는 제어권이 넘어가는 방식입니다. OpenAI Agents SDK 문서�
 
 요약만 돌려받는 구조에는 손실 위험이 있습니다. lead는 원문을 보지 않았으므로 요약이 빠뜨린 것이나 잘못 줄인 것을 알 수 없습니다. 출력 형식에 출처 URL과 근거 문장을 넣게 하면 필요할 때 lead가 확인할 길이 생깁니다. 그래서 위임 메시지 예시에서 출처 URL을 요구했습니다.
 
-서로 다른 회사가 만든 에이전트끼리 일을 주고받는 규격도 있습니다. A2A(Agent2Agent)는 공식 사이트가 "불투명한(opaque) 에이전트 애플리케이션끼리 소통하고 연동하게 하는 개방형 프로토콜"이라고 소개합니다. 사이트는 MCP가 에이전트를 도구와 데이터에 잇고 A2A가 에이전트를 다른 에이전트에 잇는다고 구분하며 둘을 같이 쓰라고 합니다. 에이전트의 능력과 접속 정보를 적은 JSON 문서가 Agent Card이고, 일 하나는 고유 ID와 생명주기를 가진 Task이고, 결과물은 Artifact입니다. 스펙 1.0.0은 JSON-RPC, gRPC, HTTP+JSON 바인딩을 정의합니다. 한 프로세스 안에서 쓰는 하위 에이전트에는 필요 없고, 다른 조직이나 다른 프레임워크의 에이전트를 부를 때 씁니다. → [MCP](./mcp.md)
+서로 다른 회사가 만든 에이전트끼리 일을 주고받는 규격도 있습니다. <Term>A2A</Term>(Agent2Agent)는 공식 사이트가 "불투명한(opaque) 에이전트 애플리케이션끼리 소통하고 연동하게 하는 개방형 프로토콜"이라고 소개합니다. 사이트는 <Term>MCP</Term>가 에이전트를 도구와 데이터에 잇고 A2A가 에이전트를 다른 에이전트에 잇는다고 구분하며 둘을 같이 쓰라고 합니다. 에이전트의 능력과 접속 정보를 적은 JSON 문서가 Agent Card이고, 일 하나는 고유 ID와 생명주기를 가진 Task이고, 결과물은 Artifact입니다. 스펙 1.0.0은 <Term>JSON-RPC</Term>, gRPC, HTTP+JSON 바인딩을 정의합니다. 한 프로세스 안에서 쓰는 하위 에이전트에는 필요 없고, 다른 조직이나 다른 프레임워크의 에이전트를 부를 때 씁니다. → [MCP](./mcp.md)
 
 ## 비용과 효과 계산
 
-Anthropic은 자기네 multi-agent research system에서 에이전트가 chat보다 token을 약 4배, 멀티 에이전트가 약 15배 쓴다고 보고했습니다. 내부 연구 평가에서 단일 Claude Opus 4보다 90.2% 나았고, 다른 벤치마크(BrowseComp) 분석에서는 token 사용량이 성능 분산의 80%를 설명했다고 합니다. 모두 벤더가 자기 시스템에서 잰 값이라 조건이 다른 내 작업에 그대로 옮길 수 없습니다. 같은 글은 일의 크기에 맞춰 규모를 정하는 규칙도 prompt에 넣었다고 씁니다. 단순한 사실 확인은 에이전트 1개에 도구 호출 3~10회, 직접 비교는 하위 에이전트 2~4개에 각 10~15회, 복잡한 조사는 10개 넘게 씁니다. 실패 사례로는 단순한 질문에도 하위 에이전트를 50개 띄운 일을 듭니다.
+Anthropic은 자기네 multi-agent research system에서 에이전트가 chat보다 token을 약 4배, 멀티 에이전트가 약 15배 쓴다고 보고했습니다. 내부 연구 평가에서 단일 Claude Opus 4보다 90.2% 나았고, 다른 <Term>벤치마크</Term>(BrowseComp) 분석에서는 token 사용량이 성능 분산의 80%를 설명했다고 합니다. 모두 벤더가 자기 시스템에서 잰 값이라 조건이 다른 내 작업에 그대로 옮길 수 없습니다. 같은 글은 일의 크기에 맞춰 규모를 정하는 규칙도 prompt에 넣었다고 씁니다. 단순한 사실 확인은 에이전트 1개에 도구 호출 3~10회, 직접 비교는 하위 에이전트 2~4개에 각 10~15회, 복잡한 조사는 10개 넘게 씁니다. 실패 사례로는 단순한 질문에도 하위 에이전트를 50개 띄운 일을 듭니다.
 
 위의 가격 조사를 작은 숫자로 계산합니다. 모든 값은 설명용으로 정한 것입니다.
 
@@ -171,7 +172,7 @@ tools: WebSearch, WebFetch
 | 서로 덮어씀 | 같은 파일이나 같은 state 키를 여러 에이전트가 고침. Anthropic은 공유 context가 필요하거나 의존이 많은 일, 대부분의 코딩에 잘 맞지 않는다고 씀 | 파일 담당을 나누거나 `isolation: worktree`로 따로 작업, state는 에이전트별 키 |
 | 틀린 요약이 그대로 통과 | 요약 손실. lead가 원문을 보지 않음 | 출처와 근거를 출력 형식에 넣고, 중요한 값은 원문을 열어 확인 |
 | 위임이 끝없이 이어짐, 비용 폭주 | 하위 에이전트가 또 하위 에이전트를 부름 | Claude Code는 하위 에이전트 중첩이 기본 3층, 동시 실행 기본 20개이고 환경 변수로 줄임. SDK의 `max_budget_usd`로 총 비용 상한, `maxTurns`로 에이전트당 turn 상한 |
-| 어디서 틀렸는지 모름 | 에이전트마다 판단이 흩어져 있음 | 에이전트별 trace를 남김 → [에이전트 평가와 관측](../evaluation/agent-evaluation.md) |
+| 어디서 틀렸는지 모름 | 에이전트마다 판단이 흩어져 있음 | 에이전트별 <Term>trace</Term>를 남김 → [에이전트 평가와 관측](../evaluation/agent-evaluation.md) |
 
 lead가 하위 에이전트 묶음이 끝나기를 동기적으로 기다리면 가장 느린 하나가 전체를 붙잡습니다. Anthropic 글도 이를 병목으로 꼽고 비동기 실행을 남은 과제로 둡니다. 일의 크기가 고르지 않으면 가장 오래 걸리는 하나가 전체 대기 시간을 정합니다.
 

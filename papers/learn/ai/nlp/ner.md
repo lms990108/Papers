@@ -8,17 +8,18 @@ mdx:
 import BioTagger from '@site/src/components/viz/nlp/g5/BioTagger';
 import NerSituation from '@site/src/components/viz/nlp/g5/NerSituation';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
 개체명 인식(named entity recognition, NER)은 글에서 사람, 장소, 기관, 날짜처럼 이름이 가리키는 구간(개체)을 찾아 종류를 붙이는 일입니다.
 
-에이전트가 글에서 필요한 값을 뽑는 곳마다 이 일이 들어 있습니다.
+<Term>에이전트</Term>가 글에서 필요한 값을 뽑는 곳마다 이 일이 들어 있습니다.
 
-- **개인정보 마스킹**: prompt를 외부 API로 보내기 전에 이름, 주소, 전화번호를 찾아 가립니다.
+- **개인정보 마스킹**: <Term>prompt</Term>를 외부 API로 보내기 전에 이름, 주소, 전화번호를 찾아 가립니다.
 - **슬롯 채우기**: 예약 에이전트가 사용자 말에서 날짜, 장소, 사람 이름을 뽑습니다.
-- **RAG 메타데이터와 그래프**: 청크에서 개체를 뽑아 필터 조건이나 지식 그래프의 노드로 씁니다. → [그래프 RAG](../rag/graph/graph-rag.md), [지식 그래프](../rag/graph/knowledge-graph.md), [엔티티·관계 추출](../rag/graph/entity-extraction.md)
-- **평가**: 위 추출이 잘 되는지 잴 때 이 문서의 개체 단위 F1을 씁니다.
+- **<Term>RAG</Term> 메타데이터와 그래프**: <Term>청크</Term>에서 개체를 뽑아 필터 조건이나 <Term>지식 그래프</Term>의 노드로 씁니다. → [그래프 RAG](../rag/graph/graph-rag.md), [지식 그래프](../rag/graph/knowledge-graph.md), [엔티티·관계 추출](../rag/graph/entity-extraction.md)
+- **평가**: 위 추출이 잘 되는지 잴 때 이 문서의 개체 단위 <Term>F1</Term>을 씁니다.
 
-요즘은 전용 모델을 학습하기보다 LLM에 JSON 같은 구조화된 출력으로 뽑게 하는 일이 많습니다. 어느 쪽이든 평가 방식과 실패 패턴은 같습니다.
+요즘은 전용 모델을 학습하기보다 <Term>LLM</Term>에 JSON 같은 <Term k="구조화 출력">구조화된 출력</Term>으로 뽑게 하는 일이 많습니다. 어느 쪽이든 평가 방식과 실패 패턴은 같습니다.
 
 ## 한계
 
@@ -28,7 +29,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 <NerSituation />
 
-서울대학교병원 전체가 기관 하나라는 것은 앞뒤 글을 읽어야 알 수 있습니다. 문맥을 읽는 모델은 이 판단을 token마다의 분류로 바꿉니다. 각 token의 앞뒤를 보고 개체의 시작인지, 속인지, 개체가 아닌지를 정하면 경계와 종류가 한꺼번에 나옵니다. 이 분류의 재료는 [버트](./bert.md)가 token마다 만든 벡터입니다. 버트는 앞뒤를 모두 읽습니다.
+서울대학교병원 전체가 기관 하나라는 것은 앞뒤 글을 읽어야 알 수 있습니다. 문맥을 읽는 모델은 이 판단을 <Term>token</Term>마다의 <Term>분류</Term>로 바꿉니다. 각 token의 앞뒤를 보고 개체의 시작인지, 속인지, 개체가 아닌지를 정하면 경계와 종류가 한꺼번에 나옵니다. 이 분류의 재료는 [버트](./bert.md)가 token마다 만든 <Term>벡터</Term>입니다. 버트는 앞뒤를 모두 읽습니다.
 
 ## 표지 달기: BIO
 
@@ -57,7 +58,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 F1     = 2 x 0.75 x 0.6 / (0.75 + 0.6) = 0.9 / 1.35 = 0.667
 ```
 
-맞은 것을 TP, 모델이 낸 것 중 틀린 것을 FP, 정답인데 놓친 것을 FN이라고 부릅니다. 이 예는 TP 3, FP 1, FN 2입니다. 정밀도는 모델이 개체라고 한 것 중 실제로 맞은 비율이고, 재현율은 실제 개체 중 모델이 찾은 비율입니다. F1은 둘의 조화평균, 곧 낮은 쪽에 끌려가는 평균입니다.
+맞은 것을 TP, 모델이 낸 것 중 틀린 것을 FP, 정답인데 놓친 것을 FN이라고 부릅니다. 이 예는 TP 3, FP 1, FN 2입니다. <Term>정밀도</Term>는 모델이 개체라고 한 것 중 실제로 맞은 비율이고, <Term>재현율</Term>은 실제 개체 중 모델이 찾은 비율입니다. F1은 둘의 <Term>조화평균</Term>, 곧 낮은 쪽에 끌려가는 평균입니다.
 
 ## LLM이 뽑은 값 검증하기
 

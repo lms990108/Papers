@@ -10,14 +10,15 @@ import LrRace from '@site/src/components/viz/dl/d2/LrRace';
 import ParabolaDescent from '@site/src/components/viz/dl/d2/ParabolaDescent';
 import LossSurface3D from '@site/src/components/viz/dl/d2/LossSurface3D';
 import GdProblemSituation from '@site/src/components/viz/dl/d2/GdProblemSituation';
+import Term from '@site/src/components/Term';
 
-경사하강법은 오차의 기울기를 구해, 오차가 줄어드는 쪽으로 파라미터를 조금씩 옮기는 학습 절차입니다.
+경사하강법은 <Term>오차</Term>의 <Term>기울기</Term>를 구해, 오차가 줄어드는 쪽으로 <Term>파라미터</Term>를 조금씩 옮기는 학습 절차입니다.
 
-모델을 fine-tuning하거나 학습 코드를 돌릴 때 설정 화면에 나옵니다. learning rate, epochs, batch size가 이 절차의 설정값이고, loss(오차를 이렇게도 부릅니다)가 내려가지 않거나 `NaN`이 뜨는 문제에서 가장 먼저 의심할 값이 learning rate입니다. API로 호출만 하는 경우에는 직접 쓰지 않습니다.
+모델을 <Term>fine-tuning</Term>하거나 학습 코드를 돌릴 때 설정 화면에 나옵니다. <Term>learning rate</Term>, <Term k="epoch">epochs</Term>, <Term>batch size</Term>가 이 절차의 설정값이고, loss(오차를 이렇게도 부릅니다)가 내려가지 않거나 `NaN`이 뜨는 문제에서 가장 먼저 의심할 값이 learning rate입니다. API로 호출만 하는 경우에는 직접 쓰지 않습니다.
 
 ## 한계
 
-[신경망](./neural-network.md)을 만들면 가중치는 비어 있습니다. 채우는 기준은 [지도 학습](../machine-learning/supervised-learning.md)의 정답입니다. 예측이 정답과 얼마나 다른지를 수 하나로 적은 것이 오차(loss)이고, 가중치를 바꾸면 오차도 바뀝니다. 그러면 학습은 오차가 가장 작아지는 가중치 값을 찾는 문제가 됩니다.
+[신경망](./neural-network.md)을 만들면 <Term>가중치</Term>는 비어 있습니다. 채우는 기준은 [지도 학습](../machine-learning/supervised-learning.md)의 정답입니다. 예측이 정답과 얼마나 다른지를 수 하나로 적은 것이 오차(loss)이고, 가중치를 바꾸면 오차도 바뀝니다. 그러면 학습은 오차가 가장 작아지는 가중치 값을 찾는 문제가 됩니다.
 
 값을 이것저것 넣어 보고 오차가 작은 것을 고를 수 있습니다. 784 → 100 → 10 망은 가중치가 79,510개입니다. 가중치마다 후보를 10개만 잡아도 조합이 \(10^{79510}\)가지여서 다 확인할 수 없고, 무작위로 찍는 것은 운에 맡기는 일입니다.
 
@@ -65,9 +66,9 @@ w \leftarrow w - \epsilon\, \frac{\partial E}{\partial w}
 
 갱신 한 번은 남은 거리에 \(1 - 2\epsilon\)을 곱하는 일입니다. \(\epsilon = 0.1\)이면 0.8이라서 거리가 3, 2.4, 1.92로 매번 0.8배가 됩니다.
 
-파라미터가 여럿이면 \(w\)마다 자기 기울기로 같은 식을 적용합니다. 79,510개이면 기울기도 79,510개이고, 한 걸음에 모두 함께 옮깁니다. 멈추는 시점은 오차가 더 줄지 않을 때나 정해 둔 epochs(학습 데이터를 한 번씩 다 쓰는 일을 센 횟수)를 채웠을 때입니다.
+파라미터가 여럿이면 \(w\)마다 자기 기울기로 같은 식을 적용합니다. 79,510개이면 기울기도 79,510개이고, 한 걸음에 모두 함께 옮깁니다. 멈추는 시점은 오차가 더 줄지 않을 때나 정해 둔 epochs(<Term>학습 데이터</Term>를 한 번씩 다 쓰는 일을 센 횟수)를 채웠을 때입니다.
 
-학습 코드에서 이 식은 `optimizer.step()`입니다. 아래처럼 learning rate를 넘겨 optimizer를 만듭니다.
+학습 코드에서 이 식은 `optimizer.step()`입니다. 아래처럼 learning rate를 넘겨 <Term>optimizer</Term>를 만듭니다.
 
 ```python
 optimizer = torch.optim.SGD(model.parameters(), lr=0.1)   # lr이 위의 ε
@@ -126,7 +127,7 @@ optimizer.step()                                         # w ← w − lr × 기
 2. 작다고 항상 좋지는 않음
    - \(\epsilon = 0.01\)은 안전하지만 다섯 걸음에 0.288밖에 못 감. 한계 안에서는 큰 값이 빠름
    - 데이터가 많은 학습에서는 느린 만큼 시간과 GPU 비용이 듦
-3. 학습 오차의 최솟값이 새 입력에서의 최선은 아님
+3. <Term>학습 오차</Term>의 최솟값이 새 입력에서의 최선은 아님
    - 경사하강법은 지금 자리에서 내리막을 따라갈 뿐이라 가장 낮은 곳을 찾아 주지 않고, 시작이 다르면 다른 골짜기에 도착
    - 절차는 학습에 넣은 데이터만 봄. 넣지 않은 입력에서의 오류는 [용량과 정칙화](./capacity.md)
 

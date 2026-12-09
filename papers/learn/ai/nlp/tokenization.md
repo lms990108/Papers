@@ -9,17 +9,18 @@ import BpeSteps from '@site/src/components/viz/nlp/g1/BpeSteps';
 import BpeEncode from '@site/src/components/viz/nlp/g1/BpeEncode';
 import TokenizeLimits from '@site/src/components/viz/nlp/g1/TokenizeLimits';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
-tokenization은 문장을 조각(token)으로 자르고 조각마다 번호를 붙이는 규칙입니다. LLM은 글자나 단어가 아니라 token 단위로 읽고 씁니다.
+tokenization은 문장을 조각(token)으로 자르고 조각마다 번호를 붙이는 규칙입니다. <Term>LLM</Term>은 글자나 단어가 아니라 token 단위로 읽고 씁니다.
 
 에이전트를 만들 때 이 규칙의 결과를 계속 보게 됩니다.
 
-- **비용과 한도**: 요금, `max_tokens`, context window(모델이 한 번에 다룰 수 있는 token 수의 한도)가 모두 token 수로 계산됩니다.
-- **RAG 청킹**: RAG는 검색한 문서 조각(청크)을 prompt에 붙여 답하게 하는 방식입니다. 문서를 token 수 기준으로 자르면 한 청크가 모델에 들어가는 크기를 맞출 수 있습니다. → [청킹](../rag/chunking.md)
+- **비용과 한도**: 요금, `max_tokens`, <Term>context window</Term>(모델이 한 번에 다룰 수 있는 token 수의 한도)가 모두 token 수로 계산됩니다.
+- **<Term>RAG</Term> 청킹**: RAG는 검색한 문서 조각(<Term>청크</Term>)을 <Term>prompt</Term>에 붙여 답하게 하는 방식입니다. 문서를 token 수 기준으로 자르면 한 청크가 모델에 들어가는 크기를 맞출 수 있습니다. → [청킹](../rag/chunking.md)
 - **모델 교체**: 모델마다 tokenizer가 달라서 같은 prompt도 token 수가 달라집니다.
 - **글자 단위 작업**: 철자 세기나 글자 뒤집기처럼 글자를 직접 다루는 일에 약합니다.
 
-번호를 벡터로 바꾸는 표는 [임베딩](./embedding.md)입니다. 여기서는 어디를 자를지만 봅니다.
+번호를 <Term>벡터</Term>로 바꾸는 표는 [임베딩](./embedding.md)입니다. 여기서는 어디를 자를지만 봅니다.
 
 ## 한계
 
@@ -32,7 +33,7 @@ tokenization은 문장을 조각(token)으로 자르고 조각마다 번호를 �
 
 <TokenizeLimits />
 
-그림 맨 아래의 BPE 같은 서브워드(단어보다 작은 조각) 방식은 이 둘의 중간입니다. 자주 붙어 나오는 글자 묶음은 하나의 token으로 합치고, 드문 말은 글자 쪽으로 남겨 둡니다. 그러면 흔한 말은 짧게 표현되고, 처음 보는 말도 더 작은 조각으로 쪼개서 어떻게든 번호가 붙습니다. 조각을 얼마나 크게 할지는 사전 크기와 문장 길이를 맞바꾸는 선택이며 이 규칙을 tokenizer라고 합니다.
+그림 맨 아래의 <Term>BPE</Term> 같은 <Term>서브워드</Term>(단어보다 작은 조각) 방식은 이 둘의 중간입니다. 자주 붙어 나오는 글자 묶음은 하나의 token으로 합치고, 드문 말은 글자 쪽으로 남겨 둡니다. 그러면 흔한 말은 짧게 표현되고, 처음 보는 말도 더 작은 조각으로 쪼개서 어떻게든 번호가 붙습니다. 조각을 얼마나 크게 할지는 사전 크기와 문장 길이를 맞바꾸는 선택이며 이 규칙을 tokenizer라고 합니다.
 
 ## 계산
 
@@ -49,7 +50,7 @@ tokenization은 문장을 조각(token)으로 자르고 조각마다 번호를 �
 
 `날`과 `씨`가 3번 붙어 있어서 먼저 합칩니다. 그다음 남은 쌍은 `날씨`와 `가` 하나라 이것을 합칩니다. 합칠 때마다 사전에 token이 하나 늘고, 글 전체의 token 수는 줄어듭니다. 첫 번째로 합친 뒤에는 `날씨`가 token 하나라서, `날씨가`나 `날씨는`처럼 `날씨`로 시작하는 말이 그 token을 함께 씁니다. 합치는 횟수를 늘리면 어절 단위에, 줄이면 글자 단위에 가까워집니다.
 
-아래 슬라이더로 합친 횟수를 옮겨 가며 사전 크기(파랑)와 코퍼스(학습 글 전체)의 token 수(주황)를 비교해 보세요.
+아래 슬라이더로 합친 횟수를 옮겨 가며 사전 크기(파랑)와 <Term>코퍼스</Term>(학습 글 전체)의 token 수(주황)를 비교해 보세요.
 
 <BpeSteps />
 
@@ -87,7 +88,7 @@ print(tok.convert_ids_to_tokens(ids))   # 번호가 가리키는 조각
    - ID나 금액처럼 틀리면 안 되는 값은 코드로 검증
 4. 모델과 tokenizer는 한 쌍임
    - 모델을 바꾸면 같은 번호가 다른 조각을 가리킴
-   - 임베딩 모델도 마찬가지라 문서와 질의는 같은 모델로 임베딩
+   - <Term>임베딩</Term> 모델도 마찬가지라 문서와 질의는 같은 모델로 임베딩
 
 ## 퀴즈
 

@@ -8,21 +8,22 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import ElasticsearchDiskStack from '@site/src/components/viz/ops/ElasticsearchDiskStack';
 import SegmentLife from '@site/src/components/viz/ops/SegmentLife';
+import Term from '@site/src/components/Term';
 
-Elasticsearch는 역색인(inverted index)으로 키워드 검색을 하는 검색 엔진이고, 8.x부터 벡터 검색(`dense_vector`, HNSW)도 같은 인덱스에서 합니다. OpenSearch는 같은 계보에서 갈라진 프로젝트로, 벡터는 `knn_vector` 필드와 k-NN 플러그인으로 다룹니다.
+Elasticsearch는 <Term>역색인</Term>(inverted index)으로 키워드 검색을 하는 검색 엔진이고, 8.x부터 <Term>벡터 검색</Term>(`dense_vector`, <Term>HNSW</Term>)도 같은 인덱스에서 합니다. OpenSearch는 같은 계보에서 갈라진 프로젝트로, 벡터는 `knn_vector` 필드와 k-NN 플러그인으로 다룹니다.
 
-RAG나 에이전트를 만들 때 이 문서의 내용은 이런 상황에서 쓰입니다.
+<Term>RAG</Term>나 <Term>에이전트</Term>를 만들 때 이 문서의 내용은 이런 상황에서 쓰입니다.
 
-- **디스크 경보**: 벡터를 색인하자 shard 용량이 예상보다 훨씬 크게 늘고 watermark 경보가 뜹니다.
+- **디스크 경보**: 벡터를 색인하자 <Term>shard</Term> 용량이 예상보다 훨씬 크게 늘고 watermark 경보가 뜹니다.
 - **knn 지연**: 데이터가 늘자 검색 지연이 갑자기 튑니다. 원인이 CPU가 아니라 RAM(page cache, OS가 읽은 파일 조각을 RAM에 남겨 두는 캐시)인 경우가 많습니다.
-- **양자화 선택**: `int8_hnsw`, `bbq_hnsw` 같은 `index_options` 중 무엇을 고를지 정해야 합니다.
-- **ES냐 전용 벡터 DB냐**: 이미 ES를 운영 중일 때 벡터까지 추가할지 판단합니다.
+- **<Term k="quantization">양자화</Term> 선택**: `int8_hnsw`, `bbq_hnsw` 같은 `index_options` 중 무엇을 고를지 정해야 합니다.
+- **ES냐 전용 <Term>벡터 DB</Term>냐**: 이미 ES를 운영 중일 때 벡터까지 추가할지 판단합니다.
 
 ## 배경
 
-RAG 검색은 [임베딩 검색](../retrieval.md)만으로 끝나지 않습니다. 오류 코드 `E-4031`, 제품명, 사람 이름처럼 글자가 정확히 맞아야 하는 질문은 임베딩이 약해서 키워드 검색을 함께 씁니다. 벡터 DB를 따로 두면 필터(권한, 날짜, 문서 종류)도 두 곳에 맞춰야 하므로, 이미 ES를 쓰고 있다면 같은 인덱스에 벡터 필드를 하나 더 두는 쪽이 간단해 보입니다.
+RAG 검색은 [임베딩 검색](../retrieval.md)만으로 끝나지 않습니다. 오류 코드 `E-4031`, 제품명, 사람 이름처럼 글자가 정확히 맞아야 하는 질문은 <Term>임베딩</Term>이 약해서 키워드 검색을 함께 씁니다. 벡터 DB를 따로 두면 필터(권한, 날짜, 문서 종류)도 두 곳에 맞춰야 하므로, 이미 ES를 쓰고 있다면 같은 인덱스에 벡터 필드를 하나 더 두는 쪽이 간단해 보입니다.
 
-대가는 디스크와 RAM으로 치릅니다. 벡터는 문서 하나당 4KB(1024차원 FP32)로, 텍스트 청크 하나보다 큽니다. 여기에 HNSW 그래프, 양자화 사본(검색용으로 따로 만드는 압축본), replica, merge 여유 공간이 겹칩니다. 아래 그림은 청크 하나가 디스크에 남기는 조각을 합친 뒤 거기에 1억 개와 replica를 곱합니다. 숫자는 벡터를 int8로 압축하는 `int8_hnsw` 설정으로 색인한 경우입니다.
+대가는 디스크와 RAM으로 치릅니다. 벡터는 문서 하나당 4KB(1024차원 FP32)로, 텍스트 청크 하나보다 큽니다. 여기에 HNSW 그래프, 양자화 사본(검색용으로 따로 만드는 압축본), <Term>replica</Term>, merge 여유 공간이 겹칩니다. 아래 그림은 청크 하나가 디스크에 남기는 조각을 합친 뒤 거기에 1억 개와 replica를 곱합니다. 숫자는 벡터를 <Term>int8</Term>로 압축하는 `int8_hnsw` 설정으로 색인한 경우입니다.
 
 <ElasticsearchDiskStack />
 
@@ -86,7 +87,7 @@ segment가 불변이라는 점이 디스크 용량에 영향을 줍니다. 아�
 | 조각 | 무엇이 쌓이나 | 줄이는 설정 (대가) |
 | --- | --- | --- |
 | 벡터 원본 | `dense_vector` 원본이 차원 × 4B(float). 양자화해도 원본은 디스크에 남음 | `element_type: bfloat16`으로 절반(9.3+. 값이 약간 달라짐) |
-| HNSW 그래프 | 벡터마다 이웃 링크. 공식 식은 벡터당 `4 × m`B(`m` 기본 16) | `m` 낮춤(recall 하락) |
+| HNSW 그래프 | 벡터마다 이웃 링크. 공식 식은 벡터당 `4 × m`B(`m` 기본 16) | `m` 낮춤(<Term k="인덱스 recall">recall</Term> 하락) |
 | 양자화 사본 | 검색용 양자화 사본이 원본 옆에 추가됨. `int8` 약 +25%, `int4` 약 +12.5%, `bbq` 약 +3.1% | 더 낮은 비트 선택(recall 하락, rescore로 보완) |
 | `_source` | 문서 원문 JSON을 통째로 저장 | 벡터 제외(아래), `best_compression`, synthetic source(구독 필요) |
 | 역색인·doc values | text는 역색인, keyword·숫자는 doc values(정렬·집계용 열 저장) | `"index": false`, `"doc_values": false`, `dynamic: false`, `match_only_text` |
@@ -132,10 +133,10 @@ PUT chunks
 | --- | --- | --- |
 | `hnsw` | 양자화 없음 | `byte`, `bit` 원소의 기본값 |
 | `int8_hnsw` | int8 양자화 | 9.0에서 float 기본값. 이후 384차원 미만 기본값 |
-| `int4_hnsw` | int4 양자화 | RAM 약 8분의 1. rescore가 도움이 됨 |
-| `bbq_hnsw` | 이진 양자화(BBQ) | 9.1부터 384차원 이상 float 기본값. RAM 약 32분의 1 |
+| `int4_hnsw` | <Term>int4</Term> 양자화 | RAM 약 8분의 1. rescore가 도움이 됨 |
+| `bbq_hnsw` | <Term>이진 양자화</Term>(BBQ) | 9.1부터 384차원 이상 float 기본값. RAM 약 32분의 1 |
 | `flat` · `int8_flat` · `int4_flat` · `bbq_flat` | 그래프 없이 전수 비교 | 작은 인덱스나 필터 후 소량 |
-| `bbq_disk` | k-means 분할 + BBQ(DiskBBQ) | 9.2+, Enterprise 구독. 9.4+ 기본값(라이선스 허용 시) |
+| `bbq_disk` | <Term>k-means</Term> 분할 + BBQ(DiskBBQ) | 9.2+, Enterprise 구독. 9.4+ 기본값(라이선스 허용 시) |
 
 공통 값은 `m` 기본 16, `ef_construction` 기본 100, `similarity` 기본 `cosine`, `dims` 최대 4096입니다. HNSW 파라미터의 뜻은 [벡터 인덱스](../vector-index.md)를, 양자화 방식 비교는 [양자화 실무](./quantization.md)를 봅니다.
 
@@ -155,9 +156,9 @@ POST chunks/_search
 
 - **`num_candidates`**: shard마다 모으는 후보 수입니다. 기본값은 `1.5 × k`, 상한은 10,000입니다. 올리면 recall이 오르고 느려집니다. shard가 6개이고 100이면 후보 600개를 모아 합쳐 상위 `k`개를 고릅니다.
 - **`rescore_vector.oversample`**: 양자화 필드에서 `k × oversample`개를 원본 벡터로 다시 계산해 순서를 바로잡습니다. BBQ 필드의 매핑 기본값은 3.0입니다. 비양자화 필드에서는 무시됩니다. 원본을 읽으므로 원본이 page cache에 없으면 디스크를 읽습니다.
-- **필터**: 근사 검색 중에 적용되는 pre-filter입니다. 자세한 동작은 [필터·하이브리드 검색](./filtered-hybrid-search.md)에서 다룹니다. 키워드와 벡터를 합치는 하이브리드(RRF, retriever)도 같은 문서를 봅니다.
+- **필터**: 근사 검색 중에 적용되는 <Term>pre-filter</Term>입니다. 자세한 동작은 [필터·하이브리드 검색](./filtered-hybrid-search.md)에서 다룹니다. 키워드와 벡터를 합치는 <Term k="hybrid search">하이브리드</Term>(<Term>RRF</Term>, retriever)도 같은 문서를 봅니다.
 
-**벡터는 JVM heap이 아니라 OS page cache에 올라갑니다.** 벡터 파일이 mmap으로 열려 있고, 자주 읽는 부분을 OS가 남는 RAM에 캐시합니다. 그래서 heap을 늘려도 소용없고, 노드의 heap 밖 RAM이 중요합니다. 공식 문서의 필요 RAM 식은 이렇습니다.
+**벡터는 JVM heap이 아니라 OS page cache에 올라갑니다.** 벡터 파일이 <Term>mmap</Term>으로 열려 있고, 자주 읽는 부분을 OS가 남는 RAM에 캐시합니다. 그래서 heap을 늘려도 소용없고, 노드의 heap 밖 RAM이 중요합니다. 공식 문서의 필요 RAM 식은 이렇습니다.
 
 | 타입 | 필요 RAM (벡터 `n`개, 차원 `d`) |
 | --- | --- |
@@ -177,7 +178,7 @@ OpenSearch 문서의 최신판(3.x) 기준입니다. 같은 이름의 개념이 
 | 항목 | Elasticsearch | OpenSearch |
 | --- | --- | --- |
 | 벡터 필드 | `dense_vector` | `knn_vector` (인덱스에 `index.knn: true`) |
-| 엔진 | Lucene 단일 | `faiss`(기본값), `lucene`, `nmslib`(deprecated. 3.0에서 새 인덱스 생성이 막혔다는 릴리스 노트 보고가 있어 버전 확인 필요), `jvector`(플러그인) |
+| 엔진 | <Term>Lucene</Term> 단일 | `faiss`(기본값), `lucene`, `nmslib`(deprecated. 3.0에서 새 인덱스 생성이 막혔다는 릴리스 노트 보고가 있어 버전 확인 필요), `jvector`(플러그인) |
 | 방법 | HNSW, flat, DiskBBQ | `hnsw`, `ivf`(Faiss, 학습 필요), `flat`, `disk_ann`(jvector) |
 | 양자화 | `int8`·`int4`·`bbq`를 `index_options`로 | `compression_level`(`1x`~`32x`), Faiss `sq`(fp16, bf16, 1·2·4비트)·`pq`, Lucene scalar |
 | 디스크 모드 | `bbq_disk` (Enterprise) | `mode: on_disk` (2.17+). 기본 `32x`, 2단계 검색(양자화 사본 → 원본 rescore) |
@@ -211,7 +212,7 @@ OpenSearch 문서의 최신판(3.x) 기준입니다. 같은 이름의 개념이 
 읽는 법입니다.
 
 - **비트를 낮춰도 디스크는 크게 줄지 않습니다.** `int8_hnsw`에서 `bbq_hnsw`로 비트를 낮추면 1벌당 89.8GB가 줄지만 원본 409.6GB는 그대로입니다. 비트를 낮춰서 얻는 가장 큰 이득은 디스크가 아니라 RAM(110.4GB → 20.6GB)입니다.
-- **원본 자체를 줄이려면** `bfloat16`(절반), replica 수, 벡터 차원 축소([양자화 실무](./quantization.md)의 Matryoshka)가 필요합니다.
+- **원본 자체를 줄이려면** `bfloat16`(절반), replica 수, 벡터 차원 축소([양자화 실무](./quantization.md)의 <Term>Matryoshka</Term>)가 필요합니다.
 - **벡터를 `_source`에도 저장하면** 위 표에 최소 409.6GB가 더 붙습니다(JSON 텍스트라 실제로는 더 큼). `hnsw` 기준 566GB가 975.6GB로 약 1.7배가 됩니다. 이전 버전 인덱스에서 디스크가 예상보다 크게 나오는 원인이 될 수 있습니다.
 - **DiskBBQ(`bbq_disk`)** 는 RAM을 더 줄입니다. 공식 식으로 중심점 약 0.27GB와 클러스터 최대 28.8GB(보수적 상한)이므로, 인덱스 전체보다 훨씬 작은 RAM으로 돌 수 있습니다. 대신 Enterprise 구독이 필요합니다.
 
@@ -225,7 +226,7 @@ shard 크기를 50GB로 잡는다면(가정) `hnsw` 1벌 566GB는 shard 11~12개
 | 청크 수천만 개 이하, 전용 클러스터가 부담스러움 | ES `bbq_hnsw`나 `int8_hnsw` | 디스크 수백 GB 안에서 해결 |
 | 정확 일치(코드, 이름)와 의미 검색을 모두 써야 함 | ES 하이브리드(RRF) | BM25와 knn을 한 요청에서 결합 |
 | 벡터만 수억 개 이상, 키워드는 거의 안 씀 | 전용 벡터 DB([비교](./vector-db-comparison.md)) | 원본이 디스크에 항상 남는 구조라 디스크 비용이 큼 |
-| 메모리를 더 줄여야 하고 디스크 SSD는 넉넉 | ES `bbq_disk`(Enterprise)나 [Milvus](./milvus.md)의 DiskANN | 인덱스 일부를 디스크에 두는 설계 |
+| 메모리를 더 줄여야 하고 디스크 SSD는 넉넉 | ES `bbq_disk`(Enterprise)나 [Milvus](./milvus.md)의 <Term>DiskANN</Term> | 인덱스 일부를 디스크에 두는 설계 |
 
 ## 정리
 

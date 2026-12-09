@@ -8,19 +8,20 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import ThinkingBudgetAnim from '@site/src/components/viz/trends/ThinkingBudgetAnim';
 import ReasoningDirectVsSteps from '@site/src/components/viz/trends/ReasoningDirectVsSteps';
+import Term from '@site/src/components/Term';
 
-추론 모델은 최종 답을 내기 전에 긴 생각 token(reasoning token, thinking token)을 먼저 만들도록 학습한 LLM입니다. 생각 token은 모델이 답을 내기 전에 풀이를 글로 적어 둔 것입니다.
+추론 모델은 최종 답을 내기 전에 긴 생각 <Term>token</Term>(reasoning token, thinking token)을 먼저 만들도록 학습한 <Term>LLM</Term>입니다. 생각 token은 모델이 답을 내기 전에 풀이를 글로 적어 둔 것입니다.
 
-생각을 길게 할수록 어려운 문제의 정확도가 오르는 성질이 있습니다. 추론 모델은 이 성질을 이용합니다. 모델을 더 크게 만드는 대신, 답할 때 쓰는 계산량(test-time compute)을 늘려서 성능을 얻습니다. 2026년 11월 기준 정리이고 모델 이름은 예시입니다.
+생각을 길게 할수록 어려운 문제의 정확도가 오르는 성질이 있습니다. 추론 모델은 이 성질을 이용합니다. 모델을 더 크게 만드는 대신, 답할 때 쓰는 계산량(<Term>test-time compute</Term>)을 늘려서 성능을 얻습니다. 2026년 11월 기준 정리이고 모델 이름은 예시입니다.
 
 이 방식이 자리 잡은 순서는 이렇습니다.
 
-1. 2022년에 "단계별로 풀어 주세요"라고 시키는 chain-of-thought prompting이 먼저 나왔습니다.
+1. 2022년에 "단계별로 풀어 주세요"라고 시키는 <Term>chain-of-thought</Term> prompting이 먼저 나왔습니다.
 2. 2024년 9월에 OpenAI o1이 이 방식을 강화학습(답을 낸 뒤 받은 점수로 스스로 고쳐 가는 학습)으로 모델 안에 넣었습니다.
-3. 2025년 1월 DeepSeek-R1 논문은 정답을 검산할 수 있는 보상을 주는 강화학습만으로도 긴 추론이 생긴다는 것을 보였습니다. 이 강화학습의 알고리즘 이름은 GRPO이고 [포스트 트레이닝](../nlp/post-training.md)의 "더 깊이"에 설명이 있습니다. 이 실험 모델은 R1-Zero입니다. 공개된 R1은 여기에 SFT(예시 풀이를 보여 주고 따라 쓰게 하는 학습) 단계를 더했습니다.
-4. 이후에는 한 모델이 일반 응답과 긴 생각을 모두 하는 모델이 흔해졌습니다. 이것을 hybrid reasoning이라 부릅니다. 생각의 길이는 effort(생각을 얼마나 하게 할지의 수준)나 budget(생각 token의 상한)으로 조절합니다.
+3. 2025년 1월 DeepSeek-R1 논문은 정답을 검산할 수 있는 보상을 주는 강화학습만으로도 긴 추론이 생긴다는 것을 보였습니다. 이 강화학습의 알고리즘 이름은 <Term>GRPO</Term>이고 [포스트 트레이닝](../nlp/post-training.md)의 "더 깊이"에 설명이 있습니다. 이 실험 모델은 R1-Zero입니다. 공개된 R1은 여기에 <Term>SFT</Term>(예시 풀이를 보여 주고 따라 쓰게 하는 학습) 단계를 더했습니다.
+4. 이후에는 한 모델이 일반 응답과 긴 생각을 모두 하는 모델이 흔해졌습니다. 이것을 hybrid reasoning이라 부릅니다. 생각의 길이는 <Term>effort</Term>(생각을 얼마나 하게 할지의 수준)나 <Term>budget</Term>(생각 token의 상한)으로 조절합니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
 - **모델 선택과 설정**: 같은 모델에서도 생각을 켜고 끄거나, 생각 길이의 상한(budget)을 정하는 설정이 있습니다.
 - **비용과 지연**: 보이지 않는 생각 token도 출력 token으로 과금되고 시간을 씁니다. → [프리필과 디코드](../inference/prefill-decode.md)
@@ -41,12 +42,12 @@ import ReasoningDirectVsSteps from '@site/src/components/viz/trends/ReasoningDir
 
 이전 방법은 두 가지였습니다.
 
-- **모델을 키웁니다.** 파라미터를 늘리고 다시 학습해야 합니다. 쉬운 요청에도 큰 모델의 비용이 붙습니다.
-- **prompt로 풀이를 유도합니다.** "단계별로 풀어 주세요"라고 적는 chain-of-thought prompting입니다. 풀이를 쓰게 하는 효과는 있습니다. 하지만 모델이 풀이를 길게 쓰고 중간에 되짚도록 학습된 것은 아닙니다. 풀이의 길이와 방식은 모델의 기존 습관에 달려 있습니다.
+- **모델을 키웁니다.** <Term>파라미터</Term>를 늘리고 다시 학습해야 합니다. 쉬운 요청에도 큰 모델의 비용이 붙습니다.
+- **<Term>prompt</Term>로 풀이를 유도합니다.** "단계별로 풀어 주세요"라고 적는 chain-of-thought prompting입니다. 풀이를 쓰게 하는 효과는 있습니다. 하지만 모델이 풀이를 길게 쓰고 중간에 되짚도록 학습된 것은 아닙니다. 풀이의 길이와 방식은 모델의 기존 습관에 달려 있습니다.
 
 추론 모델은 풀이를 쓰는 일 자체를 학습 목표로 삼습니다. 정답을 검산할 수 있는 문제에서 풀이 끝에 정답에 닿으면 보상을 줍니다. 풀이를 길게 쓰고 중간에 검산하는 쪽이 정답에 닿는 횟수가 늘어 보상을 더 받으므로 모델이 스스로 긴 풀이를 쓰는 습관을 익힙니다.
 
-추론 모델이 곧 더 큰 모델은 아닙니다. 답할 때 쓰는 계산량이 늘어납니다. 그 계산량이 생각 token의 수로 나타나 비용과 시간에 그대로 붙습니다. 학습 방식은 [포스트 트레이닝](../nlp/post-training.md)에, token을 하나씩 만드는 decode가 시간을 정하는 이유는 [프리필과 디코드](../inference/prefill-decode.md)에 있습니다.
+추론 모델이 곧 더 큰 모델은 아닙니다. 답할 때 쓰는 계산량이 늘어납니다. 그 계산량이 생각 token의 수로 나타나 비용과 시간에 그대로 붙습니다. 학습 방식은 [포스트 트레이닝](../nlp/post-training.md)에, token을 하나씩 만드는 <Term>decode</Term>가 시간을 정하는 이유는 [프리필과 디코드](../inference/prefill-decode.md)에 있습니다.
 
 ## 계산
 
@@ -55,7 +56,7 @@ import ReasoningDirectVsSteps from '@site/src/components/viz/trends/ReasoningDir
 - 최종 답은 200 token입니다.
 - 추론 모델은 답 앞에 생각을 4,000 token 씁니다.
 - 출력 단가는 100만 token에 10달러입니다. 실제 가격이 아니라 계산용 가정입니다.
-- 첫 token이 나올 때까지 걸리는 시간(TTFT)은 0.8초이고 token 사이 간격(TPOT)은 25ms(0.025초)입니다.
+- 첫 token이 나올 때까지 걸리는 시간(<Term>TTFT</Term>)은 0.8초이고 token 사이 간격(<Term>TPOT</Term>)은 25ms(0.025초)입니다.
 
 추론 모델의 출력은 생각과 답을 합쳐 \(4000 + 200 = 4200\) token입니다. 일반 모델은 답 200 token만 쓰므로 \(4200 / 200 = 21\)배입니다. 비용은 \(4200 \times 10 / 1{,}000{,}000 = 0.042\)달러이고, 응답 시간은 첫 token까지의 0.8초에 token 수 곱하기 0.025초를 더한 값입니다.
 
@@ -73,7 +74,7 @@ import ReasoningDirectVsSteps from '@site/src/components/viz/trends/ReasoningDir
 
 일반 모델이 5.8초에 답을 마쳤을 때 추론 모델의 막대는 아직 아주 짧습니다. 보라 막대가 길어지는 동안 비용은 같은 비율로 늘지만 사용자에게 보일 답은 없습니다.
 
-답을 여러 번 뽑아 다수결로 정하는 self-consistency는 생각을 늘리는 다른 방법입니다. 같은 질문에 답을 세 번 뽑고 가장 많이 나온 답을 고릅니다. 한 번에 맞힐 확률이 \(p = 0.6\)이고 시도가 서로 독립이라면(한 번의 결과가 다른 번에 영향을 주지 않는다면), 세 번 중 두 번 이상 맞을 확률이 다수결의 정확도입니다.
+답을 여러 번 뽑아 다수결로 정하는 <Term>self-consistency</Term>는 생각을 늘리는 다른 방법입니다. 같은 질문에 답을 세 번 뽑고 가장 많이 나온 답을 고릅니다. 한 번에 맞힐 확률이 \(p = 0.6\)이고 시도가 서로 독립이라면(한 번의 결과가 다른 번에 영향을 주지 않는다면), 세 번 중 두 번 이상 맞을 확률이 다수결의 정확도입니다.
 
 \[
 3 \times 0.6^2 \times 0.4 + 0.6^3 = 3 \times 0.36 \times 0.4 + 0.216 = 0.432 + 0.216 = 0.648
@@ -101,13 +102,13 @@ import ReasoningDirectVsSteps from '@site/src/components/viz/trends/ReasoningDir
 ## 정리
 
 1. 생각은 보상으로 길러지고 그 값은 token으로 치름
-   - 학습의 큰 줄기는 RLVR(수학은 정답 비교, 코드는 테스트 통과처럼 직접 확인할 수 있는 보상). GRPO가 쓰였다고 알려져 있음
+   - 학습의 큰 줄기는 <Term>RLVR</Term>(수학은 정답 비교, 코드는 테스트 통과처럼 직접 확인할 수 있는 보상). GRPO가 쓰였다고 알려져 있음
    - 정답에 닿는 긴 풀이가 reasoning token이고, 출력 token과 같은 단가로 과금됨 → [포스트 트레이닝](../nlp/post-training.md)
 2. 어려운 다단계 문제에 쓰고 단순한 일에는 쓰지 않음
    - 다단계 수학, 코드 수정, 계획 수립처럼 중간 결과를 쌓아야 풀리는 일은 이득이 큼. 추출, 분류, 짧은 질의응답은 비용과 시간만 늘어남
    - 지연에 민감하면 생각 길이 상한을 두거나 일반 모드로 실행. 낮게 두고 올려 가며 점수 비교
 3. 에이전트에서는 생각이 도구 결과 사이에 들어감
-   - interleaved thinking은 도구 결과를 받을 때마다 다시 생각하고 다음 행동을 정하게 하는 방식. 예상과 다른 결과를 읽고 계획을 고치기 쉬움
+   - <Term>interleaved thinking</Term>은 도구 결과를 받을 때마다 다시 생각하고 다음 행동을 정하게 하는 방식. 예상과 다른 결과를 읽고 계획을 고치기 쉬움
    - 대신 단계마다 생각 token이 붙어 루프 전체 비용이 커짐(위 예에서 출력 1,090 → 2,090 token). 지원 여부와 설정은 모델과 API 버전마다 다르니 문서 확인
 4. 생각 token은 그대로 믿거나 보여 주지 않음
    - 생각이 실제 계산 과정을 충실히 반영하지 않을 수 있음(Anthropic은 prompt에 넣은 힌트를 답에 쓰고도 생각에서는 거의 언급하지 않는 경우가 많다고 보고)

@@ -7,14 +7,15 @@ mdx:
 
 import ImageToTokens from '@site/src/components/viz/dl/d4/ImageToTokens';
 import MultimodalTextVsVector from '@site/src/components/viz/dl/d4/MultimodalTextVsVector';
+import Term from '@site/src/components/Term';
 
-멀티모달 모델은 글 말고 이미지나 소리 같은 입력(입력의 종류를 모달리티(modality)라 부릅니다)을 언어 모델이 읽을 수 있는 token 벡터로 바꿔 글 token 옆에 세웁니다. 언어 모델 블록은 벡터를 더하고 곱할 뿐이어서, 벡터가 단어에서 왔는지 픽셀에서 왔는지 구분하지 않습니다.
+멀티모달 모델은 글 말고 이미지나 소리 같은 입력(입력의 종류를 모달리티(<Term>modality</Term>)라 부릅니다)을 <Term>언어 모델</Term>이 읽을 수 있는 <Term>token</Term> 벡터로 바꿔 글 token 옆에 세웁니다. 언어 모델 블록은 벡터를 더하고 곱할 뿐이어서, 벡터가 단어에서 왔는지 <Term>픽셀</Term>에서 왔는지 구분하지 않습니다.
 
-에이전트를 만들 때는 이런 상황에서 나옵니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 나옵니다.
 
-- **이미지 입력을 받는 LLM API**: 이미지 한 장이 몇 개의 token이 되는지가 비용과 지연을 정합니다.
+- **이미지 입력을 받는 <Term>LLM</Term> API**: 이미지 한 장이 몇 개의 token이 되는지가 비용과 지연을 정합니다.
 - **스크린샷 기반 에이전트와 문서 읽기**: 화면과 PDF 페이지를 이미지로 넣습니다. 작은 글자를 읽으려면 해상도를 유지해야 합니다.
-- **파이프라인 선택**: 이미지를 OCR이나 캡션으로 먼저 글로 바꿔 넘길지, 이미지를 그대로 넣을지 고릅니다.
+- **파이프라인 선택**: 이미지를 <Term>OCR</Term>이나 캡션으로 먼저 글로 바꿔 넘길지, 이미지를 그대로 넣을지 고릅니다.
 
 ## 한계
 
@@ -26,7 +27,7 @@ import MultimodalTextVsVector from '@site/src/components/viz/dl/d4/MultimodalTex
 
 <MultimodalTextVsVector />
 
-그림 위쪽은 변환할 때 글에 담긴 것(품목과 금액)만 남아서, 나중에 온 도장 질문에 답할 재료가 없습니다. 아래쪽은 사진이 벡터 여러 개로 남아 있어서, 같은 질문이 와도 어텐션이 도장을 찾아볼 수 있습니다.
+그림 위쪽은 변환할 때 글에 담긴 것(품목과 금액)만 남아서, 나중에 온 도장 질문에 답할 재료가 없습니다. 아래쪽은 사진이 벡터 여러 개로 남아 있어서, 같은 질문이 와도 <Term>어텐션</Term>이 도장을 찾아볼 수 있습니다.
 
 바로 앞 [비전 트랜스포머](./vision-transformer.md)에서 이미지를 patch token으로 바꾸는 부분을 봤습니다. 이 페이지는 그 token을 언어 모델의 줄에 세우는 연결을 다룹니다.
 
@@ -38,9 +39,9 @@ import MultimodalTextVsVector from '@site/src/components/viz/dl/d4/MultimodalTex
 이미지 → vision encoder → projector → LLM 입력 줄(글 token 옆)
 ```
 
-- **vision encoder**: 이미지를 patch로 잘라 patch마다 벡터 하나를 만드는 망입니다. 보통 ViT를 씁니다. → [비전 트랜스포머](./vision-transformer.md)
-- **projector**: 그 벡터의 길이를 언어 모델의 벡터 길이에 맞추는 행렬(또는 작은 망)입니다. 글 token과 이미지 token은 더하지 않고 한 줄로 나란히 서서 같은 블록의 같은 가중치를 지나갑니다. 가중치는 정해진 길이의 벡터에 맞춰져 있어서 줄에 선 벡터가 모두 같은 길이여야 하는데, encoder가 내는 길이는 보통 다르기 때문에 projector가 필요합니다.
-- **LLM**: 이 줄을 prompt처럼 읽습니다. 입력 token을 한꺼번에 읽는 이 첫 구간이 prefill이고, 그다음부터 답을 token 하나씩 이어 씁니다.
+- **<Term>vision encoder</Term>**: 이미지를 patch로 잘라 patch마다 벡터 하나를 만드는 망입니다. 보통 <Term>ViT</Term>를 씁니다. → [비전 트랜스포머](./vision-transformer.md)
+- **<Term>projector</Term>**: 그 벡터의 길이를 언어 모델의 벡터 길이에 맞추는 행렬(또는 작은 망)입니다. 글 token과 이미지 token은 더하지 않고 한 줄로 나란히 서서 같은 블록의 같은 <Term>가중치</Term>를 지나갑니다. 가중치는 정해진 길이의 벡터에 맞춰져 있어서 줄에 선 벡터가 모두 같은 길이여야 하는데, encoder가 내는 길이는 보통 다르기 때문에 projector가 필요합니다.
+- **LLM**: 이 줄을 <Term>prompt</Term>처럼 읽습니다. 입력 token을 한꺼번에 읽는 이 첫 구간이 <Term>prefill</Term>이고, 그다음부터 답을 token 하나씩 이어 씁니다.
 
 이미지를 넣은 요청은 이런 줄이 됩니다. 이미지 token 수 576은 예입니다.
 

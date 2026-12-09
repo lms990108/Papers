@@ -8,18 +8,19 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import OntologyDesignProblem from '@site/src/components/viz/rag/r5/OntologyDesignProblem';
 import OntologyCheck from '@site/src/components/viz/rag/r5/OntologyCheck';
+import Term from '@site/src/components/Term';
 
 온톨로지 설계는 추출을 시작하기 전에 그래프에 올 수 있는 개체와 관계의 종류, 그리고 그 사이의 제약을 정하는 일입니다. [지식 그래프](./knowledge-graph.md)에서 온톨로지를 "종류의 약속"이라고 불렀는데, 이 글은 그 약속을 어떻게 적는지 따라갑니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
-- **추출 prompt와 스키마 인자**: [그래프 자동 구축](./graph-construction.md)의 `schema`, Graphiti의 `entity_types` 같은 입력이 곧 온톨로지입니다.
+- **추출 <Term>prompt</Term>와 스키마 인자**: [그래프 자동 구축](./graph-construction.md)의 `schema`, Graphiti의 `entity_types` 같은 입력이 곧 온톨로지입니다.
 - **추출 결과 검증**: 모델이 낸 세 쌍이 약속을 지키는지 코드로 확인합니다. → [구조화 출력](../../agent/structured-output.md)
 - **질의 prompt**: [Text-to-Cypher](./text-to-cypher.md)에서 prompt에 넣는 스키마도 같은 약속입니다.
 
 ## 문제점
 
-[지식 그래프](./knowledge-graph.md)의 인사팀 예에서 이어 갑니다. 추출기에 "관계를 알아서 뽑아라"라고만 시키고 청크 수백 개를 돌렸더니 그래프에 이런 세 쌍(트리플)이 쌓였다고 합시다.
+[지식 그래프](./knowledge-graph.md)의 인사팀 예에서 이어 갑니다. 추출기에 "관계를 알아서 뽑아라"라고만 시키고 <Term>청크</Term> 수백 개를 돌렸더니 그래프에 이런 세 쌍(<Term>트리플</Term>)이 쌓였다고 합시다.
 
 ```text
 (김민수, 이끈다, 인사팀)       정상
@@ -32,7 +33,7 @@ import OntologyCheck from '@site/src/components/viz/rag/r5/OntologyCheck';
 
 <OntologyDesignProblem />
 
-같은 관계의 이름이 갈라지고(2번), 방향이 뒤집히고(3번), 종류상 불가능한 사실이 들어오는(4번) 것이 문제입니다. 그중 가장 큰 피해는 질의에서 납니다. Cypher는 `-[:LEADS]->`처럼 관계 이름과 방향을 정확히 알아야 쓰는데 이름이 세 갈래이면 질의 하나가 사실의 일부만 찾습니다. 빈 결과가 조용히 돌아오는 모습은 [Text-to-Cypher](./text-to-cypher.md#어디서-깨지나)에서 봅니다.
+같은 관계의 이름이 갈라지고(2번), 방향이 뒤집히고(3번), 종류상 불가능한 사실이 들어오는(4번) 것이 문제입니다. 그중 가장 큰 피해는 질의에서 납니다. <Term>Cypher</Term>는 `-[:LEADS]->`처럼 관계 이름과 방향을 정확히 알아야 쓰는데 이름이 세 갈래이면 질의 하나가 사실의 일부만 찾습니다. 빈 결과가 조용히 돌아오는 모습은 [Text-to-Cypher](./text-to-cypher.md#어디서-깨지나)에서 봅니다.
 
 그래서 추출하기 전에 허용하는 개체 종류, 관계 이름, 방향을 한 곳에 적어 둡니다. 이것이 온톨로지입니다. 추출 prompt, 검증 코드, 질의 prompt가 같은 문서를 보게 됩니다. 여기서는 그 문서에 무엇을 어떤 순서로 정하는지 다룹니다.
 
@@ -44,12 +45,12 @@ import OntologyCheck from '@site/src/components/viz/rag/r5/OntologyCheck';
 | --- | --- | --- |
 | 용어집 | 용어와 뜻. "팀장: 팀을 이끄는 사람" | 용어 사이의 구조 |
 | 분류 체계 (SKOS) | 개념의 위아래(`skos:broader`, `skos:narrower`)와 동의어(`skos:prefLabel`, `skos:altLabel`) | 개체 사이의 관계 종류. SKOS 문서가 "formal knowledge representation language가 아니다"라고 밝힘 |
-| 스키마 | 노드 라벨, 관계 유형, 속성, (주어 종류, 관계, 목적어 종류) 패턴. RDF에서는 RDFS의 `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range` | 개수 제한과 논리 제약 |
+| 스키마 | 노드 라벨, 관계 유형, 속성, (주어 종류, 관계, 목적어 종류) 패턴. <Term>RDF</Term>에서는 <Term>RDFS</Term>의 `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range` | 개수 제한과 논리 제약 |
 | 온톨로지 (OWL) | 클래스 사이의 논리 제약(서로소, 개수 제한, 함수형 속성)과 추론 | 아래 주의 참고 |
 
-에이전트 RAG에서는 대개 셋째 줄(스키마)에 몇 개의 제약(유일성, 존재, 팀장 한 명 같은 개수 제한)을 더하면 충분합니다. 이것은 설계 판단입니다. 목적이 추출을 안내하고 결과를 검사하고 질의를 쓰는 것이지 추론기를 돌려 새 사실을 끌어내는 것이 아니기 때문입니다. 분류 체계가 필요해지는 경우는 "본부 아래 모든 팀" 같은 위아래 질문이 있을 때입니다.
+에이전트 <Term>RAG</Term>에서는 대개 셋째 줄(스키마)에 몇 개의 제약(유일성, 존재, 팀장 한 명 같은 개수 제한)을 더하면 충분합니다. 이것은 설계 판단입니다. 목적이 추출을 안내하고 결과를 검사하고 질의를 쓰는 것이지 추론기를 돌려 새 사실을 끌어내는 것이 아니기 때문입니다. 분류 체계가 필요해지는 경우는 "본부 아래 모든 팀" 같은 위아래 질문이 있을 때입니다.
 
-RDF 쪽 도구를 쓸 때는 주의할 점이 있습니다. OWL 2 Primer는 domain과 range 선언이 reasoner가 지식을 더 끌어내게 해 줄 뿐 지식을 제약하지는 않는다고 설명합니다. 주어 자리에 엉뚱한 개체가 와도 오류를 내지 않고 그 개체가 해당 종류라고 추론할 뿐입니다. RDFS 문서도 데이터를 검사할지 추론에 쓸지는 응용이 정한다고 적습니다. OWL은 열린 세계 가정을 쓰고 이름이 다르면 다른 개체라고 보지도 않습니다. OWL 2 Primer는 함수형 속성(값이 하나뿐인 속성)에 값이 둘이면 위반이 아니라 "두 값은 같은 개체"라는 추론이 나온다고 설명합니다. 그래서 "검사"가 목적이면 SHACL을 씁니다(아래 코드 절).
+RDF 쪽 도구를 쓸 때는 주의할 점이 있습니다. OWL 2 Primer는 domain과 range 선언이 reasoner가 지식을 더 끌어내게 해 줄 뿐 지식을 제약하지는 않는다고 설명합니다. 주어 자리에 엉뚱한 개체가 와도 오류를 내지 않고 그 개체가 해당 종류라고 추론할 뿐입니다. RDFS 문서도 데이터를 검사할지 추론에 쓸지는 응용이 정한다고 적습니다. OWL은 열린 세계 가정을 쓰고 이름이 다르면 다른 개체라고 보지도 않습니다. OWL 2 Primer는 함수형 속성(값이 하나뿐인 속성)에 값이 둘이면 위반이 아니라 "두 값은 같은 개체"라는 추론이 나온다고 설명합니다. 그래서 "검사"가 목적이면 <Term>SHACL</Term>을 씁니다(아래 코드 절).
 
 ## 설계 절차
 
@@ -57,7 +58,7 @@ HR 규정 챗봇을 처음부터 끝까지 설계해 봅니다.
 
 ### 1. competency question에서 시작
 
-competency question(CQ)은 이 그래프가 답해야 할 질문의 목록입니다. Noy & McGuinness의 Ontology Development 101은 질문을 먼저 적어 두라고 안내합니다. 온톨로지 위에 만든 knowledge base가 답할 수 있어야 하는 질문입니다. 그 질문으로 온톨로지에 정보가 충분한지 시험합니다. 이 개념은 Grüninger & Fox(1995)에서 나왔고 질문 목록이 곧 범위입니다.
+<Term>competency question</Term>(CQ)은 이 그래프가 답해야 할 질문의 목록입니다. Noy & McGuinness의 Ontology Development 101은 질문을 먼저 적어 두라고 안내합니다. 온톨로지 위에 만든 knowledge base가 답할 수 있어야 하는 질문입니다. 그 질문으로 온톨로지에 정보가 충분한지 시험합니다. 이 개념은 Grüninger & Fox(1995)에서 나왔고 질문 목록이 곧 범위입니다.
 
 | CQ | 질문 | 필요한 관계 |
 | --- | --- | --- |
@@ -99,7 +100,7 @@ competency question(CQ)은 이 그래프가 답해야 할 질문의 목록입니
 
 ### 6. 관계에 속성이 필요할 때
 
-임명일은 `LEADS` 간선의 속성 `since`로 둡니다. 속성 그래프(Neo4j)는 간선에 속성을 직접 붙입니다. 관계가 둘보다 많은 개체를 묶거나 관계 자체를 다른 것과 이어야 하면 관계를 노드로 바꿉니다. 예를 들어 "연차 규정이 어느 문서의 몇 조에 따라 언제 개정되었는가"는 `Revision` 노드를 두고 규정, 문서, 날짜를 이어 붙입니다. W3C의 n항 관계 문서(2006)가 RDF와 OWL에서 쓰는 방식으로 설명하는 것이 같은 패턴입니다. RDF의 속성은 두 개체 또는 개체와 값만 이으므로 새 클래스를 만듭니다. 속성 그래프와 RDF 중 무엇을 고를지는 [지식 그래프](./knowledge-graph.md)에서 다룹니다.
+임명일은 `LEADS` 간선의 속성 `since`로 둡니다. <Term>속성 그래프</Term>(Neo4j)는 간선에 속성을 직접 붙입니다. 관계가 둘보다 많은 개체를 묶거나 관계 자체를 다른 것과 이어야 하면 관계를 노드로 바꿉니다. 예를 들어 "연차 규정이 어느 문서의 몇 조에 따라 언제 개정되었는가"는 `Revision` 노드를 두고 규정, 문서, 날짜를 이어 붙입니다. W3C의 n항 관계 문서(2006)가 RDF와 OWL에서 쓰는 방식으로 설명하는 것이 같은 패턴입니다. RDF의 속성은 두 개체 또는 개체와 값만 이으므로 새 클래스를 만듭니다. 속성 그래프와 RDF 중 무엇을 고를지는 [지식 그래프](./knowledge-graph.md)에서 다룹니다.
 
 ### 7. 시간과 출처
 
@@ -295,7 +296,7 @@ DELETE r
 
 5. 하위 질의를 같이 고칩니다. 관계 이름을 바꾸면 옛 이름으로 쓴 Cypher는 오류 없이 빈 결과를 돌려주므로([Text-to-Cypher](./text-to-cypher.md#어디서-깨지나)) 질의 prompt의 스키마와 저장된 질의를 함께 바꿉니다.
 
-초안을 LLM에게 맡기는 연구가 있습니다. Lippolis 외(2025, arXiv 2503.05388)는 user story와 competency question에서 OWL 온톨로지 초안을 쓰게 하는 prompt 방식(Ontogenia 등)을 10개 온톨로지, 질문 100개로 평가했습니다. 초록은 최고 결과(o1-preview)가 초보 온톨로지 엔지니어보다 낫다고 보고합니다. 다만 흔한 실수와 품질의 변동도 남는다고 적습니다. Lo 외(2024, arXiv 2410.23584)의 OLLM은 분류 체계 뼈대를 end-to-end로 생성하는 방법이고 Wikipedia와 arXiv에서 평가했습니다. 두 연구 모두 OWL이나 분류 체계가 대상이어서 속성 그래프 스키마에 같은 결과가 나온다고 확인된 것은 아닙니다. 초안은 LLM이 만들고 질문 목록과 맞는지는 사람이 검토하는 쓰임이 현실적입니다.
+초안을 <Term>LLM</Term>에게 맡기는 연구가 있습니다. Lippolis 외(2025, arXiv 2503.05388)는 user story와 competency question에서 OWL 온톨로지 초안을 쓰게 하는 prompt 방식(Ontogenia 등)을 10개 온톨로지, 질문 100개로 평가했습니다. 초록은 최고 결과(o1-preview)가 초보 온톨로지 엔지니어보다 낫다고 보고합니다. 다만 흔한 실수와 품질의 변동도 남는다고 적습니다. Lo 외(2024, arXiv 2410.23584)의 OLLM은 분류 체계 뼈대를 end-to-end로 생성하는 방법이고 Wikipedia와 arXiv에서 평가했습니다. 두 연구 모두 OWL이나 분류 체계가 대상이어서 속성 그래프 스키마에 같은 결과가 나온다고 확인된 것은 아닙니다. 초안은 LLM이 만들고 질문 목록과 맞는지는 사람이 검토하는 쓰임이 현실적입니다.
 
 ## 정리
 
