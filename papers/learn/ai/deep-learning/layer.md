@@ -11,6 +11,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 import StackCollapse from '@site/src/components/viz/dl/d1/StackCollapse';
 import LayerLimit from '@site/src/components/viz/dl/d1/LayerLimit';
 import LayerCompute from '@site/src/components/viz/dl/d1/LayerCompute';
+import Term from '@site/src/components/Term';
 
 층은 앞 층에서 온 벡터에 가중치를 곱해 더하고, 그 합에 활성화 함수(칸마다 값을 따로 바꾸는 함수)를 씌워 새 벡터를 만드는 계산 단위입니다.
 
@@ -20,7 +21,7 @@ import LayerCompute from '@site/src/components/viz/dl/d1/LayerCompute';
 
 [신경망](./neural-network.md)에서 본 대로 곱하고 더하는 계산 하나로는 풀 수 있는 문제가 좁아서 층을 여러 개 쌓습니다. 그런데 곱하고 더하기만 하는 층은 쌓아도 소용이 없습니다. 가중치 0.5인 층 뒤에 \(-2\)인 층을 붙이면 \(-1\)을 곱하는 층 하나와 같고, 백 층을 쌓아도 한 층으로 합쳐집니다.
 
-아래 그림에서 확인합니다. 입력 2와 \(-4\)를 두 층에 차례로 넣어, 두 층을 지난 값을 \(-1\)을 한 번 곱한 값과 견줍니다. A는 두 층을 그냥 잇고 B는 두 층 사이에 음수를 0으로 자르는 함수(ReLU)를 끼웁니다.
+아래 그림에서 확인합니다. 입력 2와 \(-4\)를 두 층에 차례로 넣어, 두 층을 지난 값을 \(-1\)을 한 번 곱한 값과 견줍니다. A는 두 층을 그냥 잇고 B는 두 층 사이에 음수를 0으로 자르는 함수(<Term tip="ReLU(렐루): 음수는 0으로 자르고 0 이상은 그대로 두는 함수입니다. 식은 max(0, x)이고, ReLU(−4) = 0, ReLU(2) = 2입니다.">ReLU</Term>)를 끼웁니다.
 
 <LayerLimit />
 
