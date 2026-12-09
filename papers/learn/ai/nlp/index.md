@@ -28,7 +28,7 @@ import Term from '@site/src/components/Term';
 | [언어 모델](./language-model.md) | <Term>logprobs</Term>, <Term>퍼플렉서티</Term>, <Term>n-gram</Term>(<Term>BLEU</Term>, <Term>ROUGE</Term>, 반복 억제) |
 | [다음 token](./next-token.md) | 생성, 학습 목표 |
 | [어텐션](./attention.md), [셀프 어텐션](./self-attention.md), [트랜스포머](./transformer.md), [디코더 블록](./block.md) | LLM의 내부 구조 |
-| [LLM](./llm.md), [포스트 트레이닝](./post-training.md) | 모델 종류, 정렬 |
+| [LLM](./llm.md), [포스트 트레이닝](./post-training.md), [파인튜닝](./fine-tuning.md) | 모델 종류, 정렬, 직접 후속 학습(LoRA) |
 | [위치 인코딩과 RoPE](./rope.md) | 긴 context 설정, 서빙 엔진의 rope 옵션 |
 | [프리필과 디코드](../inference/prefill-decode.md), [KV 캐시](../inference/kv-cache.md) | 지연과 GPU 메모리(추론·서빙 섹션) |
 

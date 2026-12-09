@@ -17,7 +17,7 @@ PyTorch는 <Term>LLM</Term>의 학습 코드와 많은 서빙 엔진이 올라�
 
 - **엔진과 모델의 릴리스 노트**: "FlexAttention", "torch.compile", "<Term>float8</Term>" 같은 말이 최적화 항목으로 나옵니다.
 - **자체 서빙**: PyTorch 위에서 도는 엔진(<Term>vLLM</Term> 등)의 로그와 옵션입니다. → [컨티뉴어스 배칭](./serving.md)
-- **<Term>fine-tuning</Term>**: <Term k="어휘">vocabulary</Term>가 큰 모델이나 <Term>GPU</Term> 여러 장 설정에서 메모리 부족 오류가 납니다. → [post-training](../nlp/post-training.md)
+- **<Term>fine-tuning</Term>**: <Term k="어휘">vocabulary</Term>가 큰 모델이나 <Term>GPU</Term> 여러 장 설정에서 메모리 부족 오류가 납니다. → [fine-tuning](../nlp/fine-tuning.md)
 - **에이전트 모델의 RL 학습 인프라**: 학습 쪽을 맡은 팀이 쓰는 도구입니다. 아래 분산 학습 항목이 이 배경입니다.
 
 ## 배경
