@@ -24,6 +24,7 @@ import Term from '@site/src/components/Term';
 - [LLM](./nlp/llm.md): <Term>다음 token</Term>을 이어 쓰는 구조
 - [소프트맥스](./machine-learning/softmax.md): 점수에서 확률로, <Term>temperature</Term>
 - [포스트 트레이닝](./nlp/post-training.md): 지시를 따르는 모델이 되는 과정
+- [파인튜닝](./nlp/fine-tuning.md): 말투와 형식을 가중치에 새기는 후속 학습, LoRA
 
 ### 2단계: 검색
 
