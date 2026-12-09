@@ -47,10 +47,10 @@ export default function WeightShareProblem() {
   return (
     <Viz
       title="같은 숫자 7이 두 자리에 있을 때: 가중치를 따로 두면, 공유하면"
-      caption="이미지 한 장에 같은 모양의 7이 왼쪽 위(자리 1)와 오른쪽 아래(자리 2)에 있습니다. 자리마다 검출기를 따로 두면 왼쪽 위에서 7을 천 번 본 뒤에도 오른쪽 아래의 검출기는 처음 보는 모양을 대하는 셈이고, 검출기 하나를 공유하면 어느 자리에서 배우든 두 자리가 함께 좋아집니다."
+      caption="이미지 한 장에 같은 모양의 7이 왼쪽 위(자리 1)와 오른쪽 아래(자리 2)에 있습니다. 자리마다 도장을 따로 두면 왼쪽 위에서 7을 천 번 본 뒤에도 오른쪽 아래의 도장은 처음 보는 모양을 대하는 셈이고, 도장 하나를 공유하면 어느 자리에서 배우든 두 자리가 함께 좋아집니다."
     >
       <div className={s.tipWrap}>
-        <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="6×6 이미지의 왼쪽 위와 오른쪽 아래에 같은 숫자 7이 하나씩 있다. 자리마다 따로 가중치를 두면 자리 1 전용 값 9개는 7을 천 번 보고 잘 배우지만 자리 2 전용 값 9개는 7을 한 번도 못 봐서 모른다. 검출기 하나를 공유하면 값 9개를 두 자리가 함께 써서 어느 자리에서 배워도 두 자리 모두 잘 찾는다.">
+        <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="6×6 이미지의 왼쪽 위와 오른쪽 아래에 같은 숫자 7이 하나씩 있다. 자리마다 따로 가중치를 두면 자리 1 전용 값 9개는 7을 천 번 보고 잘 배우지만 자리 2 전용 값 9개는 7을 한 번도 못 봐서 모른다. 도장 하나를 공유하면 값 9개를 두 자리가 함께 써서 어느 자리에서 배워도 두 자리 모두 잘 찾는다.">
           <Label x={W / 2} y={16} text="이미지 한 장에 7이 두 곳에 있습니다" bold />
 
           <g {...tipProps('6×6 이미지입니다. 같은 모양의 숫자 7이 왼쪽 위와 오른쪽 아래에 하나씩 있습니다. 회색 칸이 7의 획입니다.')}>
@@ -80,11 +80,11 @@ export default function WeightShareProblem() {
           {box(10, 100, CA, ['자리 1 전용', '값 9개', '7을 천 번 봄', {text: '→ 잘 배움 ✓', style: {fill: OK, fontWeight: 700}}], '자리 1에서만 쓰는 값 9개입니다. 왼쪽 위에서 7을 천 번 봤으니 7을 잘 찾습니다.', 'p1')}
           {box(120, 100, CB, ['자리 2 전용', '값 9개', '7을 본 적 없음', {text: '→ 모름 ?', style: {fontWeight: 700}}], '자리 2에서만 쓰는 값 9개입니다. 오른쪽 아래에서는 7을 본 적이 없어서, 같은 모양의 7인데도 처음 보는 모양으로 대합니다.', 'p2')}
 
-          <g {...tipProps('두 자리가 함께 쓰는 검출기 하나입니다. 값 9개를 파랑 자리와 주황 자리가 똑같이 씁니다. 한 자리에서 7을 보고 값을 고치면 두 자리 모두에 반영됩니다.')}>
+          <g {...tipProps('두 자리가 함께 쓰는 도장 하나입니다. 값 9개를 파랑 자리와 주황 자리가 똑같이 씁니다. 한 자리에서 7을 보고 값을 고치면 두 자리 모두에 반영됩니다.')}>
             <rect x={265} y={BOX_Y} width={160} height={BOX_H} rx={8} fill={tint(OK, 10)} stroke={OK} strokeWidth={1.8} pointerEvents="all" />
             <rect x={266} y={BOX_Y + 1} width={79} height={6} fill={CA} />
             <rect x={345} y={BOX_Y + 1} width={79} height={6} fill={CB} />
-            <text x={345} y={BOX_Y + 26} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>검출기 1개</text>
+            <text x={345} y={BOX_Y + 26} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>도장 1개</text>
             <text x={345} y={BOX_Y + 44} textAnchor="middle" className={s.ts}>값 9개, 두 자리가 공유</text>
             <text x={345} y={BOX_Y + 62} textAnchor="middle" className={s.ts}>어느 자리에서 배워도</text>
             <text x={345} y={BOX_Y + 78} textAnchor="middle" className={s.ts} style={{fill: OK, fontWeight: 700}}>두 자리 모두 ✓</text>

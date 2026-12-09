@@ -3,27 +3,30 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 import {useSvgTip} from '../../SvgTip';
 import {conv2d, chunk, trim} from './util';
 
-// 본문 예와 같은 첫 화면: 왼쪽 어둡고 오른쪽 밝은 입력 + 세로 모서리 kernel, 창은 두 번째 자리(결과 0, 3).
+// 본문 예와 같은 첫 화면: 2번째 열이 밝은 세로 획 입력 A + 가운데 열이 1인 도장, 창은 맨 왼쪽 위 자리(결과 3).
+// 입력 B는 A의 획을 두 칸 옮긴 4번째 열. 같은 도장으로 훑으면 큰 값의 자리가 두 칸 옮겨 간다(동변).
 // stride 1, padding 0 고정(크기 식은 본문 "더 깊이"에 있다).
 const N = 5;
 const K = 3;
-const EDGE = [0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1]; // 한 줄이 0 0 0 1 1인 5줄
-const VERT = [-1, 0, 1, -1, 0, 1, -1, 0, 1];
-const HORIZ = [-1, -1, -1, 0, 0, 0, 1, 1, 1];
+const strokeAt = (col) => Array.from({length: N * N}, (_, i) => (i % N === col ? 1 : 0));
+const IMG_A = strokeAt(1); // 세로 획이 2번째 열
+const IMG_B = strokeAt(3); // 두 칸 옮겨 4번째 열
+const VERT = [0, 1, 0, 0, 1, 0, 0, 1, 0]; // 가운데 열이 1
+const HORIZ = [0, 0, 0, 1, 1, 1, 0, 0, 0]; // 가운데 행이 1
 const CS = 44;
 const SIZE = N * CS + 4;
 
 export default function Conv2DStep() {
-  const [img, setImg] = useState(EDGE);
+  const [img, setImg] = useState(IMG_A);
   const [ker, setKer] = useState(VERT);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(0);
 
   const {z, out, o} = conv2d(chunk(img, N), chunk(ker, K), 1, 0);
   const total = o * o;
   const st = Math.min(step, total - 1);
   const r = Math.floor(st / o);
   const c = st % o;
-  const rowSums = [0, 1, 2].map((i) => [0, 1, 2].map((j) => z[r + i][c + j] * ker[i * K + j]));
+  const rowTerms = [0, 1, 2].map((i) => [0, 1, 2].map((j) => ({x: z[r + i][c + j], k: ker[i * K + j]})));
 
   const toggle = (i) => () => setImg(img.map((v, k) => (k === i ? 1 - v : v)));
 
@@ -37,19 +40,20 @@ export default function Conv2DStep() {
   return (
     <Viz
       title="3×3 kernel이 5×5 입력 위를 훑는 모습"
-      caption="왼쪽 어둡고 오른쪽 밝은 입력에 세로 모서리 kernel을 댄 모습입니다. '다음 자리'를 누르면 창이 한 칸 옮겨 가고 결과 표가 한 칸 채워집니다. 입력 칸을 누르면 0과 1이 바뀝니다. stride는 1, padding은 0으로 고정했습니다."
+      caption="세로 획 입력 A에 가운데 열이 1인 도장을 댄 모습입니다. '다음 자리'를 누르면 창이 한 칸 옮겨 가고 결과 표가 한 칸 채워집니다. 입력을 B(획을 두 칸 옮긴 것)로 바꿔 끝까지 훑으면 큰 값이 두 칸 옮겨 간 자리에 나타납니다. 입력 칸을 누르면 0과 1이 바뀌고, stride는 1, padding은 0으로 고정했습니다."
     >
       <Controls>
         <Btn onClick={() => setStep((st + 1) % total)}>다음 자리</Btn>
-        <Btn on={ker.join() === VERT.join()} onClick={() => setKer(VERT)}>세로 모서리</Btn>
-        <Btn on={ker.join() === HORIZ.join()} onClick={() => setKer(HORIZ)}>가로 모서리</Btn>
-        <Btn onClick={() => setImg(EDGE)}>입력 되돌리기</Btn>
+        <Btn on={img.join() === IMG_A.join()} onClick={() => setImg(IMG_A)}>입력 A</Btn>
+        <Btn on={img.join() === IMG_B.join()} onClick={() => setImg(IMG_B)}>입력 B (두 칸 옮김)</Btn>
+        <Btn on={ker.join() === VERT.join()} onClick={() => setKer(VERT)}>도장: 세로 획</Btn>
+        <Btn on={ker.join() === HORIZ.join()} onClick={() => setKer(HORIZ)}>도장: 가로 획</Btn>
       </Controls>
 
       <div className={s.tipWrap}>
       <div className={s.two}>
         <div>
-          <div className={s.title}><span {...htmlTip('숫자표로 본 이미지입니다. 0은 어두운 칸, 1은 밝은 칸이고, 왼쪽 세 열이 어둡고 오른쪽 두 열이 밝습니다.')}>입력 ({N}×{N})</span></div>
+          <div className={s.title}><span {...htmlTip('숫자표로 본 이미지입니다. 0은 어두운 칸, 1은 밝은 칸입니다. 칸을 누르면 0과 1이 바뀝니다.')}>입력 ({N}×{N})</span></div>
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className={s.svg} style={{maxWidth: 320}} role="img" aria-label={`입력 ${N}×${N}에 3×3 창이 ${r + 1}행 ${c + 1}열 자리에 놓인 그림`}>
             {z.map((row, i) =>
               row.map((v, j) => {
@@ -70,7 +74,7 @@ export default function Conv2DStep() {
           </svg>
         </div>
         <div>
-          <div className={s.title}><span {...htmlTip('입력 위에 대 보는 작은 도장입니다. 숫자 9개를 창 안 같은 위치의 입력 값에 곱해서 더합니다. −1은 빼고 +1은 더한다는 뜻입니다.')}>kernel</span></div>
+          <div className={s.title}><span {...htmlTip('입력 위에 대 보는 작은 도장입니다. 숫자 9개를 창 안 같은 위치의 입력 값에 곱해서 더합니다. 1인 칸의 입력만 더해지고 0인 칸의 입력은 버려집니다.')}>kernel</span></div>
           <table className={s.grid} style={{maxWidth: 200}}>
             <tbody>
               {[0, 1, 2].map((i) => (
@@ -106,7 +110,7 @@ export default function Conv2DStep() {
         <Stat label={`현재 자리 (${r + 1}행 ${c + 1}열)의 값`} value={trim(out[r][c])} tone="good" />
       </Stats>
       <Note>
-        줄별 곱의 합: {rowSums.map((row, i) => `${i + 1}번째 줄 ${row.map((t) => trim(t)).join(' + ')} = ${trim(row.reduce((a, b) => a + b, 0))}`).join(' / ')}. 세 줄을 더하면 {trim(out[r][c])}입니다.
+        줄별 곱의 합: {rowTerms.map((row, i) => `${i + 1}번째 줄 ${row.map((t) => `${trim(t.x)}×${trim(t.k)}`).join(' + ')} = ${trim(row.reduce((a, t) => a + t.x * t.k, 0))}`).join(' / ')}. 세 줄을 더하면 {trim(out[r][c])}입니다.
       </Note>
     </Viz>
   );

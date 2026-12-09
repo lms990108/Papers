@@ -43,8 +43,8 @@ function Problem() {
 
   return (
     <Viz
-      title="이미지를 한 줄로 펴서 이으면, 획이 옮겨졌을 때"
-      caption="같은 세로 획이 두 칸 옮겨졌을 뿐인데, 한 줄로 펴면 밝은 칸의 번호가 모두 달라집니다. 출력 칸이 '세로 획이 있다'고 답하려면 밝은 칸에 곱하는 가중치가 커야 하므로, A에서 키운 가중치는 B에서 쓰이지 않습니다."
+      title="이미지를 한 줄로 펴면, 획이 옮겨졌을 때"
+      caption="같은 세로 획이 두 칸 옮겨졌을 뿐인데, 한 줄로 펴면 밝은 칸의 번호가 모두 달라집니다. 결과 칸이 '세로 획이 있다'고 답하려면 밝은 칸에 곱하는 가중치가 커야 하므로, A에서 키운 가중치는 B에서 쓰이지 않습니다."
     >
       <div className={s.tipWrap}>
         <svg viewBox={`0 0 ${W} 306`} className={s.svg} role="img" aria-label="5×5 이미지의 세로 획을 25칸 한 줄로 펴면, 획이 2번째 열일 때는 2, 7, 12, 17, 22번 칸이 밝고 두 칸 옮겨 4번째 열일 때는 4, 9, 14, 19, 24번 칸이 밝다. 그래서 획이 있다고 답하는 데 필요한 가중치 칸이 두 경우에 서로 겹치지 않는다.">
@@ -53,7 +53,7 @@ function Problem() {
               <path d="M0 1 L10 5 L0 9 z" fill={MUTED} />
             </marker>
           </defs>
-          <Label x={W / 2} y={16} text="5×5 이미지를 25칸 한 줄로 펴서 출력 칸 하나에 이었을 때" bold />
+          <Label x={W / 2} y={16} text="5×5 이미지를 25칸 한 줄로 펴서 결과 칸 하나를 만들 때" bold />
 
           {CASES.map((cs, k) => {
             const top = caseTop(k);
@@ -79,7 +79,7 @@ function Problem() {
                 </g>
 
                 {idx.map((i) => (
-                  <g key={i} {...tipProps(`출력 칸이 ${i + 1}번째 입력에 곱하는 가중치입니다. ${cs.id}에서 '획이 있다'고 답하려면 이 값이 커야 합니다.`)}>
+                  <g key={i} {...tipProps(`결과 칸이 ${i + 1}번째 입력에 곱하는 가중치입니다. ${cs.id}에서 '획이 있다'고 답하려면 이 값이 커야 합니다.`)}>
                     <line x1={SX + i * SC + SC / 2} y1={sy + SH} x2={SX + i * SC + SC / 2} y2={wy} stroke={CVB} strokeWidth={1.5} />
                     <rect x={SX + i * SC - 1} y={wy} width={SC + 2} height={18} rx={3} fill={tint(CVB, 25)} stroke={CVB} strokeWidth={1.5} />
                     <text x={SX + i * SC + SC / 2} y={wy + 13} textAnchor="middle" className={s.ts} style={{fontSize: 9.5, fontWeight: 700}}>
