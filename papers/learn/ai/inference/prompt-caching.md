@@ -8,29 +8,30 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import PrefixMatch from '@site/src/components/viz/inference/PrefixMatch';
 import PromptCachingResend from '@site/src/components/viz/inference/PromptCachingResend';
+import Term from '@site/src/components/Term';
 
-prompt caching은 요청 사이에서 prompt 앞부분의 [KV cache](./kv-cache.md)를 다시 쓰는 기능입니다. 앞부분이 token 단위로 완전히 같으면 그 구간의 prefill을 건너뛰고 뒤의 새 token만 계산합니다. 호스팅 API에서는 입력 단가와 첫 응답 지연이 줄고 직접 서빙하면 prefill에 쓰던 GPU 시간이 줄어 같은 장비로 더 많은 요청을 받습니다.
+prompt caching은 요청 사이에서 <Term>prompt</Term> 앞부분의 [KV cache](./kv-cache.md)를 다시 쓰는 기능입니다. 앞부분이 <Term>token</Term> 단위로 완전히 같으면 그 구간의 <Term>prefill</Term>을 건너뛰고 뒤의 새 token만 계산합니다. 호스팅 API에서는 입력 단가와 첫 응답 지연이 줄고 직접 서빙하면 prefill에 쓰던 <Term>GPU</Term> 시간이 줄어 같은 장비로 더 많은 요청을 받습니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
 - **요청 JSON**: 켜는 방법이 제공사마다 다릅니다. Anthropic은 `cache_control`로 표시하고 OpenAI와 Gemini는 기본으로 켜져 있습니다.
 - **응답 usage**: `cache_read_input_tokens`, `cache_creation_input_tokens`, `cached_tokens`가 적중 여부를 알려 줍니다. 로그에 남기지 않으면 캐시가 깨져도 청구서를 받아야 압니다.
-- **prompt 조립 코드**: 도구 정의, system prompt, 대화 기록을 어떤 순서로 이어 붙이고 어떻게 직렬화하는지가 적중률을 정합니다.
-- **자체 서빙 옵션**: vLLM의 `--enable-prefix-caching`, SGLang의 radix cache가 엔진 쪽 같은 기능입니다. → [컨티뉴어스 배칭](./serving.md)
+- **prompt 조립 코드**: 도구 정의, <Term>system prompt</Term>, 대화 기록을 어떤 순서로 이어 붙이고 어떻게 직렬화하는지가 적중률을 정합니다.
+- **자체 서빙 옵션**: <Term>vLLM</Term>의 `--enable-prefix-caching`, <Term>SGLang</Term>의 <Term>radix cache</Term>가 엔진 쪽 같은 기능입니다. → [컨티뉴어스 배칭](./serving.md)
 
 ## 배경
 
-에이전트는 호출할 때마다 context 전체를 다시 보냅니다. [context engineering](../agent/context-engineering.md)의 12단계 예에서는 시스템 prompt와 도구 정의 6,000 token에 단계마다 3,500 token이 붙고 12번 호출의 입력을 모두 더하면 303,000 token입니다. 그런데 호출마다 새로 생긴 것은 3,500 token뿐이고 나머지는 직전 호출과 같은 글입니다. 아래 그림은 12번 호출의 입력을 막대로 그린 것입니다. 회색은 직전 호출 때 이미 보낸 글이고 주황은 이번 호출에서 처음 생긴 글입니다.
+에이전트는 호출할 때마다 <Term>context</Term> 전체를 다시 보냅니다. [context engineering](../agent/context-engineering.md)의 12단계 예에서는 시스템 prompt와 도구 정의 6,000 token에 단계마다 3,500 token이 붙고 12번 호출의 입력을 모두 더하면 303,000 token입니다. 그런데 호출마다 새로 생긴 것은 3,500 token뿐이고 나머지는 직전 호출과 같은 글입니다. 아래 그림은 12번 호출의 입력을 막대로 그린 것입니다. 회색은 직전 호출 때 이미 보낸 글이고 주황은 이번 호출에서 처음 생긴 글입니다.
 
 <PromptCachingResend />
 
-그림 아래쪽 합계 막대처럼 303,000 token 중 258,500 token, 85.3%가 이미 보낸 글을 다시 보낸 양입니다. 같은 글이니 계산 결과를 저장해 두고 싶습니다. 모델의 답은 질문마다 달라서 저장할 수 없지만 앞 token의 key와 value는 저장할 수 있습니다. [프리필과 디코드](./prefill-decode.md)에서 본 대로 token 하나의 key와 value는 앞 token들이 정해지면 뒤에 무엇이 붙어도 바뀌지 않기 때문입니다. 한 요청 안에서 쓰는 이 저장을 요청 사이로 넓히면 prompt caching이 됩니다. 다만 아무 조각이나 재사용할 수는 없습니다. 처음부터 이어서 같은 구간만 됩니다.
+그림 아래쪽 합계 막대처럼 303,000 token 중 258,500 token, 85.3%가 이미 보낸 글을 다시 보낸 양입니다. 같은 글이니 계산 결과를 저장해 두고 싶습니다. 모델의 답은 질문마다 달라서 저장할 수 없지만 앞 token의 <Term>key</Term>와 <Term>value</Term>는 저장할 수 있습니다. [프리필과 디코드](./prefill-decode.md)에서 본 대로 token 하나의 key와 value는 앞 token들이 정해지면 뒤에 무엇이 붙어도 바뀌지 않기 때문입니다. 한 요청 안에서 쓰는 이 저장을 요청 사이로 넓히면 prompt caching이 됩니다. 다만 아무 조각이나 재사용할 수는 없습니다. 처음부터 이어서 같은 구간만 됩니다.
 
 ## 원리: 왜 앞부분이 같아야 하는가
 
-token 6개 \(t_1 \dots t_6\)으로 따라가 봅니다. 모델은 층을 지나며 token마다 벡터를 만듭니다. 첫 층에서 \(t_i\)의 key와 value는 \(t_i\) 자신의 임베딩에서 나옵니다. 둘째 층부터는 입력이 첫 층 어텐션의 출력인데, 생성용 모델의 어텐션은 각 token이 자기와 앞 token을 읽어 섞은 값입니다([셀프 어텐션](../nlp/self-attention.md)). 그래서 \(t_i\)의 key와 value는 층이 깊어질수록 \(t_1 \dots t_i\) 전부에 의존합니다. 뒤 token은 영향을 주지 못합니다(앞만 읽으므로).
+token 6개 \(t_1 \dots t_6\)으로 따라가 봅니다. 모델은 <Term>층</Term>을 지나며 token마다 벡터를 만듭니다. 첫 층에서 \(t_i\)의 key와 value는 \(t_i\) 자신의 <Term>임베딩</Term>에서 나옵니다. 둘째 층부터는 입력이 첫 층 <Term>어텐션</Term>의 출력인데, 생성용 모델의 어텐션은 각 token이 자기와 앞 token을 읽어 섞은 값입니다([셀프 어텐션](../nlp/self-attention.md)). 그래서 \(t_i\)의 key와 value는 층이 깊어질수록 \(t_1 \dots t_i\) 전부에 의존합니다. 뒤 token은 영향을 주지 못합니다(앞만 읽으므로).
 
-위치도 앞에서부터 셉니다. [RoPE](../nlp/rope.md)는 token의 자리 번호만큼 query와 key 벡터를 회전시킵니다. 같은 token이어도 3번째에 있을 때와 4번째에 있을 때의 key가 다릅니다. 앞에 token이 하나 끼면 뒤 token의 자리 번호가 모두 하나씩 밀려서 key가 모두 달라집니다.
+위치도 앞에서부터 셉니다. [RoPE](../nlp/rope.md)는 token의 자리 번호만큼 <Term>query</Term>와 key 벡터를 회전시킵니다. 같은 token이어도 3번째에 있을 때와 4번째에 있을 때의 key가 다릅니다. 앞에 token이 하나 끼면 뒤 token의 자리 번호가 모두 하나씩 밀려서 key가 모두 달라집니다.
 
 | 바뀐 곳 | 그대로 재사용 | 다시 계산 | 이유 |
 | --- | --- | --- | --- |
@@ -56,7 +57,7 @@ token 6개 \(t_1 \dots t_6\)으로 따라가 봅니다. 모델은 층을 지나�
 
 ### 왜 빠른가
 
-hit한 구간은 prefill을 건너뜁니다. prefill은 입력 token을 병렬로 계산하는 단계라 입력이 길수록 첫 token이 늦게 나옵니다([프리필과 디코드](./prefill-decode.md)). 12번째 호출의 입력 44,500 token 중 41,000이 hit이면 새로 prefill할 token은 3,500이고 token 수로는 약 12.7배 적습니다. 새 token도 캐시된 key와 value를 읽어야 하므로 시간이 정확히 이 비율로 줄지는 않습니다. TTFT(첫 token이 나오기까지의 시간)가 줄고 직접 서빙한다면 GPU가 prefill에 쓰던 시간이 비어 다른 요청에 돌아가니 처리량도 늘어납니다. 같은 system prompt를 쓰는 요청끼리는 그 구간의 KV cache를 한 벌만 두고 나눠 쓰므로 GPU 메모리도 줄어듭니다.
+hit한 구간은 prefill을 건너뜁니다. prefill은 입력 token을 병렬로 계산하는 단계라 입력이 길수록 첫 token이 늦게 나옵니다([프리필과 디코드](./prefill-decode.md)). 12번째 호출의 입력 44,500 token 중 41,000이 hit이면 새로 prefill할 token은 3,500이고 token 수로는 약 12.7배 적습니다. 새 token도 캐시된 key와 value를 읽어야 하므로 시간이 정확히 이 비율로 줄지는 않습니다. <Term>TTFT</Term>(첫 token이 나오기까지의 시간)가 줄고 직접 서빙한다면 GPU가 prefill에 쓰던 시간이 비어 다른 요청에 돌아가니 <Term>처리량</Term>도 늘어납니다. 같은 system prompt를 쓰는 요청끼리는 그 구간의 <Term>KV cache</Term>를 한 벌만 두고 나눠 쓰므로 GPU 메모리도 줄어듭니다.
 
 반대로 새 요청이 기존 요청과 prefix를 공유하지 않으면 얻는 것이 없습니다. 또 줄어드는 것은 prefill 시간뿐이라 답이 긴 작업에서는 전체 시간에서 차지하는 몫이 작습니다.
 
@@ -96,13 +97,13 @@ Anthropic의 usage는 이런 모양입니다. 12단계 예의 마지막 호출�
 | 도구 정의를 고정 | 상황에 따라 도구를 넣고 빼거나 순서를 바꿈, 설명 문구를 다듬음 | 도구 정의는 맨 앞이라 바뀌면 세 구간 전부 miss |
 | 직렬화를 고정 | JSON 키 순서가 요청마다 다름(정렬 안 된 map이나 set을 순회), 공백이나 숫자 표기가 다름 | 사람 눈에는 같아도 token 열이 다름 |
 | append-only | 이전 메시지를 고치거나 지우거나 순서를 바꿈 | 고친 위치부터 miss. 그림의 중간 수정과 삭제 |
-| 모델과 설정을 고정 | 모델을 바꿈, thinking이나 effort, 이미지 유무를 바꿈 | 모델마다 KV가 따로이고, 추론 설정이나 이미지처럼 요청 앞부분의 렌더링을 바꾸는 설정은 그 뒤를 무효로 함(세부는 제공사 문서) |
+| 모델과 설정을 고정 | 모델을 바꿈, thinking이나 <Term>effort</Term>, 이미지 유무를 바꿈 | 모델마다 KV가 따로이고, 추론 설정이나 이미지처럼 요청 앞부분의 렌더링을 바꾸는 설정은 그 뒤를 무효로 함(세부는 제공사 문서) |
 
 직렬화는 눈으로 안 보여서 가장 늦게 발견됩니다. Python은 dict가 삽입 순서를 유지하지만 `set`을 JSON으로 바꾸거나 여러 곳에서 만든 dict를 합칠 때 순서가 달라집니다. 요청 본문을 만든 뒤 token 수를 세는 코드와 같은 함수를 쓰고 직렬화한 문자열의 hash를 로그에 남기면 앞부분이 바뀐 호출을 찾을 수 있습니다.
 
 ### compaction과 도구 결과 정리
 
-오래된 기록을 요약하거나 지우면 정의상 앞부분이 바뀝니다. 바뀐 지점부터 뒤는 전부 새로 씁니다. 12단계 예에서 compaction이 일어난 호출은 시스템 6,000 token의 prefix를 그대로 읽고 요약 1,500 token과 새 내용을 쓰게 됩니다(계산은 [context engineering](../agent/context-engineering.md)). 그래서 건드리는 위치를 기록 부분으로 한정하고 system과 도구 정의는 그대로 둡니다. 도구 결과를 매 단계 하나씩 지우면 매번 miss가 나고, 가끔 한 번에 크게 지우면 한 번 쓰고 오래 읽습니다.
+오래된 기록을 요약하거나 지우면 정의상 앞부분이 바뀝니다. 바뀐 지점부터 뒤는 전부 새로 씁니다. 12단계 예에서 <Term k="compaction (context)">compaction</Term>이 일어난 호출은 시스템 6,000 token의 prefix를 그대로 읽고 요약 1,500 token과 새 내용을 쓰게 됩니다(계산은 [context engineering](../agent/context-engineering.md)). 그래서 건드리는 위치를 기록 부분으로 한정하고 system과 도구 정의는 그대로 둡니다. 도구 결과를 매 단계 하나씩 지우면 매번 miss가 나고, 가끔 한 번에 크게 지우면 한 번 쓰고 오래 읽습니다.
 
 ### 서브에이전트와 prefix 공유
 
@@ -110,7 +111,7 @@ Anthropic의 usage는 이런 모양입니다. 12단계 예의 마지막 호출�
 
 - **공통 앞부분을 같게 둡니다.** 도구 정의(합집합으로 고정)와 공통 지침을 맨 앞에 두고, 역할별 지시는 그 뒤에 붙입니다. 쓰지 않을 도구가 context를 조금 차지하는 대가가 있고 그 대가가 miss보다 싼지는 12단계 예처럼 숫자로 확인합니다.
 - **부모의 기록을 앞에 둔 채 이어 붙입니다.** 부모 context를 그대로 복사해 그 뒤에 지시를 붙이면 부모가 쓴 캐시를 읽습니다. 반대로 요약만 넘기면 새로 쓰는 대신 context가 작습니다. 어느 쪽이 싼지는 [멀티 에이전트](../agent/multi-agent.md)에서 본 token 계산과 같은 방식으로 비교합니다.
-- **병렬 호출은 한 번 먼저 보냅니다.** 캐시는 첫 응답이 시작된 뒤에 읽을 수 있습니다. 같은 prefix로 서브에이전트 10개를 동시에 보내면 모두 쓰기가 되므로, 하나를 먼저 보내 응답이 시작된 뒤 나머지를 보냅니다.
+- **<Term>병렬 호출</Term>은 한 번 먼저 보냅니다.** 캐시는 첫 응답이 시작된 뒤에 읽을 수 있습니다. 같은 prefix로 서브에이전트 10개를 동시에 보내면 모두 쓰기가 되므로, 하나를 먼저 보내 응답이 시작된 뒤 나머지를 보냅니다.
 
 ## 측정과 비용 계산
 
@@ -156,7 +157,7 @@ Anthropic의 usage는 이런 모양입니다. 12단계 예의 마지막 호출�
 ## 정리
 
 1. 재사용 조건은 앞에서부터 token 단위로 완전히 같은 구간
-   - causal 어텐션이라 token i의 key와 value가 앞 token 전부에 의존하고, RoPE의 자리 번호도 앞에서부터 셈
+   - causal 어텐션이라 token i의 key와 value가 앞 token 전부에 의존하고, <Term>RoPE</Term>의 자리 번호도 앞에서부터 셈
    - 앞에 한 token이 끼면 뒤 전부 miss. 가운데나 뒤만 같은 구간은 못 씀
 2. 엔진은 블록마다 붙인 hash로 앞에서부터 맞춰 봄
    - hash에 앞 블록의 hash가 들어가 하나가 처음부터의 열을 대표. 가득 찬 블록만 캐시되어 끝의 덜 찬 부분은 매번 다시 계산

@@ -8,19 +8,20 @@ mdx:
 import RetrievalMetricsSituation from '@site/src/components/viz/eval/RetrievalMetricsSituation';
 import RetrievalMetricsRankStrip from '@site/src/components/viz/eval/RetrievalMetricsRankStrip';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
-검색 지표는 검색 결과의 상위 k개가 사람이 정해 둔 정답을 얼마나 담았고 얼마나 앞쪽에 놓았는지를 숫자로 바꾼 값입니다. recall@k, precision@k, hit rate@k, MRR, nDCG@k가 많이 쓰이고 모두 "정답 라벨"에서 출발합니다.
+검색 지표는 검색 결과의 상위 k개가 사람이 정해 둔 정답을 얼마나 담았고 얼마나 앞쪽에 놓았는지를 숫자로 바꾼 값입니다. recall@k, precision@k, <Term>hit rate@k</Term>, MRR, nDCG@k가 많이 쓰이고 모두 "정답 라벨"에서 출발합니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
-- **청킹을 바꿀 때**: 청크 크기나 분할 방식을 바꾸고 나서 검색이 나아졌는지 이 숫자로 비교합니다. → [청킹](../rag/chunking.md)
-- **top-k를 정할 때**: k를 3, 5, 10으로 바꿔 가며 정답이 들어오는 비율을 봅니다. → [검색](../rag/retrieval.md)
-- **reranker나 hybrid search를 붙일 때**: 붙이기 전후를 같은 질문 모음으로 재서 비교합니다. → [고급 RAG](../rag/advanced-rag.md)
-- **임베딩 모델을 고를 때**: 모델 소개에 나오는 MTEB나 BEIR 점수가 이 지표입니다. → [벤치마크](./benchmarks.md)
+- **<Term>청킹</Term>을 바꿀 때**: <Term>청크</Term> 크기나 분할 방식을 바꾸고 나서 검색이 나아졌는지 이 숫자로 비교합니다. → [청킹](../rag/chunking.md)
+- **<Term>top-k</Term>를 정할 때**: k를 3, 5, 10으로 바꿔 가며 정답이 들어오는 비율을 봅니다. → [검색](../rag/retrieval.md)
+- **<Term>reranker</Term>나 <Term>hybrid search</Term>를 붙일 때**: 붙이기 전후를 같은 질문 모음으로 재서 비교합니다. → [고급 RAG](../rag/advanced-rag.md)
+- **<Term>임베딩</Term> 모델을 고를 때**: 모델 소개에 나오는 <Term>MTEB</Term>나 <Term>BEIR</Term> 점수가 이 지표입니다. → [벤치마크](./benchmarks.md)
 
 ## 배경
 
-RAG가 틀린 답을 냈을 때 원인은 둘 중 하나입니다. 검색이 정답이 담긴 청크를 못 가져왔거나, 가져왔는데 모델이 못 읽었습니다. 끝에서 끝 정확도만 보면 어느 쪽인지 알 수 없어서 고칠 곳이 청킹인지 prompt인지 모릅니다. 검색 단계만 따로 재야 합니다.
+<Term>RAG</Term>가 틀린 답을 냈을 때 원인은 둘 중 하나입니다. 검색이 정답이 담긴 청크를 못 가져왔거나, 가져왔는데 모델이 못 읽었습니다. 끝에서 끝 정확도만 보면 어느 쪽인지 알 수 없어서 고칠 곳이 청킹인지 <Term>prompt</Term>인지 모릅니다. 검색 단계만 따로 재야 합니다.
 
 그런데 "검색이 잘 됐다"는 것은 정답을 알아야 말할 수 있습니다. 검색은 청크마다 질문과 닮은 정도를 유사도 점수로 매기고 높은 순서로 돌려줍니다. 아래 그림 위쪽에는 방금 말한 두 갈래를, 아래쪽에는 "연차는 며칠인가요?"에 검색이 돌려준 청크 세 개를 그렸습니다.
 
@@ -49,14 +50,14 @@ RAG가 틀린 답을 냈을 때 원인은 둘 중 하나입니다. 검색이 정
 | recall@5 | 상위 5개에 든 정답 수 ÷ 라벨된 정답 전체 수 | 2 ÷ 4 = 0.5 |
 | precision@5 | 상위 5개에 든 정답 수 ÷ 5 | 2 ÷ 5 = 0.4 |
 | hit rate@5 | 상위 5개에 정답이 하나라도 있으면 1, 없으면 0 | 1 |
-| reciprocal rank | 첫 정답 순위의 역수. 첫 정답이 2위 | 1/2 = 0.5 |
+| <Term>reciprocal rank</Term> | 첫 정답 순위의 역수. 첫 정답이 2위 | 1/2 = 0.5 |
 | nDCG@5 | DCG ÷ 이상적인 순서의 DCG | 1.649 ÷ 4.193 = 0.393 |
 
 앞의 네 개는 그림 가운데처럼 세면 나옵니다. nDCG는 그림 아래쪽 표를 따라가며 설명합니다.
 
 ### nDCG는 앞순위일수록 더 쳐 줍니다
 
-DCG(순위로 할인한 등급의 합)는 순위마다 그 청크의 등급을 \(\log_2(\text{순위}+1)\)로 나눠 더한 값입니다. \(\log_2 x\)는 2를 몇 번 곱해야 \(x\)가 되는지를 뜻합니다. \(\log_2 2 = 1\), \(\log_2 4 = 2\), \(\log_2 8 = 3\)이고 그 사이는 \(\log_2 3 \approx 1.585\)처럼 소수가 되어 \(x\)가 커질수록 천천히 커집니다.
+<Term>DCG</Term>(순위로 할인한 등급의 합)는 순위마다 그 청크의 등급을 \(\log_2(\text{순위}+1)\)로 나눠 더한 값입니다. \(\log_2 x\)는 2를 몇 번 곱해야 \(x\)가 되는지를 뜻합니다. \(\log_2 2 = 1\), \(\log_2 4 = 2\), \(\log_2 8 = 3\)이고 그 사이는 \(\log_2 3 \approx 1.585\)처럼 소수가 되어 \(x\)가 커질수록 천천히 커집니다.
 
 \[
 \text{DCG@}k = \sum_{i=1}^{k} \frac{\text{등급}_i}{\log_2(i+1)}
@@ -115,7 +116,7 @@ print(dcg(got) / dcg(sorted(labeled, reverse=True)[:k]))       # 0.3932 (nDCG)
 
 ## 어느 지표를 언제 쓰나
 
-RAG에서 검색 결과의 상위 k개는 통째로 LLM의 context에 붙습니다. 정답 청크가 그 k개 안에만 있으면 모델이 읽을 수 있고 밖에 있으면 읽을 방법이 없습니다. 그래서 이 구조에서는 recall@k가 먼저입니다. 정답이 k개 안의 몇 위인지는 그 다음 문제입니다. 질문 A로 보면 정답 두 개가 2위와 5위여도 1위와 2위여도 recall@5는 0.5로 같습니다. nDCG@5는 달라집니다. 등급 2인 청크를 1위, 등급 1인 청크를 2위에 놓으면 DCG는 \(2/\log_2 2 + 1/\log_2 3 = 2 + 0.631 = 2.631\)이고 \(2.631 \div 4.193 = 0.628\)로, 0.393에서 올라갑니다. recall은 순서를 보지 않기 때문입니다.
+RAG에서 검색 결과의 상위 k개는 통째로 <Term>LLM</Term>의 <Term>context</Term>에 붙습니다. 정답 청크가 그 k개 안에만 있으면 모델이 읽을 수 있고 밖에 있으면 읽을 방법이 없습니다. 그래서 이 구조에서는 recall@k가 먼저입니다. 정답이 k개 안의 몇 위인지는 그 다음 문제입니다. 질문 A로 보면 정답 두 개가 2위와 5위여도 1위와 2위여도 recall@5는 0.5로 같습니다. nDCG@5는 달라집니다. 등급 2인 청크를 1위, 등급 1인 청크를 2위에 놓으면 DCG는 \(2/\log_2 2 + 1/\log_2 3 = 2 + 0.631 = 2.631\)이고 \(2.631 \div 4.193 = 0.628\)로, 0.393에서 올라갑니다. recall은 순서를 보지 않기 때문입니다.
 
 반대로 순서가 결과가 되는 곳에서는 순서를 보는 지표를 씁니다.
 
@@ -125,7 +126,7 @@ RAG에서 검색 결과의 상위 k개는 통째로 LLM의 context에 붙습니�
 | 화면에 결과를 위에서부터 보여 주는 검색 | MRR, nDCG@k | 사용자가 위에서부터 읽음 |
 | 정답이 하나인 질문(FAQ) | MRR | 첫 정답이 몇 위인지가 전부임 |
 | 정답에 등급이 있음 | nDCG@k | 등급을 반영하는 것은 nDCG뿐임 |
-| reranker 전후 비교 | nDCG@k, MRR | reranking은 순서만 바꿈([고급 RAG](../rag/advanced-rag.md)) |
+| reranker 전후 비교 | nDCG@k, MRR | <Term>reranking</Term>은 순서만 바꿈([고급 RAG](../rag/advanced-rag.md)) |
 | 1단계(reranker 앞에서 후보를 모으는 단계) 후보 수 n 정하기 | recall@n | 후보 밖의 정답은 reranker가 살리지 못함 |
 
 precision@k는 k개 중 정답의 비율입니다. 정답이 하나뿐이면 k=5에서 최대 0.2라서 점수가 낮은 것이 나쁜 검색이라는 뜻은 아닙니다. 무관한 청크가 prompt에 얼마나 섞였는지 보는 용도로 쓰고 1.0을 목표로 삼지 않습니다.
@@ -145,7 +146,7 @@ k가 다르면 비교할 수 없습니다. 위 평균 표에서 recall은 k=5이
 
 ## 오픈 벤치마크에서는
 
-BEIR 논문(Thakur 외, 2021)은 검색 모델을 처음 보는 데이터에서 시험하는 벤치마크로, 18개 공개 데이터셋을 모았습니다. 논문의 평가 지표 절은 nDCG@10을 모든 데이터셋의 주 지표로 쓴다고 밝히고 이유로 정답 여부만 있는 라벨과 등급 있는 라벨을 모두 다룰 수 있는 점을 듭니다. precision과 recall은 순위를 보지 않고 MRR과 MAP(mean average precision, 아래 "더 깊이")은 등급 있는 관련도를 다루지 못한다고 이 논문은 설명합니다. Recall@100은 Table 9에 따로 보고합니다.
+BEIR 논문(Thakur 외, 2021)은 검색 모델을 처음 보는 데이터에서 시험하는 <Term>벤치마크</Term>로, 18개 공개 데이터셋을 모았습니다. 논문의 평가 지표 절은 nDCG@10을 모든 데이터셋의 주 지표로 쓴다고 밝히고 이유로 정답 여부만 있는 라벨과 등급 있는 라벨을 모두 다룰 수 있는 점을 듭니다. precision과 recall은 순위를 보지 않고 MRR과 <Term>MAP</Term>(mean average precision, 아래 "더 깊이")은 등급 있는 관련도를 다루지 못한다고 이 논문은 설명합니다. Recall@100은 Table 9에 따로 보고합니다.
 
 MTEB 논문(Muennighoff 외, 2022)은 임베딩 모델 벤치마크로 8개 task, 58개 데이터셋, 112개 언어를 다룹니다. 검색 task에서는 BEIR의 공개 데이터셋을 쓰고 논문은 "nDCG@10 serves as the main metric"이라고 적습니다. MRR@k, MAP@k, precision@k, recall@k도 여러 k에서 계산한다고 합니다. 임베딩 모델 소개의 검색 점수는 대개 nDCG@10이라는 뜻입니다. 이 점수는 모델의 상대 순위를 볼 때 참고가 되고 내 문서에서의 recall@k를 대신하지 못합니다. 내 질문과 내 청크로 직접 재야 합니다.
 

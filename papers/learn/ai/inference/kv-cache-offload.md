@@ -10,23 +10,24 @@ import KvOffloadSessionsFit from '@site/src/components/viz/inference/i1/KvOffloa
 import KvOffloadFetchVsRecompute from '@site/src/components/viz/inference/i1/KvOffloadFetchVsRecompute';
 import KvOffloadRouting from '@site/src/components/viz/inference/i1/KvOffloadRouting';
 import KvOffloadDisaggTimeline from '@site/src/components/viz/inference/i1/KvOffloadDisaggTimeline';
+import Term from '@site/src/components/Term';
 
-KV cache 확장은 GPU 메모리 한 장에 담기지 않는 KV를 CPU 메모리·디스크·다른 서버로 넓혀 두고 그것을 다시 쓰도록 요청을 보내는 운영 기법의 묶음입니다. KV를 GPU 밖에 두는 offloading, prefill과 decode를 서버로 나누는 disaggregated serving, 캐시를 가진 서버로 요청을 보내는 routing이 여기에 들어갑니다.
+<Term>KV cache</Term> 확장은 <Term>GPU</Term> 메모리 한 장에 담기지 않는 KV를 CPU 메모리·디스크·다른 서버로 넓혀 두고 그것을 다시 쓰도록 요청을 보내는 운영 기법의 묶음입니다. KV를 GPU 밖에 두는 offloading, <Term>prefill</Term>과 <Term>decode</Term>를 서버로 나누는 disaggregated serving, 캐시를 가진 서버로 요청을 보내는 routing이 여기에 들어갑니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
-- **API만 쓸 때**: 이 페이지는 몰라도 됩니다. 제공사가 알아서 합니다. cached input 단가와 prompt 배치는 → [prompt caching](./prompt-caching.md)
-- **자체 서빙에서 cache hit가 안 나올 때**: 서버를 여러 대로 늘렸더니 같은 prefix인데 hit율이 떨어지는 경우입니다. 원인이 라우팅일 수 있습니다.
-- **자체 서빙에서 첫 token이 가끔 늦어질 때**: 긴 context가 쌓이면 엔진이 캐시를 지우고 다시 계산합니다. offloading 설정이 이 증상을 겨냥합니다.
-- **인프라 선택**: vLLM, SGLang, LMCache, NVIDIA Dynamo, llm-d 같은 이름이 "KV connector", "KV-aware router", "disaggregated serving"으로 문서에 나옵니다.
+- **API만 쓸 때**: 이 페이지는 몰라도 됩니다. 제공사가 알아서 합니다. <Term>cached input</Term> 단가와 <Term>prompt</Term> 배치는 → [prompt caching](./prompt-caching.md)
+- **자체 서빙에서 cache <Term>hit</Term>가 안 나올 때**: 서버를 여러 대로 늘렸더니 같은 <Term>prefix</Term>인데 hit율이 떨어지는 경우입니다. 원인이 라우팅일 수 있습니다.
+- **자체 서빙에서 첫 <Term>token</Term>이 가끔 늦어질 때**: 긴 <Term>context</Term>가 쌓이면 엔진이 캐시를 지우고 다시 계산합니다. offloading 설정이 이 증상을 겨냥합니다.
+- **인프라 선택**: <Term>vLLM</Term>, <Term>SGLang</Term>, <Term>LMCache</Term>, NVIDIA Dynamo, llm-d 같은 이름이 "KV connector", "KV-aware router", "disaggregated serving"으로 문서에 나옵니다.
 
 ## 문제점
 
-[KV 캐시](./kv-cache.md)에서 본 것처럼 token 하나의 KV는 층 수와 KV 헤드 수로 정해지는 크기가 있습니다. 층 32, KV 헤드 8, 헤드 크기 128, bfloat16인 모델은 token당 128KiB(131,072바이트)입니다. 이 모델을 쓰는 에이전트 서비스를 가정해 보겠습니다. 세션 하나가 시스템 prompt, 도구 정의, 지난 대화와 도구 결과로 30,000 token까지 쌓이고, 사용자는 100명입니다.
+[KV 캐시](./kv-cache.md)에서 본 것처럼 token 하나의 KV는 <Term>층</Term> 수와 KV 헤드 수로 정해지는 크기가 있습니다. 층 32, KV 헤드 8, 헤드 크기 128, <Term>bfloat16</Term>인 모델은 token당 128KiB(131,072바이트)입니다. 이 모델을 쓰는 에이전트 서비스를 가정해 보겠습니다. 세션 하나가 시스템 prompt, 도구 정의, 지난 대화와 도구 결과로 30,000 token까지 쌓이고, 사용자는 100명입니다.
 
 - 세션 하나의 KV: \(30{,}000 \times 128\text{KiB} \approx 3.93\)GB
 - 100세션: 약 393GB
-- GPU 한 장(80GB)에서 가중치와 여유를 빼고 KV 몫이 56GB라면 담기는 token은 약 427,000개, 세션으로 약 14개
+- GPU 한 장(80GB)에서 <Term>가중치</Term>와 여유를 빼고 KV 몫이 56GB라면 담기는 token은 약 427,000개, 세션으로 약 14개
 
 아래 그림은 이 100세션을 한 칸씩 그리고(위) 자리가 없어 밀려난 세션이 돌아왔을 때 일어나는 일을 이어서(아래) 보여 줍니다.
 
@@ -41,8 +42,8 @@ KV cache 확장은 GPU 메모리 한 장에 담기지 않는 KV를 CPU 메모리
 비교할 것은 두 시간입니다. 하나는 prefix 전체를 prefill로 다시 계산하는 시간이고, 다른 하나는 저장해 둔 KV를 GPU로 다시 올리는 시간입니다. 아래 값은 모두 예시 가정입니다. 실제 값은 GPU, 모델, 서버 구성마다 다릅니다.
 
 - token당 KV: 128KiB(위 모델)
-- prefill 속도: 초당 10,000 token(8B급 모델 한 장 가정, 긴 context에서 어텐션이 느려지는 효과는 뺀 값)
-- 전송 속도(유효 대역폭, 이론 최대가 아닌 가정): PCIe로 CPU 메모리에서 GPU로 초당 25GB, 100Gbps 네트워크 초당 12.5GB, NVMe SSD 초당 5GB
+- prefill 속도: 초당 10,000 token(8B급 모델 한 장 가정, 긴 context에서 <Term>어텐션</Term>이 느려지는 효과는 뺀 값)
+- 전송 속도(유효 대역폭, 이론 최대가 아닌 가정): <Term>PCIe</Term>로 CPU 메모리에서 GPU로 초당 25GB, 100Gbps 네트워크 초당 12.5GB, NVMe SSD 초당 5GB
 
 token 하나에 다시 계산은 \(1 / 10{,}000 = 100\mu s\)입니다. 가져오기는 \(128\text{KiB}\)를 대역폭으로 나눕니다.
 
@@ -68,7 +69,7 @@ token 하나에 다시 계산은 \(1 / 10{,}000 = 100\mu s\)입니다. 가져오
 이 판단이 뒤집히는 조건이 있습니다.
 
 - **모델이 클 때는 가져오기가 더 유리합니다.** 층 80, KV 헤드 8인 70B급 모델은 token당 320KiB이고 30,000 token이 9.8GB입니다. 가져오는 데 PCIe로 0.39초입니다. prefill이 초당 1,500 token(가정)이면 다시 계산은 20초입니다. 크기는 2.5배인데 prefill은 6.7배 느려서 격차가 벌어집니다.
-- **MHA 모델은 KV가 4배입니다.** 같은 모양에서 KV 헤드가 32개이면 token당 512KiB입니다. 가져오는 시간이 4배가 되어 PCIe 기준 30,000 token이 0.63초입니다.
+- **<Term>MHA</Term> 모델은 KV가 4배입니다.** 같은 모양에서 KV 헤드가 32개이면 token당 512KiB입니다. 가져오는 시간이 4배가 되어 PCIe 기준 30,000 token이 0.63초입니다.
 - **GPU에 이미 전송 부하가 있을 때**는 가져오는 쪽도 공짜가 아닙니다. 아래에서 vLLM 측정이 이 경우를 다룹니다.
 - **prefill이 빠른 GPU와 느린 네트워크**의 조합이면 가져오는 쪽이 질 수 있습니다. 위 표의 SSD가 그 방향입니다. 가정한 5GB/s보다 느린 디스크라면 비율이 더 줄어듭니다.
 
@@ -90,7 +91,7 @@ CPU 메모리     수백 GB 수준(서버마다 다름)
 
 | 계층 | 크기 (예시 가정) | 가져오는 속도 (위 가정) | 대가 |
 | --- | --- | --- | --- |
-| GPU HBM | 수십 GB | 이미 있음 | 비쌈. 가중치와 나눠 씀 |
+| GPU <Term>HBM</Term> | 수십 GB | 이미 있음 | 비쌈. 가중치와 나눠 씀 |
 | CPU 메모리 | 수백 GB | 초당 수십 GB | GPU 서버에 이미 있음. pinned(운영체제가 옮기지 못하게 고정한) 메모리를 따로 잡아야 함 |
 | 로컬 SSD | 수 TB | 초당 수 GB | 느림. 읽기가 몰리면 다른 일과 겹침 |
 | 원격 | 서버 수에 비례 | 네트워크가 정함 | 서버 사이에 공유되는 대신 네트워크와 별도 구성요소 필요 |
@@ -102,13 +103,13 @@ CPU 메모리     수백 GB 수준(서버마다 다름)
 - **SGLang HiCache**: SGLang의 prefix 트리를 GPU와 CPU 메모리, 디스크로 넓힙니다.
 - **NVIDIA Dynamo KVBM**: GPU, CPU 메모리, 디스크, 객체 저장소의 네 계층으로 내립니다.
 
-효과는 재사용이 얼마나 되느냐에 달려 있습니다. vLLM 팀이 H100에서 잰 결과로는 CPU에서 KV를 다시 올렸을 때 TTFT가 prompt 길이에 따라 2배에서 22배 줄었습니다. 반대로 재사용이 전혀 없는 조건에서는 복사가 GPU를 나눠 쓰는 만큼 처리량이 몇 퍼센트 떨어졌습니다. 같은 prefix로 돌아오는 요청이 적은 서비스라면 offloading은 이득이 없거나 약간 손해입니다.
+효과는 재사용이 얼마나 되느냐에 달려 있습니다. vLLM 팀이 H100에서 잰 결과로는 CPU에서 KV를 다시 올렸을 때 <Term>TTFT</Term>가 prompt 길이에 따라 2배에서 22배 줄었습니다. 반대로 재사용이 전혀 없는 조건에서는 복사가 GPU를 나눠 쓰는 만큼 <Term>처리량</Term>이 몇 퍼센트 떨어졌습니다. 같은 prefix로 돌아오는 요청이 적은 서비스라면 offloading은 이득이 없거나 약간 손해입니다.
 
 ## 제거 정책
 
 계층이 생겨도 각 계층의 크기는 유한하므로 무엇을 지울지가 문제입니다.
 
-기본은 LRU, 즉 가장 오래 안 쓴 것부터 지우는 방식입니다. 다만 지금 어떤 요청이 쓰고 있는 block은 지우지 않습니다. 그래서 여러 요청이 함께 쓰는 앞부분(system prompt, 도구 정의)은 오래 남고 아무도 쓰지 않는 캐시가 먼저 밀려납니다. 한 요청의 block 중에서는 뒷부분이 먼저 지워질 후보가 됩니다. 뒷부분일수록 긴 token 열 전체가 같아야 다시 맞기 때문에 재사용될 가능성이 낮습니다.
+기본은 LRU, 즉 가장 오래 안 쓴 것부터 지우는 방식입니다. 다만 지금 어떤 요청이 쓰고 있는 block은 지우지 않습니다. 그래서 여러 요청이 함께 쓰는 앞부분(<Term>system prompt</Term>, 도구 정의)은 오래 남고 아무도 쓰지 않는 캐시가 먼저 밀려납니다. 한 요청의 block 중에서는 뒷부분이 먼저 지워질 후보가 됩니다. 뒷부분일수록 긴 token 열 전체가 같아야 다시 맞기 때문에 재사용될 가능성이 낮습니다.
 
 작은 숫자 예입니다. 다른 block은 모두 쓰는 중이고 요청 A가 끝나 A의 block 1(앞부분)과 block 2(뒷부분)가 남아 있다고 합시다. block 1과 앞부분이 같은 요청 B가 오면 block 1은 B가 쓰는 동안 지워지지 않습니다. 이때 새 block이 필요해지면 block 2가 먼저 지워집니다.
 
@@ -116,7 +117,7 @@ CPU 메모리     수백 GB 수준(서버마다 다름)
 
 ## prefill과 decode 분리 서빙
 
-[프리필과 디코드](./prefill-decode.md)에서 본 것처럼 prefill은 계산 속도가 시간을 정하고(compute-bound) decode는 메모리 읽기가 시간을 정합니다(memory-bound). 같은 GPU에서 둘을 섞으면 서로 방해합니다. 긴 prompt를 prefill하는 회전이 길어지면 같은 회전에 있는 decode 요청의 token 간격(TPOT)이 늘어지고, decode 요청이 자리를 차지하면 새 요청의 prefill이 밀려 TTFT가 늘어집니다. chunked prefill([컨티뉴어스 배칭](./serving.md))은 이 방해를 줄이지만 같은 GPU 안의 타협입니다.
+[프리필과 디코드](./prefill-decode.md)에서 본 것처럼 prefill은 계산 속도가 시간을 정하고(<Term>compute-bound</Term>) decode는 메모리 읽기가 시간을 정합니다(<Term>memory-bound</Term>). 같은 GPU에서 둘을 섞으면 서로 방해합니다. 긴 prompt를 prefill하는 회전이 길어지면 같은 회전에 있는 decode 요청의 token 간격(<Term>TPOT</Term>)이 늘어지고, decode 요청이 자리를 차지하면 새 요청의 prefill이 밀려 TTFT가 늘어집니다. <Term>chunked prefill</Term>([컨티뉴어스 배칭](./serving.md))은 이 방해를 줄이지만 같은 GPU 안의 타협입니다.
 
 분리 서빙은 아예 서버를 나눕니다. prefill 전용 서버가 prompt를 읽어 KV를 만들고 그 KV를 decode 전용 서버로 보냅니다. 두 서버는 GPU 수와 병렬화 방식을 따로 정할 수 있습니다. 아래 그림은 한 GPU에 섞을 때(위)와 서버를 나눌 때(아래)를 시간 순서로 비교한 개념도입니다. 블록 길이는 모양만 나타냅니다.
 
@@ -132,7 +133,7 @@ KV 확장과 분리 서빙은 함께 쓰이기도 합니다. Mooncake는 분리 
 
 ## 캐시를 보고 요청 보내기
 
-서버가 여러 대이면 prefix cache는 서버마다 따로 있습니다. 로드밸런서가 라운드로빈으로 요청을 나누면 같은 세션의 요청이 서버를 옮겨 다닙니다.
+서버가 여러 대이면 <Term>prefix cache</Term>는 서버마다 따로 있습니다. <Term>로드밸런서</Term>가 <Term>라운드로빈</Term>으로 요청을 나누면 같은 세션의 요청이 서버를 옮겨 다닙니다.
 
 작은 숫자 예입니다. 서버 4대에 시스템 prompt가 5,000 token이고 사용자 한 명이 매 턴 2,000 token씩 늘리는 대화를 합니다. 5턴째 prompt는 \(5{,}000 + 4 \times 2{,}000 = 13{,}000\) token입니다. 아래 그림이 두 경우를 나란히 놓은 것입니다.
 
@@ -145,7 +146,7 @@ KV 확장과 분리 서빙은 함께 쓰이기도 합니다. Mooncake는 분리 
 
 | 방식 | 어떻게 정하나 | 장점 | 단점 |
 | --- | --- | --- | --- |
-| 세션 고정 (sticky) | 세션 ID나 사용자 ID를 해시해 서버를 고정 | 구현이 쉽고 엔진 수정이 없음 | 세션이 긴 사용자가 몰린 서버가 과부하. 서버 수가 바뀌면 흩어짐. 세션이 다른 사용자끼리 공유하는 시스템 prompt는 활용 못 함 |
+| <Term>세션 고정</Term> (sticky) | 세션 ID나 사용자 ID를 해시해 서버를 고정 | 구현이 쉽고 엔진 수정이 없음 | 세션이 긴 사용자가 몰린 서버가 과부하. 서버 수가 바뀌면 흩어짐. 세션이 다른 사용자끼리 공유하는 시스템 prompt는 활용 못 함 |
 | prefix 해시 | prompt 앞부분을 해시해 서버를 정함 | 같은 문서·같은 prompt가 같은 서버로 모임 | 앞 몇 token만 보면 뒤가 달라지는 대화를 못 구분. 해시 범위를 정해야 함 |
 | 요청 이력 기반 추정 | 라우터가 지금까지 보낸 요청으로 서버별 트리를 짜서 가장 겹치는 곳으로 | 엔진이 상태를 알려 줄 필요가 없음 | 추정이라 엔진이 실제로 지운 것을 모름 |
 | 엔진 보고 기반 | 엔진이 캐시 생성·삭제를 이벤트로 알리고 라우터가 색인을 유지 | 실제 상태에 가장 가까움 | 이벤트 처리, 색인 크기, 엔진과 라우터가 같은 방식으로 token과 block을 나눠야 함 |
@@ -156,7 +157,7 @@ SGLang Router는 요청 이력으로 서버별 캐시를 추정하는 방식이�
 
 ## 압축·변환 연구
 
-KV 자체를 줄이거나 prefix가 아닌 곳에서도 재사용하는 연구가 있습니다. CacheGen은 KV를 압축해 네트워크로 보내 원격 계층의 전송 시간을 줄입니다. CacheBlend는 RAG의 문서 조각 KV를 미리 만들어 두었다가 prefix 위치가 아니어도 일부만 다시 계산해 재사용합니다. 둘 다 LMCache가 기능으로 제공하지만 연구 단계라서 품질이 내 데이터에서도 유지되는지 평가해야 합니다. 운영에서 바로 쓰는 것은 앞의 offloading, 라우팅, (자체 평가를 거친) 분리 서빙입니다.
+KV 자체를 줄이거나 prefix가 아닌 곳에서도 재사용하는 연구가 있습니다. CacheGen은 KV를 압축해 네트워크로 보내 원격 계층의 전송 시간을 줄입니다. CacheBlend는 <Term>RAG</Term>의 문서 조각 KV를 미리 만들어 두었다가 prefix 위치가 아니어도 일부만 다시 계산해 재사용합니다. 둘 다 LMCache가 기능으로 제공하지만 연구 단계라서 품질이 내 데이터에서도 유지되는지 평가해야 합니다. 운영에서 바로 쓰는 것은 앞의 offloading, 라우팅, (자체 평가를 거친) 분리 서빙입니다.
 
 ## 지금 무엇을 해야 하나
 
@@ -165,7 +166,7 @@ API만 쓴다면 이 문서의 내용은 제공사가 처리합니다. [prompt c
 | 증상 | 먼저 확인할 것 | 다음 단계 |
 | --- | --- | --- |
 | 서버 1대에서 prefix가 같은데 hit율이 낮음 | prompt 앞부분이 바뀌는지, 엔진의 prefix caching 켜짐 여부 | 이 문서 이전의 문제 → [prompt caching](./prompt-caching.md) |
-| 서버를 늘렸더니 hit율과 TTFT가 나빠짐 | 로드밸런서가 라운드로빈인지 | 세션 고정 → 필요하면 cache-aware routing |
+| 서버를 늘렸더니 hit율과 TTFT가 나빠짐 | 로드밸런서가 라운드로빈인지 | 세션 고정 → 필요하면 <Term>cache-aware routing</Term> |
 | 한 서버 안에서 쉬던 세션이 돌아오면 TTFT가 큼 | 엔진의 캐시 hit·eviction 지표, GPU KV 사용률 | CPU 메모리 offloading |
 | CPU 메모리까지 모자라거나 서버 사이에 캐시를 공유하고 싶음 | 재사용률(hit 가능한 token 비율), 네트워크 대역폭 | 디스크·원격 계층(LMCache 등) |
 | 긴 prompt 때문에 다른 요청의 token 간격이 흔들림 | chunked prefill 설정, TPOT 분포 | 먼저 chunked prefill 조정, 그다음 분리 서빙 |

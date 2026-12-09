@@ -10,22 +10,23 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import SparseMask from '@site/src/components/viz/inference/SparseMask';
 import SparseAttentionLimit from '@site/src/components/viz/inference/SparseAttentionLimit';
+import Term from '@site/src/components/Term';
 
-희소 어텐션은 각 token이 과거 token을 전부 읽지 않고 일부만 골라 읽게 하는 어텐션입니다. 골라 읽는 일을 가벼운 계산(indexer)에 맡기고 본 어텐션은 고른 것에만 하는 방식이 DeepSeek Sparse Attention(DSA)입니다. 2026년 11월 기준 정리이고 모델 이름은 예시입니다.
+희소 어텐션은 각 <Term>token</Term>이 과거 token을 전부 읽지 않고 일부만 골라 읽게 하는 어텐션입니다. 골라 읽는 일을 가벼운 계산(indexer)에 맡기고 본 <Term>어텐션</Term>은 고른 것에만 하는 방식이 DeepSeek Sparse Attention(DSA)입니다. 2026년 11월 기준 정리이고 모델 이름은 예시입니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
-- **긴 입력의 단가**: DSA를 넣은 DeepSeek 모델은 긴 context에서 API 가격이 내려갔습니다. 아래 "서빙에서 의미하는 것" 절에서 출처와 함께 봅니다.
-- **최신 추측 디코딩 논문**: indexer, top-k 선택, latent KV 같은 말이 전제로 나옵니다. 이 문서가 그 용어를 풀어 줍니다.
-- **자체 서빙**: 읽는 양이 줄어도 KV cache 메모리는 그대로라 용량 계획은 따로 해야 합니다. → [KV 캐시](./kv-cache.md)
+- **긴 입력의 단가**: DSA를 넣은 DeepSeek 모델은 긴 <Term>context</Term>에서 API 가격이 내려갔습니다. 아래 "서빙에서 의미하는 것" 절에서 출처와 함께 봅니다.
+- **최신 추측 디코딩 논문**: indexer, <Term>top-k</Term> 선택, latent KV 같은 말이 전제로 나옵니다. 이 문서가 그 용어를 풀어 줍니다.
+- **자체 서빙**: 읽는 양이 줄어도 <Term>KV cache</Term> 메모리는 그대로라 용량 계획은 따로 해야 합니다. → [KV 캐시](./kv-cache.md)
 
 ## 한계
 
 [어텐션](../nlp/attention.md)에서 본 것처럼 점수 표는 token 수 \(N\)의 제곱 칸이고 [셀프 어텐션](../nlp/self-attention.md)에서 본 것처럼 생성 모델은 뒤를 가려서 각 token이 자기와 앞만 읽습니다. 계산을 직접 해 봅시다. context가 \(N = 128{,}000\) token이면 점수 칸은 \(128{,}000^2\), 약 164억 개입니다. 뒤를 가리면 절반인 약 82억 개입니다.
 
-decode([프리필과 디코드](./prefill-decode.md))에서는 새 token마다 점수 한 줄을 계산합니다. 128,000번째 token은 앞 128,000개와 점수를 냅니다. 길이가 2배가 되면 token 한 개의 비용도 2배입니다.
+<Term>decode</Term>([프리필과 디코드](./prefill-decode.md))에서는 새 token마다 점수 한 줄을 계산합니다. 128,000번째 token은 앞 128,000개와 점수를 냅니다. 길이가 2배가 되면 token 한 개의 비용도 2배입니다.
 
-이 숫자를 작은 길이로 줄여 그림으로 봅니다. 점수 표의 한 칸은 (지금 token, 읽을 과거 token) 한 쌍의 점수이고 이 점수들은 소프트맥스를 거쳐 합이 1인 비율이 됩니다. 어텐션은 value를 이 비율대로 섞어 출력을 만듭니다. 그림 위쪽은 token이 4개, 8개, 16개로 늘 때의 점수 표이고 주황 줄이 맨 마지막 token 하나가 새로 계산하는 점수 한 줄입니다.
+이 숫자를 작은 길이로 줄여 그림으로 봅니다. 점수 표의 한 칸은 (지금 token, 읽을 과거 token) 한 쌍의 점수이고 이 점수들은 <Term>소프트맥스</Term>를 거쳐 합이 1인 비율이 됩니다. 어텐션은 <Term>value</Term>를 이 비율대로 섞어 출력을 만듭니다. 그림 위쪽은 token이 4개, 8개, 16개로 늘 때의 점수 표이고 주황 줄이 맨 마지막 token 하나가 새로 계산하는 점수 한 줄입니다.
 
 <SparseAttentionLimit />
 
@@ -44,19 +45,19 @@ decode([프리필과 디코드](./prefill-decode.md))에서는 새 token마다 �
 내용으로 고름   token마다 "어느 과거 token이 지금 필요한가"를 계산해 상위 k개를 읽음
 ```
 
-규칙 쪽의 대표가 sliding window입니다. [KV 캐시](./kv-cache.md)에서 본 것처럼 최근 \(W\) token만 읽습니다. Longformer(Beltagy 외, 2020)는 이 window에 일부 token만 전체를 보는 global attention을 섞어서 비용이 길이에 선형으로 늘게 했다고 보고했습니다. 값싸고 단순하지만 window 밖에 있는 중요한 token은 그 층에서 읽지 못합니다.
+규칙 쪽의 대표가 <Term>sliding window</Term>입니다. [KV 캐시](./kv-cache.md)에서 본 것처럼 최근 \(W\) token만 읽습니다. Longformer(Beltagy 외, 2020)는 이 window에 일부 token만 전체를 보는 global attention을 섞어서 비용이 길이에 선형으로 늘게 했다고 보고했습니다. 값싸고 단순하지만 window 밖에 있는 중요한 token은 그 <Term>층</Term>에서 읽지 못합니다.
 
 내용 쪽은 필요한 token이 어디 있든 닿을 수 있습니다. 대신 "무엇이 필요한가"를 알아내는 계산이 한 번 더 듭니다. DSA가 이 갈래입니다.
 
 ## 동작 방식
 
-DeepSeek-V3.2 논문(DeepSeek-AI, arXiv 2512.02556, 2025년 12월)은 DSA를 두 부품으로 설명합니다. 앞 부품이 lightning indexer이고 지금 token(query)이 과거 token \(s\)마다 점수를 냅니다.
+DeepSeek-V3.2 논문(DeepSeek-AI, arXiv 2512.02556, 2025년 12월)은 DSA를 두 부품으로 설명합니다. 앞 부품이 lightning indexer이고 지금 token(<Term>query</Term>)이 과거 token \(s\)마다 점수를 냅니다.
 
 \[
 I_{t,s} = \sum_{j=1}^{H^I} w_{t,j}\ \mathrm{ReLU}(q_{t,j} \cdot k_s)
 \]
 
-식에서 \(q_{t,j}\)는 지금 token의 \(j\)번째 indexer query, \(k_s\)는 과거 token \(s\)의 key, \(w_{t,j}\)는 헤드마다 다른 가중치, \(H^I\)는 indexer의 헤드 수입니다. \(q_{t,j} \cdot k_s\)는 두 벡터의 같은 칸끼리 곱해 더한 내적입니다(예: \([1, 2] \cdot [3, -1] = 1 \times 3 + 2 \times (-1) = 1\)). 이 값이 클수록 \(s\)가 지금 필요하다고 봅니다. ReLU는 음수를 0으로 바꾸는 함수입니다. 헤드가 2개이고 \(w = (0.5, 1)\), 내적이 \((2, -1)\)이면 \(I = 0.5 \times 2 + 1 \times 0 = 1\)입니다. 논문에 따르면 indexer는 헤드 수가 적고 활성화로 ReLU를 쓰며(처리량 때문입니다) FP8(8비트 실수)로 구현할 수 있습니다. 그만큼 본 어텐션보다 훨씬 싸게 점수를 계산합니다. 뒤 부품은 점수가 높은 상위 \(k\)개의 key-value만으로 하는 본 어텐션입니다. 논문은 이 \(k\)를 2,048로 두었다고 적었고 본 어텐션 비용이 \(O(L^2)\)에서 \(O(Lk)\)가 된다고 설명합니다(\(L\)은 context 길이로 위의 \(N\)과 같은 값이고 \(O(L^2)\)는 비용이 \(L^2\)에 비례해 늘어난다는 표기입니다).
+식에서 \(q_{t,j}\)는 지금 token의 \(j\)번째 indexer query, \(k_s\)는 과거 token \(s\)의 <Term>key</Term>, \(w_{t,j}\)는 헤드마다 다른 <Term>가중치</Term>, \(H^I\)는 indexer의 헤드 수입니다. \(q_{t,j} \cdot k_s\)는 두 벡터의 같은 칸끼리 곱해 더한 내적입니다(예: \([1, 2] \cdot [3, -1] = 1 \times 3 + 2 \times (-1) = 1\)). 이 값이 클수록 \(s\)가 지금 필요하다고 봅니다. ReLU는 음수를 0으로 바꾸는 함수입니다. 헤드가 2개이고 \(w = (0.5, 1)\), 내적이 \((2, -1)\)이면 \(I = 0.5 \times 2 + 1 \times 0 = 1\)입니다. 논문에 따르면 indexer는 헤드 수가 적고 활성화로 ReLU를 쓰며(<Term>처리량</Term> 때문입니다) <Term k="fp8">FP8</Term>(8비트 실수)로 구현할 수 있습니다. 그만큼 본 어텐션보다 훨씬 싸게 점수를 계산합니다. 뒤 부품은 점수가 높은 상위 \(k\)개의 key-value만으로 하는 본 어텐션입니다. 논문은 이 \(k\)를 2,048로 두었다고 적었고 본 어텐션 비용이 \(O(L^2)\)에서 \(O(Lk)\)가 된다고 설명합니다(\(L\)은 context 길이로 위의 \(N\)과 같은 값이고 \(O(L^2)\)는 비용이 \(L^2\)에 비례해 늘어난다는 표기입니다).
 
 8 token으로 한 token의 흐름을 따라갑니다. 지금 token이 앞 8개 중 3개(\(k = 3\))만 읽는다고 합시다. 숫자는 설명용입니다.
 
@@ -73,7 +74,7 @@ indexer는 순위를 매기는 용도입니다. 점수 2.5, 2.0, 1.5의 값이 �
 
 ### 세 방식이 계산하는 칸 비교
 
-16 token의 점수 표(뒤를 가린 아래 삼각형)에서 세 방식이 어느 칸을 계산하는지 아래 그림에 나란히 놓았습니다. full attention(밀집 어텐션)은 아래 삼각형 136칸을 모두, sliding window는 각 행에서 최근 3개만, indexer top-k는 indexer 점수 상위 3개(k = 3)만 계산합니다. 각 행에서 정답 중요도가 15% 이상인 key를 "정말 필요한 key"로 쳤습니다. 멀리 있는 token이 필요한 행은 일부러 많이 넣었습니다.
+16 token의 점수 표(뒤를 가린 아래 삼각형)에서 세 방식이 어느 칸을 계산하는지 아래 그림에 나란히 놓았습니다. <Term>full attention</Term>(밀집 어텐션)은 아래 삼각형 136칸을 모두, sliding window는 각 행에서 최근 3개만, indexer top-k는 indexer 점수 상위 3개(k = 3)만 계산합니다. 각 행에서 정답 중요도가 15% 이상인 key를 "정말 필요한 key"로 쳤습니다. 멀리 있는 token이 필요한 행은 일부러 많이 넣었습니다.
 
 칸 색은 이렇게 읽습니다.
 
@@ -89,7 +90,7 @@ sliding window에서는 최근 3개 밖의 key가 필요한 행이 모두 빨강
 
 ## indexer는 공짜가 아닙니다
 
-indexer는 새 token마다 모든 과거 token의 점수를 냅니다. 논문도 indexer 자체는 \(O(L^2)\)로 남지만 V3.1-Terminus의 MLA보다 계산이 훨씬 적다고 썼습니다. 줄어든 것은 본 어텐션이고 훑는 일은 그대로입니다. 한 칸이 싸진 것입니다.
+indexer는 새 token마다 모든 과거 token의 점수를 냅니다. 논문도 indexer 자체는 \(O(L^2)\)로 남지만 V3.1-Terminus의 <Term>MLA</Term>보다 계산이 훨씬 적다고 썼습니다. 줄어든 것은 본 어텐션이고 훑는 일은 그대로입니다. 한 칸이 싸진 것입니다.
 
 설명용 가정으로 따라가 봅시다. indexer 한 칸의 비용이 본 어텐션 한 칸의 1/10이라고 둡니다(실제 비율은 아닙니다). indexer는 과거 token을 모두 훑으니 \(N = 128{,}000\)이면 \(128{,}000 \times 1/10 = 12{,}800\)칸어치입니다. 표는 새 token 하나가 계산하는 칸 수이며 indexer 칸은 1/10로 쳐서 환산했습니다.
 
@@ -102,14 +103,14 @@ indexer는 새 token마다 모든 과거 token의 점수를 냅니다. 논문도
 
 ## KV cache는 따로 풀어야 합니다
 
-희소 어텐션이 줄이는 것은 읽고 계산하는 양입니다. 어느 token이 선택될지 미리 모르니 모든 과거 token의 key와 value는 저장해 두어야 합니다. [KV 캐시](./kv-cache.md)의 GQA 예(token당 128KiB)로 128,000 token 요청 하나를 세면 저장은 약 16.8GB이고 top-k 2,048개를 읽는 양은 약 0.27GB입니다. 읽기는 62.5배 줄어도 저장은 그대로입니다. 동시에 받을 수 있는 요청 수는 저장이 정하므로 용량 문제는 남습니다.
+희소 어텐션이 줄이는 것은 읽고 계산하는 양입니다. 어느 token이 선택될지 미리 모르니 모든 과거 token의 key와 value는 저장해 두어야 합니다. [KV 캐시](./kv-cache.md)의 <Term>GQA</Term> 예(token당 128KiB)로 128,000 token 요청 하나를 세면 저장은 약 16.8GB이고 top-k 2,048개를 읽는 양은 약 0.27GB입니다. 읽기는 62.5배 줄어도 저장은 그대로입니다. 동시에 받을 수 있는 요청 수는 저장이 정하므로 용량 문제는 남습니다.
 
-그래서 DSA는 MLA(multi-head latent attention)와 짝으로 쓰입니다. DeepSeek-V2 논문(arXiv 2405.04434)은 MLA가 KV cache를 잠재(latent) 벡터 하나로 크게 압축해서 저장한다고 정의합니다. 같은 논문은 DeepSeek 67B와 비교해 KV cache가 93.3% 줄었다고 보고했는데 이것은 MLA 하나만의 효과가 아니라 모델 전체를 비교한 수치입니다. DeepSeek-V3.2 논문은 DSA를 MLA의 MQA 모드 위에 구현했다고 밝힙니다. latent key-value 한 벌을 token 하나의 모든 query head가 공유하는 모드이고 커널 효율 때문에 골랐다고 합니다. 정리하면 MLA가 저장을 줄이고 DSA가 읽기를 줄입니다.
+그래서 DSA는 MLA(multi-head latent attention)와 짝으로 쓰입니다. DeepSeek-V2 논문(arXiv 2405.04434)은 MLA가 KV cache를 잠재(latent) 벡터 하나로 크게 압축해서 저장한다고 정의합니다. 같은 논문은 DeepSeek 67B와 비교해 KV cache가 93.3% 줄었다고 보고했는데 이것은 MLA 하나만의 효과가 아니라 모델 전체를 비교한 수치입니다. DeepSeek-V3.2 논문은 DSA를 MLA의 <Term>MQA</Term> 모드 위에 구현했다고 밝힙니다. latent key-value 한 벌을 token 하나의 모든 query <Term>head</Term>가 공유하는 모드이고 커널 효율 때문에 골랐다고 합니다. 정리하면 MLA가 저장을 줄이고 DSA가 읽기를 줄입니다.
 
 ## 같은 문제를 푸는 다른 길
 
 - **Native Sparse Attention**(Yuan 외, 2025): token을 굵게 묶어 압축하는 경로와 세밀하게 고르는 경로를 함께 쓰는 희소 어텐션입니다. 처음부터 학습하는 것(natively trainable)과 하드웨어에 맞춘 구현을 내세우고 64k 길이에서 decode와 학습 모두 full attention보다 빠르다고 보고했습니다.
-- **선형 어텐션, 하이브리드**: 과거를 고르는 대신 고정 크기의 상태로 요약해 저장 자체를 줄입니다. 정확한 recall이 약해서 일부 층은 full attention으로 두는 하이브리드가 나와 있습니다. → [KV 캐시](./kv-cache.md)의 "더 깊이"
+- **<Term>선형 어텐션</Term>, 하이브리드**: 과거를 고르는 대신 고정 크기의 상태로 요약해 저장 자체를 줄입니다. 정확한 recall이 약해서 일부 층은 full attention으로 두는 하이브리드가 나와 있습니다. → [KV 캐시](./kv-cache.md)의 "더 깊이"
 
 희소 어텐션은 모든 token을 보관하고 고르는 쪽이고 선형 계열은 보관할 것을 줄이는 쪽입니다.
 
@@ -128,7 +129,7 @@ DeepSeek은 2025년 9월 29일 DSA를 넣은 V3.2-Exp를 공개하며 "V3.1-Term
    - 메모리가 병목이면 MLA 같은 압축이나 [효율적 추론](./efficient-inference.md)의 다른 방법을 따로 봄
 2. 길이가 \(k\)보다 짧으면 희소의 이득이 없음
    - context가 2,048 token 이하이면 상위 2,048개가 전부라 밀집 어텐션과 같고 indexer 비용만 더 듦
-   - V3.2 논문도 짧은 시퀀스의 prefill에서는 마스크를 씌운 MHA 모드로 DSA를 흉내 내는 편이 효율적이라고 적음. 짧은 prompt가 대부분인 서비스에서는 이 구조의 이득이 작음
+   - V3.2 논문도 짧은 시퀀스의 <Term>prefill</Term>에서는 마스크를 씌운 <Term>MHA</Term> 모드로 DSA를 흉내 내는 편이 효율적이라고 적음. 짧은 <Term>prompt</Term>가 대부분인 서비스에서는 이 구조의 이득이 작음
 3. indexer는 학습으로 만든 근사
    - 선택 규칙이 위치가 아니라 학습된 점수라서 추론 때 top-k로 자르기만 해서는 안 됨
    - V3.2 논문은 V3.1-Terminus에서 이어 학습하며 먼저 indexer만 약 2.1B token으로 맞추고 이어서 약 943.7B token을 sparse 상태로 학습했다고 적음. V3.2-Exp는 표준 benchmark에서 성능이 크게 떨어지지 않았다고 보고했지만 선택이 어긋난 token은 그 token에서 정보를 읽지 못함

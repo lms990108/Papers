@@ -9,23 +9,24 @@ import Quiz from '@site/src/components/viz/Quiz';
 import VlmPipelineCompare from '@site/src/components/viz/dl/d4/VlmPipelineCompare';
 import VlmTrainStages from '@site/src/components/viz/dl/d4/VlmTrainStages';
 import VlmCoordScale from '@site/src/components/viz/dl/d4/VlmCoordScale';
+import Term from '@site/src/components/Term';
 
 VLM(vision-language model)은 이미지를 보고 글로 답하는 모델입니다. 부품은 셋입니다.
 
-- **vision encoder**: 이미지를 읽어 벡터(수를 한 줄로 늘어놓은 것)로 바꿉니다.
-- **projector**: 그 벡터의 길이를 언어 모델이 받는 길이에 맞춥니다.
-- **LLM**: 글을 쓰는 언어 모델입니다.
+- **<Term>vision encoder</Term>**: 이미지를 읽어 벡터(수를 한 줄로 늘어놓은 것)로 바꿉니다.
+- **<Term>projector</Term>**: 그 벡터의 길이를 <Term>언어 모델</Term>이 받는 길이에 맞춥니다.
+- **<Term>LLM</Term>**: 글을 쓰는 언어 모델입니다.
 
-VLM은 이 셋을 이어 붙인 모델입니다. 이미지는 token 벡터로 바뀌어 글 token과 같은 prompt(모델에 넣는 입력 전체)에 놓이고, 답은 글 token으로 나옵니다.
+VLM은 이 셋을 이어 붙인 모델입니다. 이미지는 <Term>token</Term> 벡터로 바뀌어 글 token과 같은 <Term>prompt</Term>(모델에 넣는 입력 전체)에 놓이고, 답은 글 token으로 나옵니다.
 
 LLaVA나 Qwen-VL 같은 공개 모델이 이 틀을 씁니다. 비공개 API의 내부 구조는 알 수 없습니다. 다만 이미지가 token 수로 세어져 비용이 매겨지는 점은 같습니다. → [멀티모달](./multimodal.md)
 
-에이전트를 만들 때는 이런 상황에서 나옵니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 나옵니다.
 
-- **문서·스크린샷 읽기**: PDF 페이지나 화면 캡처를 이미지로 넣을지, OCR(이미지에서 글자를 뽑아내는 기술)로 글을 뽑아 넘길지 정합니다.
+- **문서·스크린샷 읽기**: PDF 페이지나 화면 캡처를 이미지로 넣을지, <Term>OCR</Term>(이미지에서 글자를 뽑아내는 기술)로 글을 뽑아 넘길지 정합니다.
 - **GUI·computer use 에이전트**: 스크린샷을 보고 "어디를 누를지"를 좌표로 답하게 합니다.
 - **차트·표 읽기**: 이미지 안의 수치를 뽑아 JSON으로 받습니다.
-- **비용 계산**: 이미지와 비디오 프레임이 몇 token이 되는지가 prefill(LLM이 입력 token을 처음에 한꺼번에 읽는 구간)의 비용과 지연을 정합니다. → [프리필과 디코드](../inference/prefill-decode.md)
+- **비용 계산**: 이미지와 비디오 프레임이 몇 token이 되는지가 <Term>prefill</Term>(LLM이 입력 token을 처음에 한꺼번에 읽는 구간)의 비용과 지연을 정합니다. → [프리필과 디코드](../inference/prefill-decode.md)
 
 ## 배경
 
@@ -39,7 +40,7 @@ VLM은 이미지를 질문과 같은 prompt에 넣고 답을 글로 받는 하�
 
 ## 학습 두 단계
 
-VLM을 처음부터 학습하지는 않습니다. 이미 학습된 vision encoder와 LLM을 projector로 이어 붙여 만듭니다. [멀티모달](./multimodal.md)에서 본 encoder → projector → LLM 틀이 그대로입니다. 붙이기만 하면 끝나지 않아서 학습은 두 단계로 합니다. 먼저 정렬 단계에서는 이미지와 설명 글(캡션)이 짝지어진 데이터로 projector만 학습하고 encoder와 LLM은 고정합니다. projector는 처음에 엉뚱한 벡터를 내는데, 이미 잘 학습된 가중치가 그 영향으로 흔들리지 않게 하려는 것입니다. 다음 지시 튜닝 단계에서는 이미지가 들어간 지시-응답 데이터로 LLM까지 학습합니다. 아래 그림에서 파랑 굵은 테두리가 그 단계에서 학습되는 부품이고 회색 점선이 고정된 부품입니다.
+VLM을 처음부터 학습하지는 않습니다. 이미 학습된 vision encoder와 LLM을 projector로 이어 붙여 만듭니다. [멀티모달](./multimodal.md)에서 본 encoder → projector → LLM 틀이 그대로입니다. 붙이기만 하면 끝나지 않아서 학습은 두 단계로 합니다. 먼저 <Term>정렬 단계</Term>에서는 이미지와 설명 글(캡션)이 짝지어진 데이터로 projector만 학습하고 encoder와 LLM은 고정합니다. projector는 처음에 엉뚱한 벡터를 내는데, 이미 잘 학습된 <Term>가중치</Term>가 그 영향으로 흔들리지 않게 하려는 것입니다. 다음 지시 튜닝 단계에서는 이미지가 들어간 지시-응답 데이터로 LLM까지 학습합니다. 아래 그림에서 파랑 굵은 테두리가 그 단계에서 학습되는 부품이고 회색 점선이 고정된 부품입니다.
 
 <VlmTrainStages />
 
@@ -49,7 +50,7 @@ VLM을 처음부터 학습하지는 않습니다. 이미 학습된 vision encode
 
 이미지는 입력 token으로 세어져 요금과 지연에 들어갑니다. 그래서 먼저 이미지가 몇 token이 되는지 셉니다.
 
-vision encoder는 이미지를 정사각형 patch(격자로 자른 조각 하나)로 자르고, patch 하나를 token 하나로 만듭니다. 이미지 한 변이 \(S\)px이고 patch 한 변이 \(P\)px이면, 한 줄에 \(S / P\)개의 patch가 들어갑니다. 줄도 \(S / P\)개이므로 token 수는 다음과 같습니다. 자르는 과정은 [비전 트랜스포머](./vision-transformer.md#작은-예로-따라가기)의 그림에서 볼 수 있습니다.
+vision encoder는 이미지를 정사각형 <Term k="패치">patch</Term>(격자로 자른 조각 하나)로 자르고, patch 하나를 token 하나로 만듭니다. 이미지 한 변이 \(S\)px이고 patch 한 변이 \(P\)px이면, 한 줄에 \(S / P\)개의 patch가 들어갑니다. 줄도 \(S / P\)개이므로 token 수는 다음과 같습니다. 자르는 과정은 [비전 트랜스포머](./vision-transformer.md#작은-예로-따라가기)의 그림에서 볼 수 있습니다.
 
 \[
 \text{이미지 token 수} = (S / P)^2
@@ -57,17 +58,17 @@ vision encoder는 이미지를 정사각형 patch(격자로 자른 조각 하나
 
 patch가 14px일 때 224px 이미지를 따라가 봅니다. 한 줄에 \(224 / 14 = 16\)개가 들어가므로 \(16 \times 16 = 256\) token입니다.
 
-336px은 \(336 / 14 = 24\)개씩이라 \(24 \times 24 = 576\) token입니다. LLaVA-1.5가 쓰는 vision encoder인 CLIP ViT-L/14-336(이미지-글 짝 맞추기로 학습한 ViT)이 이 크기를 받습니다.
+336px은 \(336 / 14 = 24\)개씩이라 \(24 \times 24 = 576\) token입니다. LLaVA-1.5가 쓰는 vision encoder인 <Term>CLIP</Term> ViT-L/14-336(이미지-글 짝 맞추기로 학습한 <Term>ViT</Term>)이 이 크기를 받습니다.
 
 해상도를 1.5배 올렸는데 token은 2.25배가 됩니다. 가로로도 1.5배, 세로로도 1.5배 늘어서 \(1.5 \times 1.5 = 2.25\)이기 때문입니다. 이렇게 가로세로 두 방향으로 늘어서 제곱으로 커집니다.
 
 token 수는 파일 용량이 아니라 가로세로 px로 정해집니다. 같은 336×336이면 PNG든 JPEG든 576 token입니다.
 
-이 encoder는 학습된 해상도(336px)의 입력을 받습니다. 더 큰 이미지는 그 크기의 타일로 잘라 타일마다 따로 인코딩하는 AnyRes 방식이 흔합니다. [멀티모달](./multimodal.md)의 2×2 patch 예와 달리 여기서는 타일 하나가 576 token이 됩니다.
+이 encoder는 학습된 해상도(336px)의 입력을 받습니다. 더 큰 이미지는 그 크기의 타일로 잘라 타일마다 따로 인코딩하는 <Term>AnyRes</Term> 방식이 흔합니다. [멀티모달](./multimodal.md)의 2×2 patch 예와 달리 여기서는 타일 하나가 576 token이 됩니다.
 
 타일 4장(2×2)에 전체를 줄인 이미지 한 장을 더해 전체 모습도 주면 \(5 \times 576 = 2{,}880\) token입니다. 한 장짜리의 5배입니다.
 
-해상도는 읽을 수 있는 글자 크기와도 이어집니다. token 하나가 덮는 영역은 patch 하나(14px)이므로, 글자가 patch보다 훨씬 작게 줄면 읽히지 않습니다. 1275×1650px 문서 페이지(Letter 크기를 1인치에 150픽셀로 스캔한 크기)로 따라가 봅니다.
+해상도는 읽을 수 있는 글자 크기와도 이어집니다. token 하나가 덮는 영역은 patch 하나(14px)이므로, 글자가 patch보다 훨씬 작게 줄면 읽히지 않습니다. 1275×1650px 문서 페이지(Letter 크기를 1인치에 150<Term>픽셀</Term>로 스캔한 크기)로 따라가 봅니다.
 
 ```text
 ① 글자 높이: 10pt = 10/72인치이고 1인치가 150px이므로 10/72 × 150 ≈ 21px
@@ -99,20 +100,20 @@ click = (x * scale, y * scale)    # 가로세로를 같은 비율로 줄였을 �
 
 \(x, y\)는 모델이 답한 좌표 \((640, 360)\)이고, 결과는 \((1280, 720)\)입니다.
 
-VLM이 틀리는 모양도 알아 둬야 합니다. 작은 글자를 잘못 읽고, 개수를 틀리고(많거나 겹칠수록), 물체 사이의 공간 관계를 혼동하고, 보이지 않는 것을 지어내기도 합니다(hallucination). 오답도 자신 있게 나와 맞는 답과 구분이 안 되므로, 실제로 쓸 입력 이미지 30~50장에 정답을 손으로 달아 두고 해상도나 모델을 바꿀 때마다 비교합니다.
+VLM이 틀리는 모양도 알아 둬야 합니다. 작은 글자를 잘못 읽고, 개수를 틀리고(많거나 겹칠수록), 물체 사이의 공간 관계를 혼동하고, 보이지 않는 것을 지어내기도 합니다(<Term>hallucination</Term>). 오답도 자신 있게 나와 맞는 답과 구분이 안 되므로, 실제로 쓸 입력 이미지 30~50장에 정답을 손으로 달아 두고 해상도나 모델을 바꿀 때마다 비교합니다.
 
 ## 정리
 
 1. 학습은 두 단계
    - 정렬 단계: 이미지-캡션 쌍으로 projector만 학습. 나머지는 고정해 잘 학습된 가중치가 엉뚱한 벡터에 흔들리지 않게 함
    - 지시 튜닝 단계: 이미지가 들어간 지시-응답 데이터로 LLM까지 학습. LLaVA-1.5가 이 순서
-   - 이미 학습된 encoder와 LLM을 붙인 구조라, 처음부터 한 모델로 함께 학습한 native multimodal과 다름
+   - 이미 학습된 encoder와 LLM을 붙인 구조라, 처음부터 한 모델로 함께 학습한 <Term>native multimodal</Term>과 다름
 2. 해상도가 곧 읽을 수 있는 글자 크기
    - token 하나가 담는 영역은 patch 크기로 정해지고, 글자가 patch보다 훨씬 작으면 못 읽음
    - 1275×1650 문서 페이지의 10pt 글자(약 21px)는 336px로 줄이면 약 4px. 336px 타일 20장으로 자르면 11,520 token이라 읽히게 하면 비쌈
    - 줄글 위주 페이지는 OCR로, 표·차트처럼 배치에 뜻이 있는 페이지는 이미지로 넣음
 3. 위치는 좌표 token으로 답함
-   - grounding은 박스나 점 좌표로 위치를 답하게 하는 능력. RAG의 grounding과 다른 말
+   - grounding은 박스나 점 좌표로 위치를 답하게 하는 능력. <Term>RAG</Term>의 grounding과 다른 말
    - 좌표 기준은 모델이 본 이미지 크기라 원본 크기로 되돌려야 함. 빼먹으면 클릭이 엉뚱한 곳에 감
 4. 없는 것을 봤다고 말함
    - 흔한 실패는 작은 글자 오독, 개수 오류(많거나 겹칠수록), 공간 관계 혼동, 보이지 않는 것을 지어냄(hallucination)

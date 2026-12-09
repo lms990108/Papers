@@ -8,15 +8,16 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import TierStack from '@site/src/components/viz/ops/TierStack';
 import CapacityPartsStack from '@site/src/components/viz/ops/CapacityPartsStack';
+import Term from '@site/src/components/Term';
 
 용량 산정은 벡터를 N개 넣었을 때 메모리(RAM)와 디스크를 각각 얼마나 쓰는지 미리 계산하는 일입니다. 이 소분류의 다른 문서는 모두 여기서 계산한 숫자를 기준으로 합니다.
 
-벡터 DB나 검색 엔진을 붙일 때 이 계산이 나오는 곳은 네 군데입니다.
+<Term>벡터 DB</Term>나 검색 엔진을 붙일 때 이 계산이 나오는 곳은 네 군데입니다.
 
 - **노드 사양**: 서버 한 대에 RAM과 디스크를 얼마나 달지 정합니다.
-- **인덱스 설정**: 양자화 수준, HNSW의 `M`, 원본 벡터를 어디에 둘지 고릅니다.
-- **replica와 shard 수**: 복제본을 몇 개 둘지, 몇 조각으로 나눌지 정합니다.
-- **비용 견적**: 청크 수가 10배가 되면 비용이 얼마나 되는지 답해야 합니다.
+- **인덱스 설정**: <Term k="quantization">양자화</Term> 수준, <Term>HNSW</Term>의 `M`, 원본 벡터를 어디에 둘지 고릅니다.
+- **<Term>replica</Term>와 <Term>shard</Term> 수**: 복제본을 몇 개 둘지, 몇 조각으로 나눌지 정합니다.
+- **비용 견적**: <Term>청크</Term> 수가 10배가 되면 비용이 얼마나 되는지 답해야 합니다.
 
 ## 한계
 
@@ -39,7 +40,7 @@ import CapacityPartsStack from '@site/src/components/viz/ops/CapacityPartsStack'
 
 ## 원본 벡터 크기
 
-기준 예시는 청크 1억 개, 임베딩 1024차원, FP32(4바이트)입니다.
+기준 예시는 청크 1억 개, <Term>임베딩</Term> 1024차원, FP32(4바이트)입니다.
 
 \[
 1024 \times 4\text{B} = 4{,}096\text{B}, \qquad 10^8 \times 4{,}096\text{B} = 409.6\text{GB}
@@ -52,12 +53,12 @@ GB는 \(10^9\)바이트 기준입니다. \(2^{30}\) 기준(GiB)으로는 약 381
 | 저장 형태 | 값 하나 | 벡터 1개 (1024차원) | 1억 개 |
 | --- | --- | --- | --- |
 | FP32 | 4B | 4,096B | 409.6GB |
-| FP16 / BF16 | 2B | 2,048B | 204.8GB |
-| int8 | 1B | 1,024B | 102.4GB |
-| int4 | 0.5B | 512B | 51.2GB |
+| <Term k="fp16">FP16</Term> / <Term k="bfloat16">BF16</Term> | 2B | 2,048B | 204.8GB |
+| <Term>int8</Term> | 1B | 1,024B | 102.4GB |
+| <Term>int4</Term> | 0.5B | 512B | 51.2GB |
 | binary (1bit) | 1/8B | 128B | 12.8GB |
 
-제품마다 벡터에 보정값을 몇 바이트 덧붙이기도 합니다. Elasticsearch 공식 문서의 식은 int8이 `차원 + 16`바이트, int4가 `⌈차원/2⌉ + 16`바이트(⌈ ⌉는 올림), bbq(1비트 이진 양자화)가 `⌈차원/64⌉ × 8 + 14`바이트입니다. 1024차원이면 1,040B, 528B, 142B이고, 1억 개로는 104.0GB, 52.8GB, 14.2GB입니다. 위 표의 이상적인 값보다 조금 큽니다.
+제품마다 벡터에 보정값을 몇 바이트 덧붙이기도 합니다. <Term>Elasticsearch</Term> 공식 문서의 식은 int8이 `차원 + 16`바이트, int4가 `⌈차원/2⌉ + 16`바이트(⌈ ⌉는 올림), bbq(1비트 이진 양자화)가 `⌈차원/64⌉ × 8 + 14`바이트입니다. 1024차원이면 1,040B, 528B, 142B이고, 1억 개로는 104.0GB, 52.8GB, 14.2GB입니다. 위 표의 이상적인 값보다 조금 큽니다.
 
 ## HNSW 그래프 오버헤드
 
@@ -99,9 +100,9 @@ Qdrant 공식 문서는 payload(점에 붙는 JSON 메타데이터)를 따로 �
 
 | 구조 | 검색 때 읽는 곳 | RAM이 모자라면 |
 | --- | --- | --- |
-| 전부 RAM 상주 | 프로세스 메모리 | 올리지 못하거나 OOM(out of memory)으로 죽음 |
+| 전부 RAM 상주 | 프로세스 메모리 | 올리지 못하거나 <Term>OOM</Term>(out of memory)으로 죽음 |
 | 디스크 파일 + mmap / page cache | OS가 자주 읽은 쪽을 RAM에 캐시 | 죽지 않고 느려짐(디스크 읽기가 늘어남) |
-| 디스크 기반 구조 (DiskANN 계열 등) | 양자화본만 RAM, 전체는 SSD | 설계상 SSD 읽기를 전제 |
+| 디스크 기반 구조 (<Term>DiskANN</Term> 계열 등) | <Term>양자화본</Term>만 RAM, 전체는 SSD | 설계상 SSD 읽기를 전제 |
 
 mmap은 파일을 메모리 주소처럼 읽는 OS 기능입니다. 읽은 부분은 page cache(OS가 RAM에 남겨 두는 파일 조각)에 쌓이고 RAM이 모자라면 오래된 쪽부터 밀려납니다. Elasticsearch 공식 문서는 벡터 데이터가 이 page cache에 놓이며 Java heap과 별개라고 설명합니다. 그리고 필요한 양이 RAM에 들어가지 않으면 지연이 크게 늘어난다고 경고합니다. 이 경우 "메모리가 부족한 것"이 오류로 나오지 않고 지연으로 나옵니다.
 
@@ -132,7 +133,7 @@ shard는 데이터를 조각으로 나눠 여러 노드에 흩는 것이고 repl
 최종 크기만 맞춰서는 부족합니다. 색인을 만드는 동안 더 먹습니다.
 
 - **index build peak**: HNSW를 만드는 동안 그래프를 메모리에서 키웁니다. 원본 벡터와 그래프가 함께 RAM에 있어야 하는 구현이 많습니다. Milvus 공식 문서는 `efConstruction`이 크면 빌드 시 메모리 사용이 늘어난다고 적습니다.
-- **merge / compaction**: Lucene 계열(Elasticsearch, OpenSearch)과 LSM(log-structured merge) 구조의 DB는 작은 segment를 큰 segment로 합칩니다. 합치는 동안 옛 segment와 새 segment가 함께 디스크에 있어서 일시적으로 2배 가까이 필요합니다. Elasticsearch의 force merge API(segment를 지정한 개수까지 강제로 합치는 기능) 문서는 `max_num_segments`를 1로 하면 해당 shard 크기의 최대 3배까지 여유 공간이 필요할 수 있다고 적습니다. 문서는 쓰기가 끝난 읽기 전용 인덱스에만 force merge를 권합니다.
+- **merge / <Term k="compaction (segment)">compaction</Term>**: <Term>Lucene</Term> 계열(Elasticsearch, OpenSearch)과 LSM(log-structured merge) 구조의 DB는 작은 segment를 큰 segment로 합칩니다. 합치는 동안 옛 segment와 새 segment가 함께 디스크에 있어서 일시적으로 2배 가까이 필요합니다. Elasticsearch의 force merge API(segment를 지정한 개수까지 강제로 합치는 기능) 문서는 `max_num_segments`를 1로 하면 해당 shard 크기의 최대 3배까지 여유 공간이 필요할 수 있다고 적습니다. 문서는 쓰기가 끝난 읽기 전용 인덱스에만 force merge를 권합니다.
 - **대량 적재**: 백만 단위로 한꺼번에 넣으면 segment가 많이 생겨 합치기가 몰립니다. [대량 색인](./ingestion-pipeline.md)에서 다룹니다.
 
 여유율(headroom)은 이 일시적 증가와 OS 캐시, 운영 중 쓰기를 위한 몫입니다. Qdrant 공식 capacity planning은 최종 RAM과 디스크 합계에 약 20%를 더하라고 안내합니다(합계 × 1.2). 이 20%는 하나의 출발점이고 쓰기가 잦거나 force merge를 하는 인덱스는 더 잡고 실측으로 확인합니다.
@@ -179,7 +180,7 @@ shard는 데이터를 조각으로 나눠 여러 노드에 흩는 것이고 repl
 
 ## 실무 절차
 
-1. 벡터 수를 추정합니다. 문서 수 × 문서당 청크 수입니다. 청크 수는 [청킹](../chunking.md) 설정(크기, overlap)에 따라 달라지므로 샘플 문서 100건을 실제 설정으로 잘라 평균을 구합니다. 증가율도 같이 적어 1년 뒤 수를 잡습니다.
+1. 벡터 수를 추정합니다. 문서 수 × 문서당 청크 수입니다. 청크 수는 [청킹](../chunking.md) 설정(크기, <Term k="오버랩">overlap</Term>)에 따라 달라지므로 샘플 문서 100건을 실제 설정으로 잘라 평균을 구합니다. 증가율도 같이 적어 1년 뒤 수를 잡습니다.
 2. 후보 설정마다 GB를 계산합니다. 위 표를 복제해 차원, 저장 형태, `M`, 원본 보관 여부, 복제본 수를 바꿔 RAM과 디스크를 따로 채웁니다.
 3. 소규모 샘플로 실측해 계산과 비교합니다. 10만~100만 개를 실제 설정으로 색인한 뒤 크기를 읽습니다.
 4. 여유율을 더합니다. 빌드 peak와 merge 여유를 포함해 최소 20%부터 시작하고 실측이 계산보다 크면 그 비율만큼 올립니다.

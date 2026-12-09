@@ -10,25 +10,26 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import PrefillDecodeFlow from '@site/src/components/viz/inference/i1/PrefillDecodeFlow';
 import PrefillDecodeTimeBars from '@site/src/components/viz/inference/i1/PrefillDecodeTimeBars';
+import Term from '@site/src/components/Term';
 
-LLM 서빙은 두 구간으로 나뉩니다. prompt의 token을 한꺼번에 읽는 구간이 prefill이고, 그다음부터 token을 하나씩 이어 쓰는 구간이 decode입니다. 응답이 느릴 때 어느 구간이 느린지에 따라 고칠 곳이 완전히 달라집니다.
+<Term>LLM</Term> 서빙은 두 구간으로 나뉩니다. <Term>prompt</Term>의 <Term>token</Term>을 한꺼번에 읽는 구간이 prefill이고, 그다음부터 token을 하나씩 이어 쓰는 구간이 decode입니다. 응답이 느릴 때 어느 구간이 느린지에 따라 고칠 곳이 완전히 달라집니다.
 
 - **지연 시간**: 첫 token이 나오기까지의 시간(TTFT)은 prefill이, token 사이의 간격(TPOT)은 decode가 정합니다.
-- **에이전트 루프**: 단계마다 쌓인 기록 전체를 다시 읽으므로, 짧은 답을 내는 단계에서도 prefill이 시간의 큰 몫을 차지할 수 있습니다.
+- **<Term>에이전트 루프</Term>**: 단계마다 쌓인 기록 전체를 다시 읽으므로, 짧은 답을 내는 단계에서도 prefill이 시간의 큰 몫을 차지할 수 있습니다.
 - **입력과 출력의 단가 차이**: 입력 token과 출력 token의 요금은 두 구간의 계산 방식 차이 때문에 다릅니다.
-- **prompt caching**: 앞부분이 같으면 prefill을 건너뜁니다. → [프롬프트 캐싱](./prompt-caching.md)
+- **<Term>prompt caching</Term>**: 앞부분이 같으면 prefill을 건너뜁니다. → [프롬프트 캐싱](./prompt-caching.md)
 
 ## 배경
 
-LLM은 token을 하나씩 이어 쓰고([다음 token](../nlp/next-token.md)), 새 token 하나를 만들려면 그 앞의 모든 token을 읽어야 합니다. 그래서 서빙에는 성격이 다른 일이 둘 생깁니다. 사용자가 보낸 prompt를 읽는 일은 token이 이미 다 주어져 있어서 한꺼번에 처리할 수 있습니다. 답을 쓰는 일은 다음 token이 앞 token을 고른 뒤에야 정해져서 하나씩 순서대로 할 수밖에 없습니다. 앞의 일이 prefill, 뒤의 일이 decode입니다.
+LLM은 token을 하나씩 이어 쓰고([다음 token](../nlp/next-token.md)), 새 token 하나를 만들려면 그 앞의 모든 token을 읽어야 합니다. 그래서 서빙에는 성격이 다른 일이 둘 생깁니다. 사용자가 보낸 prompt를 읽는 일은 token이 이미 다 주어져 있어서 한꺼번에 처리할 수 있습니다. 답을 쓰는 일은 <Term>다음 token</Term>이 앞 token을 고른 뒤에야 정해져서 하나씩 순서대로 할 수밖에 없습니다. 앞의 일이 prefill, 뒤의 일이 decode입니다.
 
-모델을 한 번 돌린다는 것은 가중치(모델이 학습으로 얻은 숫자 묶음)를 메모리에서 읽어 token의 숫자에 곱하는 일입니다. 70억 파라미터 모델은 수 하나를 2바이트로 저장하는 bfloat16 형식에서 14GB입니다. 같은 모델이 prompt 4 token을 읽는 prefill과 이어서 token을 하나씩 쓰는 decode를 아래 그림에 나란히 놓았습니다.
+모델을 한 번 돌린다는 것은 <Term>가중치</Term>(모델이 학습으로 얻은 숫자 묶음)를 메모리에서 읽어 token의 숫자에 곱하는 일입니다. 70억 <Term>파라미터</Term> 모델은 수 하나를 2바이트로 저장하는 <Term>bfloat16</Term> 형식에서 14GB입니다. 같은 모델이 prompt 4 token을 읽는 prefill과 이어서 token을 하나씩 쓰는 decode를 아래 그림에 나란히 놓았습니다.
 
 <PrefillDecodeFlow />
 
 prefill은 모델 한 번에 token 4개를 함께 처리하고 decode는 token마다 모델을 한 번씩 돌립니다. 이 차이가 뒤에서 시간 차이의 이유가 됩니다.
 
-두 구간은 KV cache로 이어집니다. 그림의 보라색 칸이 KV cache입니다. prefill이 prompt를 읽으며 token마다 key와 value([셀프 어텐션](../nlp/self-attention.md)에서 어텐션 점수와 출력을 만드는 데 쓰는 값)를 만들어 GPU 메모리에 남깁니다. 앞 token의 key와 value는 뒤에 무엇이 붙어도 바뀌지 않습니다. 그래서 decode는 한 걸음마다 새 token의 몫만 계산해 덧붙이고(주황색 칸) 앞의 것은 남겨 둔 값을 읽습니다. 그 계산과 메모리는 [KV 캐시](./kv-cache.md)에서 다룹니다.
+두 구간은 <Term>KV cache</Term>로 이어집니다. 그림의 보라색 칸이 KV cache입니다. prefill이 prompt를 읽으며 token마다 <Term>key</Term>와 <Term>value</Term>([셀프 어텐션](../nlp/self-attention.md)에서 <Term>어텐션</Term> 점수와 출력을 만드는 데 쓰는 값)를 만들어 <Term>GPU</Term> 메모리에 남깁니다. 앞 token의 key와 value는 뒤에 무엇이 붙어도 바뀌지 않습니다. 그래서 decode는 한 걸음마다 새 token의 몫만 계산해 덧붙이고(주황색 칸) 앞의 것은 남겨 둔 값을 읽습니다. 그 계산과 메모리는 [KV 캐시](./kv-cache.md)에서 다룹니다.
 
 ## 계산
 
@@ -50,7 +51,7 @@ token 하나당 걸리는 시간은 prefill이 decode보다 훨씬 짧습니다.
 에이전트 한 단계  30,000     80     3.0초      80 × 25ms =  2.0초     5.0초
 ```
 
-이 표를 같은 눈금의 막대로 그리면 아래와 같습니다. 파랑이 prefill, 주황이 decode입니다. 아래 두 줄은 에이전트 한 단계를 고치는 두 가지 방법을 더한 것입니다.
+이 표를 같은 눈금의 막대로 그리면 아래와 같습니다. 파랑이 prefill, 주황이 decode입니다. 아래 두 줄은 <Term>에이전트</Term> 한 단계를 고치는 두 가지 방법을 더한 것입니다.
 
 <PrefillDecodeTimeBars />
 
@@ -74,15 +75,15 @@ prefill 때문인지 확인하려면 같은 요청을 입력 길이만 바꿔 �
 - **입력 token 수**: 이미지 한 장은 수백에서 수천 token이 되기도 해서 생각보다 입력이 훨씬 긴 경우가 많습니다. → [VLM](../deep-learning/vlm.md)
 - **캐시에서 읽은 token 수**: 0이면 매번 처음부터 prefill하고 있다는 뜻입니다. 필드 이름은 제공사마다 다릅니다. → [프롬프트 캐싱](./prompt-caching.md)
 
-출력 쪽도 usage로 확인합니다. 추론 모델은 화면에 보이지 않는 생각 token도 출력 token으로 세므로, 보이는 답이 짧아도 decode가 길 수 있습니다. → [추론 모델](./reasoning-models.md)
+출력 쪽도 usage로 확인합니다. <Term>추론 모델</Term>은 화면에 보이지 않는 생각 token도 출력 token으로 세므로, 보이는 답이 짧아도 decode가 길 수 있습니다. → [추론 모델](./reasoning-models.md)
 
-모델 서버를 직접 운영하면 vLLM 같은 엔진이 TTFT와 token 간격을 지표로 내주므로 대시보드에서 바로 볼 수 있습니다. 이때 엔진이 prefill과 decode를 한 회전에 섞어 돌리므로 한 사용자의 긴 prompt가 다른 사용자의 token 간격을 벌리기도 합니다. → [컨티뉴어스 배칭](./serving.md), [KV 캐시의 증상](./kv-cache.md#에이전트와-서빙에서-보이는-증상)
+모델 서버를 직접 운영하면 <Term>vLLM</Term> 같은 엔진이 TTFT와 token 간격을 지표로 내주므로 대시보드에서 바로 볼 수 있습니다. 이때 엔진이 prefill과 decode를 한 회전에 섞어 돌리므로 한 사용자의 긴 prompt가 다른 사용자의 token 간격을 벌리기도 합니다. → [컨티뉴어스 배칭](./serving.md), [KV 캐시의 증상](./kv-cache.md#에이전트와-서빙에서-보이는-증상)
 
 ## 구간별로 줄이는 방법
 
 TTFT가 문제라면 prefill에서 읽을 token을 줄입니다.
 
-- **prompt caching**: system prompt, 도구 정의, 긴 문서처럼 매번 같은 내용을 앞에 두고 현재 시각이나 사용자 이름처럼 바뀌는 값은 뒤에 둡니다. 앞부분이 한 글자라도 바뀌면 그 뒤는 전부 다시 계산합니다.
+- **prompt caching**: <Term>system prompt</Term>, 도구 정의, 긴 문서처럼 매번 같은 내용을 앞에 두고 현재 시각이나 사용자 이름처럼 바뀌는 값은 뒤에 둡니다. 앞부분이 한 글자라도 바뀌면 그 뒤는 전부 다시 계산합니다.
 - **쌓이는 기록 정리**: 오래된 도구 결과를 지우거나 요약합니다. → [컨텍스트 엔지니어링](../agent/context-engineering.md)
 - **넣는 양 조절**: 검색 결과 개수를 줄이고 이미지 해상도는 읽어야 할 글자가 깨지지 않을 만큼만 남깁니다.
 
@@ -107,7 +108,7 @@ TPOT와 출력 길이가 문제라면 decode 쪽을 줄입니다.
 4. decode 쪽은 출력을 줄임
    - 간결한 지시, `max_tokens`, 불필요한 필드 제거, 생각 예산. 보이지 않는 생각 token도 decode 시간
 5. 두 구간을 잇는 KV cache는 메모리를 씀
-   - 긴 context와 많은 동시 요청이 GPU 메모리를 채우고 모자라면 대기나 재계산으로 TTFT가 늘어남 → [KV 캐시](./kv-cache.md)
+   - 긴 <Term>context</Term>와 많은 동시 요청이 GPU 메모리를 채우고 모자라면 대기나 재계산으로 TTFT가 늘어남 → [KV 캐시](./kv-cache.md)
 
 ## 퀴즈
 

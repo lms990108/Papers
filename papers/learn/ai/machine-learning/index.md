@@ -6,15 +6,16 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
-머신러닝은 규칙을 글로 쓰는 대신, 입력과 정답이 붙은 쌍으로 함수 안의 수를 정하는 방법입니다. 그 수를 파라미터라고 부릅니다.
+머신러닝은 규칙을 글로 쓰는 대신, 입력과 정답이 붙은 쌍으로 함수 안의 수를 정하는 방법입니다. 그 수를 <Term>파라미터</Term>라고 부릅니다.
 
 에이전트를 만들 때 이미 머신러닝의 결과물을 쓰고 있습니다.
 
-- **LLM**: 다음 token을 맞히는 문제로 파라미터 수십억 개를 정한 모델입니다. API 호출은 학습이 끝난 모델을 쓰는 일입니다. → [다음 token](../nlp/next-token.md)
-- **임베딩 모델과 reranker**: RAG에서 문서를 찾고 순서를 매기는 모델도 같은 방식으로 만들었습니다.
-- **분류, 라우팅, guardrail**: 요청을 분류하거나 위험한 출력을 걸러 내는 작은 모델이 흔합니다. → [로지스틱 회귀](./logistic-regression.md)
-- **평가**: 정답이 붙은 평가 세트로 점수를 내고 prompt를 고르는 일은 머신러닝의 검증 방법 그대로입니다. → [데이터 분리](./data-split.md)
+- **<Term>LLM</Term>**: 다음 <Term>token</Term>을 맞히는 문제로 파라미터 수십억 개를 정한 모델입니다. API 호출은 학습이 끝난 모델을 쓰는 일입니다. → [다음 token](../nlp/next-token.md)
+- **<Term>임베딩</Term> 모델과 <Term>reranker</Term>**: <Term>RAG</Term>에서 문서를 찾고 순서를 매기는 모델도 같은 방식으로 만들었습니다.
+- **<Term>분류</Term>, <Term k="routing">라우팅</Term>, <Term k="가드레일">guardrail</Term>**: 요청을 분류하거나 위험한 출력을 걸러 내는 작은 모델이 흔합니다. → [로지스틱 회귀](./logistic-regression.md)
+- **평가**: 정답이 붙은 <Term k="eval 세트">평가 세트</Term>로 점수를 내고 <Term>prompt</Term>를 고르는 일은 머신러닝의 검증 방법 그대로입니다. → [데이터 분리](./data-split.md)
 
 ## 규칙 대신 파라미터
 
@@ -40,11 +41,11 @@ s = w_1 x_1 + w_2 x_2
 
 1. 학습과 추론은 다른 단계
    - 학습(training)은 파라미터를 정하는 단계, 추론(inference)은 정한 뒤 새 입력에 답을 내는 단계
-   - 에이전트 개발자가 하는 일은 거의 추론. prompt를 바꾸고 예시를 넣어도 파라미터는 안 바뀌고, 바꾸는 일은 fine-tuning(정답 쌍으로 학습을 더 하는 일)뿐
-2. 학습 데이터를 맞힌다고 새 입력도 맞히지 않음
+   - 에이전트 개발자가 하는 일은 거의 추론. prompt를 바꾸고 예시를 넣어도 파라미터는 안 바뀌고, 바꾸는 일은 <Term>fine-tuning</Term>(정답 쌍으로 학습을 더 하는 일)뿐
+2. <Term>학습 데이터</Term>를 맞힌다고 새 입력도 맞히지 않음
    - 학습 데이터를 모두 맞히는 파라미터 조합이 여럿(정수 -2~2만 봐도 여섯 쌍: \(w_1\)은 1, 2 중 하나이고 \(w_2\)는 -2, -1, 0 중 하나)이고, 새 리뷰에서는 달라질 수 있음
    - 학습에 쓰지 않은 데이터를 따로 둠. → [데이터 분리](./data-split.md)
-3. 레이블(정답)이 틀리면 틀린 채로 배움
+3. <Term>레이블</Term>(정답)이 틀리면 틀린 채로 배움
    - 비꼬는 "최고네요"에 긍정이 붙어 있으면 모델은 그 답을 따라감
    - 데이터 양보다 레이블 품질이 먼저. fine-tuning 데이터와 평가 세트도 같음
 
@@ -52,17 +53,17 @@ s = w_1 x_1 + w_2 x_2
 
 - [지도 학습](./supervised-learning.md): 입력과 레이블 쌍으로 배우는 학습, 분류와 회귀
 - [회귀](./regression.md): 이름의 유래와 평균으로 돌아가는 현상
-- [선형 회귀](./linear-regression.md): 직선과 평균 제곱 오차
+- [선형 회귀](./linear-regression.md): 직선과 <Term k="MSE">평균 제곱 오차</Term>
 - [로지스틱 회귀](./logistic-regression.md): 시그모이드와 cross entropy
-- [소프트맥스](./softmax.md): 점수를 비율로 바꾸는 함수와 temperature
-- [퍼셉트론](./perceptron.md): 부호만 보는 단위와 XOR(직선 하나로 못 가르는 예)
+- [소프트맥스](./softmax.md): 점수를 비율로 바꾸는 함수와 <Term>temperature</Term>
+- [퍼셉트론](./perceptron.md): 부호만 보는 단위와 <Term>XOR</Term>(직선 하나로 못 가르는 예)
 - [데이터 분리](./data-split.md): train, validation, test
-- [판별 학습](./discriminative-learning.md): 오답을 같이 보는 오차
+- [판별 학습](./discriminative-learning.md): 오답을 같이 보는 <Term>오차</Term>
 - [MNIST](./mnist.md): 비교용 데이터 집합과 오류 읽기
-- [부스팅](./boosting.md): 앞 모델이 틀린 곳에 집중해 여러 모델을 합치는 앙상블
-- [서포트 벡터 머신](./svm.md): 여백이 가장 큰 직선과 커널(직선으로 안 갈리는 데이터를 다루는 계산)
+- [부스팅](./boosting.md): 앞 모델이 틀린 곳에 집중해 여러 모델을 합치는 <Term>앙상블</Term>
+- [서포트 벡터 머신](./svm.md): <Term>여백</Term>이 가장 큰 직선과 <Term k="kernel (SVM)">커널</Term>(직선으로 안 갈리는 데이터를 다루는 계산)
 - [은닉 마르코프 모델](./hmm.md): 보이지 않는 상태의 열
-- [비터비](./viterbi.md): 상태를 시각별로 늘어놓은 격자에서 가장 좋은 경로 하나
+- [비터비](./viterbi.md): 상태를 시각별로 늘어놓은 <Term>격자</Term>에서 가장 좋은 경로 하나
 - [전방 알고리즘](./forward-algorithm.md): 격자의 모든 경로 합
 
 ## 퀴즈

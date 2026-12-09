@@ -10,15 +10,16 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import SpeculativeDraftersSequentialLimit from '@site/src/components/viz/trends/SpeculativeDraftersSequentialLimit';
 import SpeculativeDraftersSeqVsBlock from '@site/src/components/viz/trends/SpeculativeDraftersSeqVsBlock';
+import Term from '@site/src/components/Term';
 
-drafter는 speculative decoding에서 token을 먼저 제안하는 쪽이고, 그 token을 검증하는 큰 모델은 target이라 부릅니다. [효율적 추론](./efficient-inference.md)에서는 작은 draft 모델 하나로 설명했습니다(그 문서의 그림에서 한 step이 일반 디코드와 같은 시간 축에 어떻게 놓이는지 볼 수 있습니다). 하지만 최신 논문의 drafter는 구조가 여러 가지로 나뉩니다. 이 페이지는 그 구조를 나누는 기준 세 가지를 다룹니다. 한 step에 몇 token을 얻는가(수용 길이), drafter를 어디서 만드는가, drafter가 target의 context를 어떻게 아는가입니다. 2026년 11월 기준 정리이고 논문과 엔진 이름은 예시입니다.
+drafter는 <Term>speculative decoding</Term>에서 <Term>token</Term>을 먼저 제안하는 쪽이고, 그 token을 검증하는 큰 모델은 target이라 부릅니다. [효율적 추론](./efficient-inference.md)에서는 작은 <Term>draft 모델</Term> 하나로 설명했습니다(그 문서의 그림에서 한 step이 일반 디코드와 같은 시간 축에 어떻게 놓이는지 볼 수 있습니다). 하지만 최신 논문의 drafter는 구조가 여러 가지로 나뉩니다. 이 페이지는 그 구조를 나누는 기준 세 가지를 다룹니다. 한 step에 몇 token을 얻는가(수용 길이), drafter를 어디서 만드는가, drafter가 target의 <Term>context</Term>를 어떻게 아는가입니다. 2026년 11월 기준 정리이고 논문과 엔진 이름은 예시입니다.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
-- **서빙 엔진의 speculative 옵션**: vLLM이나 SGLang에서 draft 모델, EAGLE, MTP 중 무엇을 고르는지에 따라 필요한 파일과 메모리가 다릅니다.
+- **서빙 엔진의 speculative 옵션**: <Term>vLLM</Term>이나 <Term>SGLang</Term>에서 draft 모델, EAGLE, MTP 중 무엇을 고르는지에 따라 필요한 파일과 메모리가 다릅니다.
 - **모델 카드의 MTP 표기**: DeepSeek-V3 계열 모델은 추측 디코딩에 쓸 수 있는 모듈을 함께 배포합니다. → [MoE](./moe.md)
 - **긴 context의 에이전트 작업**: 짧은 benchmark에서 잰 속도 향상이 긴 context에서 그대로 나오지 않을 수 있습니다.
-- **동시 요청 한도**: drafter가 자기 KV cache를 가지면 그만큼 받을 수 있는 요청이 줄어듭니다. → [KV 캐시](./kv-cache.md)
+- **동시 요청 한도**: drafter가 자기 <Term>KV cache</Term>를 가지면 그만큼 받을 수 있는 요청이 줄어듭니다. → [KV 캐시](./kv-cache.md)
 
 ## 한계
 
@@ -54,13 +55,13 @@ T_{\text{tok}} = \frac{T_{\text{draft}} + T_{\text{verify}}}{\tau} = \frac{0.5 +
 
 drafter는 크게 세 갈래로 만듭니다.
 
-- **별도의 작은 언어 모델**: 같은 계열의 작은 모델(예: 큰 모델 70B에 작은 모델 1B)을 그대로 씁니다. target을 건드리지 않아도 되지만 target의 내부 상태를 보지 못해서 \(\alpha\)가 낮아지기 쉽습니다.
-- **target의 hidden state를 받는 가벼운 head**: EAGLE(Li 외, 2024)가 대표입니다. target의 마지막에서 두 번째 층 출력(feature)과, 한 칸 앞선 token의 embedding을 이어 붙여 입력으로 씁니다. 안에는 FC 층 하나와 decoder 층 하나만 있고 embedding과 LM head(마지막 hidden state를 token 점수로 바꾸는 층)는 target의 것을 그대로 가져와 씁니다. 논문 표로는 7B target에 학습할 파라미터가 0.24B입니다. 제안은 여전히 feature를 하나씩 이어서 만듭니다.
-- **target에 붙은 multi-token prediction(MTP) 모듈**: DeepSeek-V3 보고서는 학습 때 다음 token뿐 아니라 그 뒤 token도 예측하게 하는 모듈 \(D\)개를 순차로 붙인다고 설명합니다. 각 모듈은 embedding과 출력 head를 본체와 공유하고 앞 깊이의 표현과 뒤 token의 embedding을 이어 붙여 예측합니다. 원래 목적은 학습 신호를 늘리는 것이고 추론 때는 모듈을 버리거나 speculative decoding의 drafter로 재사용할 수 있다고 보고서가 밝힙니다. 두 번째 token의 acceptance는 주제에 따라 85%에서 90%였고 TPS(초당 생성 token 수)가 1.8배였다고 보고했습니다.
+- **별도의 작은 <Term>언어 모델</Term>**: 같은 계열의 작은 모델(예: 큰 모델 70B에 작은 모델 1B)을 그대로 씁니다. target을 건드리지 않아도 되지만 target의 내부 상태를 보지 못해서 \(\alpha\)가 낮아지기 쉽습니다.
+- **target의 hidden state를 받는 가벼운 head**: EAGLE(Li 외, 2024)가 대표입니다. target의 마지막에서 두 번째 <Term>층</Term> 출력(feature)과, 한 칸 앞선 token의 embedding을 이어 붙여 입력으로 씁니다. 안에는 FC 층 하나와 decoder 층 하나만 있고 embedding과 LM head(마지막 hidden state를 token 점수로 바꾸는 층)는 target의 것을 그대로 가져와 씁니다. 논문 표로는 7B target에 학습할 <Term>파라미터</Term>가 0.24B입니다. 제안은 여전히 feature를 하나씩 이어서 만듭니다.
+- **target에 붙은 multi-token prediction(MTP) 모듈**: DeepSeek-V3 보고서는 학습 때 <Term>다음 token</Term>뿐 아니라 그 뒤 token도 예측하게 하는 모듈 \(D\)개를 순차로 붙인다고 설명합니다. 각 모듈은 embedding과 출력 head를 본체와 공유하고 앞 깊이의 표현과 뒤 token의 embedding을 이어 붙여 예측합니다. 원래 목적은 학습 신호를 늘리는 것이고 추론 때는 모듈을 버리거나 speculative decoding의 drafter로 재사용할 수 있다고 보고서가 밝힙니다. 두 번째 token의 <Term>acceptance</Term>는 주제에 따라 85%에서 90%였고 TPS(초당 생성 token 수)가 1.8배였다고 보고했습니다.
 
 ### 순서대로 제안하기와 한 번에 채우기
 
-지금까지는 drafter가 token을 하나씩 이어서 제안했습니다(autoregressive drafter). 제안이 \(k\)개면 drafter를 \(k\)번 돌립니다. block-parallel drafter는 한 번의 forward로 \(k\)칸을 동시에 채웁니다. DFlash는 diffusion 방식(가려 둔 칸을 한꺼번에 채워 넣는 생성 방식)의 block drafter이고 논문에 따르면 target이 방금 확정한 token을 anchor로 첫 칸에 두고 나머지 칸은 mask로 채워 한 번에 예측합니다. block 크기는 기본 16이었고 Llama 3.1용은 10이었습니다.
+지금까지는 drafter가 token을 하나씩 이어서 제안했습니다(autoregressive drafter). 제안이 \(k\)개면 drafter를 \(k\)번 돌립니다. block-parallel drafter는 한 번의 <Term>forward</Term>로 \(k\)칸을 동시에 채웁니다. DFlash는 <Term>diffusion</Term> 방식(가려 둔 칸을 한꺼번에 채워 넣는 생성 방식)의 block drafter이고 논문에 따르면 target이 방금 확정한 token을 anchor로 첫 칸에 두고 나머지 칸은 mask로 채워 한 번에 예측합니다. block 크기는 기본 16이었고 Llama 3.1용은 10이었습니다.
 
 ```text
 autoregressive    [t0] → d1 → d2 → d3 → d4 → d5      forward 5번, 앞 칸이 뒤 칸의 입력
@@ -90,7 +91,7 @@ T_tok = (0.1 + 1) / 3.232 ≈ 0.340   → 일반 디코드의 1 / 0.340 ≈ 2.94
 
 ### drafter가 context를 얻는 세 방법
 
-drafter가 target의 hidden state를 쓴다 해도, 그것이 drafter 안에 어떻게 들어가느냐가 갈립니다. 아래 메모리는 [KV 캐시](./kv-cache.md)의 공식으로 계산합니다. target은 층 32, KV 헤드 8, 헤드 크기 128, bfloat16이라 token당 \(2 \times 32 \times 8 \times 128 \times 2 = 128\)KiB입니다. drafter는 3층이고 KV 헤드 구성이 같다고 두면 token당 \(2 \times 3 \times 8 \times 128 \times 2 = 12\)KiB입니다.
+drafter가 target의 hidden state를 쓴다 해도, 그것이 drafter 안에 어떻게 들어가느냐가 갈립니다. 아래 메모리는 [KV 캐시](./kv-cache.md)의 공식으로 계산합니다. target은 층 32, KV 헤드 8, 헤드 크기 128, <Term>bfloat16</Term>이라 token당 \(2 \times 32 \times 8 \times 128 \times 2 = 128\)KiB입니다. drafter는 3층이고 KV 헤드 구성이 같다고 두면 token당 \(2 \times 3 \times 8 \times 128 \times 2 = 12\)KiB입니다.
 
 | 방식 | 동작 | drafter 쪽 token당 cache |
 | --- | --- | --- |
@@ -112,11 +113,11 @@ context     읽을 양(128KiB × token)   읽기 시간   순차 drafter 5번
 
 ### 서빙에서 생기는 일
 
-KV injection drafter는 자기 cache가 요청마다 쌓입니다. [KV 캐시](./kv-cache.md)의 56GB 캐시 몫에서 8,000 token 요청은 target만이면 token당 128KiB라 약 1.05GB이고 약 53개를 받습니다. drafter 12KiB를 더하면 token당 140KiB, 요청당 약 1.15GB라 약 48개입니다(drafter 가중치 메모리는 뺀 값). drafter가 3층이어도 cache가 요청 수와 context에 비례하므로 동시 요청이 9% 줄어듭니다. H-Spec 논문도 block drafter의 별도 KV cache가 요청마다 메모리와 KV 쓰기 부담을 늘리고 동시 요청이 늘수록 커진다고 짚습니다.
+KV injection drafter는 자기 cache가 요청마다 쌓입니다. [KV 캐시](./kv-cache.md)의 56GB 캐시 몫에서 8,000 token 요청은 target만이면 token당 128KiB라 약 1.05GB이고 약 53개를 받습니다. drafter 12KiB를 더하면 token당 140KiB, 요청당 약 1.15GB라 약 48개입니다(drafter <Term>가중치</Term> 메모리는 뺀 값). drafter가 3층이어도 cache가 요청 수와 context에 비례하므로 동시 요청이 9% 줄어듭니다. H-Spec 논문도 block drafter의 별도 KV cache가 요청마다 메모리와 KV 쓰기 부담을 늘리고 동시 요청이 늘수록 커진다고 짚습니다.
 
-prefix caching과의 관계도 있습니다. 같은 앞부분을 가진 요청이 cache를 공유해야 하는데 drafter의 cache가 따로 놓이면 target은 적중해도 drafter 쪽은 그 위치를 새로 만들어야 합니다. SGLang 팀은 요청들이 radix cache를 공유하게 하려고 draft의 KV projection을 draft forward보다 먼저 돌리는 방식(immediate materialization)을 썼다고 설명합니다.
+<Term k="prefix cache">prefix caching</Term>과의 관계도 있습니다. 같은 앞부분을 가진 요청이 cache를 공유해야 하는데 drafter의 cache가 따로 놓이면 target은 적중해도 drafter 쪽은 그 위치를 새로 만들어야 합니다. SGLang 팀은 요청들이 <Term>radix cache</Term>를 공유하게 하려고 draft의 KV projection을 draft forward보다 먼저 돌리는 방식(immediate materialization)을 썼다고 설명합니다.
 
-[컨티뉴어스 배칭](./serving.md)의 disaggregation에서는 prefill 기계가 만든 cache를 decode 기계로 넘깁니다. KV injection drafter의 cache는 target의 hidden state에서 만들어지므로 prompt 위치의 것은 prefill 쪽에서만 재료가 나옵니다. 그래서 target의 cache와 함께 drafter의 cache나 그 재료도 넘겨야 하는지가 새 질문이 됩니다. 이 조합을 다룬 논문이나 공식 자료는 이번에 확인하지 못했으므로, 쓰려는 엔진이 이 경로를 지원하는지는 그 엔진의 문서로 확인해야 합니다.
+[컨티뉴어스 배칭](./serving.md)의 disaggregation에서는 <Term>prefill</Term> 기계가 만든 cache를 <Term>decode</Term> 기계로 넘깁니다. KV injection drafter의 cache는 target의 hidden state에서 만들어지므로 <Term>prompt</Term> 위치의 것은 prefill 쪽에서만 재료가 나옵니다. 그래서 target의 cache와 함께 drafter의 cache나 그 재료도 넘겨야 하는지가 새 질문이 됩니다. 이 조합을 다룬 논문이나 공식 자료는 이번에 확인하지 못했으므로, 쓰려는 엔진이 이 경로를 지원하는지는 그 엔진의 문서로 확인해야 합니다.
 
 ### 긴 context에서는
 

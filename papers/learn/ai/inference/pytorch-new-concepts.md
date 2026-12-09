@@ -9,21 +9,22 @@ import Quiz from '@site/src/components/viz/Quiz';
 import PytorchKernelTrips from '@site/src/components/viz/inference/PytorchKernelTrips';
 import PytorchBlockSkip from '@site/src/components/viz/inference/PytorchBlockSkip';
 import PytorchLogitsChunks from '@site/src/components/viz/inference/PytorchLogitsChunks';
+import Term from '@site/src/components/Term';
 
-PyTorch는 LLM의 학습 코드와 많은 서빙 엔진이 올라가는 라이브러리입니다. 최근 릴리스에는 메모리를 덜 옮기며 같은 계산을 하게 해 주는 기능이 계속 들어왔습니다. 에이전트 개발자가 이 기능을 직접 쓸 일은 적습니다. 이 문서에서는 내가 쓰는 모델과 서빙 엔진 뒤에서 무슨 일이 일어나는지 배경 지식으로 알아 둡니다. 2026년 11월 기준 정리입니다. 기능 이름과 상태는 릴리스마다 바뀌니 실제로 쓰기 전에 PyTorch 공식 릴리스 노트를 확인합니다.
+PyTorch는 <Term>LLM</Term>의 학습 코드와 많은 서빙 엔진이 올라가는 라이브러리입니다. 최근 릴리스에는 메모리를 덜 옮기며 같은 계산을 하게 해 주는 기능이 계속 들어왔습니다. <Term>에이전트</Term> 개발자가 이 기능을 직접 쓸 일은 적습니다. 이 문서에서는 내가 쓰는 모델과 서빙 엔진 뒤에서 무슨 일이 일어나는지 배경 지식으로 알아 둡니다. 2026년 11월 기준 정리입니다. 기능 이름과 상태는 릴리스마다 바뀌니 실제로 쓰기 전에 PyTorch 공식 릴리스 노트를 확인합니다.
 
 에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
-- **엔진과 모델의 릴리스 노트**: "FlexAttention", "torch.compile", "float8" 같은 말이 최적화 항목으로 나옵니다.
-- **자체 서빙**: PyTorch 위에서 도는 엔진(vLLM 등)의 로그와 옵션입니다. → [컨티뉴어스 배칭](./serving.md)
-- **fine-tuning**: vocabulary가 큰 모델이나 GPU 여러 장 설정에서 메모리 부족 오류가 납니다. → [post-training](../nlp/post-training.md)
+- **엔진과 모델의 릴리스 노트**: "FlexAttention", "torch.compile", "<Term>float8</Term>" 같은 말이 최적화 항목으로 나옵니다.
+- **자체 서빙**: PyTorch 위에서 도는 엔진(<Term>vLLM</Term> 등)의 로그와 옵션입니다. → [컨티뉴어스 배칭](./serving.md)
+- **<Term>fine-tuning</Term>**: <Term k="어휘">vocabulary</Term>가 큰 모델이나 <Term>GPU</Term> 여러 장 설정에서 메모리 부족 오류가 납니다. → [post-training](../nlp/post-training.md)
 - **에이전트 모델의 RL 학습 인프라**: 학습 쪽을 맡은 팀이 쓰는 도구입니다. 아래 분산 학습 항목이 이 배경입니다.
 
 ## 배경
 
-GPU에서는 계산보다 데이터를 옮기는 일에 시간이 더 가는 때가 많습니다. [프리필과 디코드](./prefill-decode.md)에서 본 decode가 그 예였습니다. 그래서 최근 기능은 대부분 "무엇을 메모리에 쓰고 읽느냐"를 줄이는 쪽입니다.
+GPU에서는 계산보다 데이터를 옮기는 일에 시간이 더 가는 때가 많습니다. [프리필과 디코드](./prefill-decode.md)에서 본 <Term>decode</Term>가 그 예였습니다. 그래서 최근 기능은 대부분 "무엇을 메모리에 쓰고 읽느냐"를 줄이는 쪽입니다.
 
-가장 기본이 되는 낭비는 연산마다 kernel(GPU에서 도는 함수 하나)이 따로 돌고 중간 결과가 메모리를 오가는 것입니다. kernel은 입력을 GPU 메모리에서 읽고 결과를 메모리에 씁니다. 작은 예로 `x * w + b` 뒤에 sigmoid를 붙인 계산을 봅니다. sigmoid는 값을 0과 1 사이로 눌러 주는 함수로 \(1 / (1 + e^{-z})\)입니다. 0은 0.5, 2는 약 0.88, -2는 약 0.12가 됩니다. x, w, b는 각각 100만 개 원소의 float32(4바이트) 텐서(숫자 배열)라서 하나가 4MB입니다. 그림 위쪽의 상자가 연산마다 따로 도는 kernel이고 아래쪽 막대가 GPU 메모리입니다. 화살표는 텐서를 읽거나 쓰는 한 번입니다.
+가장 기본이 되는 낭비는 연산마다 <Term k="kernel (GPU)">kernel</Term>(GPU에서 도는 함수 하나)이 따로 돌고 중간 결과가 메모리를 오가는 것입니다. kernel은 입력을 GPU 메모리에서 읽고 결과를 메모리에 씁니다. 작은 예로 `x * w + b` 뒤에 sigmoid를 붙인 계산을 봅니다. sigmoid는 값을 0과 1 사이로 눌러 주는 함수로 \(1 / (1 + e^{-z})\)입니다. 0은 0.5, 2는 약 0.88, -2는 약 0.12가 됩니다. x, w, b는 각각 100만 개 원소의 float32(4바이트) 텐서(숫자 배열)라서 하나가 4MB입니다. 그림 위쪽의 상자가 연산마다 따로 도는 kernel이고 아래쪽 막대가 GPU 메모리입니다. 화살표는 텐서를 읽거나 쓰는 한 번입니다.
 
 <PytorchKernelTrips />
 
@@ -33,7 +34,7 @@ GPU에서는 계산보다 데이터를 옮기는 일에 시간이 더 가는 때
 
 ### torch.compile: 연산을 묶어 메모리 왕복을 줄입니다
 
-PyTorch의 기본 실행은 연산마다 kernel을 따로 돌립니다. torch.compile은 파이썬 코드를 따라가며 PyTorch 연산을 잡아 내고 Inductor 컴파일러가 이어진 연산을 kernel 하나로 묶습니다. GPU용으로는 Triton(GPU kernel을 파이썬으로 쓰는 언어) 코드를 만듭니다. 지원하지 않는 파이썬 코드를 만나면 묶기가 거기서 끊깁니다(graph break).
+PyTorch의 기본 실행은 연산마다 kernel을 따로 돌립니다. torch.compile은 파이썬 코드를 따라가며 PyTorch 연산을 잡아 내고 Inductor 컴파일러가 이어진 연산을 kernel 하나로 묶습니다. GPU용으로는 <Term>Triton</Term>(GPU kernel을 파이썬으로 쓰는 언어) 코드를 만듭니다. 지원하지 않는 파이썬 코드를 만나면 묶기가 거기서 끊깁니다(<Term>graph break</Term>).
 
 ```python
 def f(x, w, b):
@@ -50,9 +51,9 @@ g = torch.compile(f)   # 첫 호출에서 컴파일하고 이후엔 재사용합
 
 ### FlexAttention: 어텐션 변형을 짧은 함수로 씁니다
 
-[어텐션](../nlp/attention.md)에서 본 가림은 점수 표에서 뒤 token의 점수를 아주 작은 값으로 바꾸는 일이었습니다. FlashAttention 같은 빠른 구현은 이 표를 통째로 메모리에 만들지 않고 block(작은 조각)으로 나눠 처리합니다. 대신 지원하는 가림과 편향이 정해져 있어서 sliding window(가까운 최근 token만 읽는 가림)와 문서 경계 가림을 섞은 새 변형은 kernel을 새로 써야 했습니다.
+[어텐션](../nlp/attention.md)에서 본 가림은 점수 표에서 뒤 <Term>token</Term>의 점수를 아주 작은 값으로 바꾸는 일이었습니다. <Term>FlashAttention</Term> 같은 빠른 구현은 이 표를 통째로 메모리에 만들지 않고 block(작은 조각)으로 나눠 처리합니다. 대신 지원하는 가림과 편향이 정해져 있어서 <Term>sliding window</Term>(가까운 최근 token만 읽는 가림)와 문서 경계 가림을 섞은 새 변형은 kernel을 새로 써야 했습니다.
 
-FlexAttention은 규칙을 파이썬 함수로 쓰면 torch.compile이 그 규칙이 들어간 어텐션 kernel을 만들고 backward(기울기 계산)도 자동으로 만듭니다. 함수는 두 종류입니다. `score_mod`는 점수를 고치는 함수이고 `mask_mod`는 (query 위치, key 위치)마다 "이 칸을 계산할까"를 True나 False로 답하는 함수입니다.
+FlexAttention은 규칙을 파이썬 함수로 쓰면 torch.compile이 그 규칙이 들어간 <Term>어텐션</Term> kernel을 만들고 backward(<Term>기울기</Term> 계산)도 자동으로 만듭니다. 함수는 두 종류입니다. `score_mod`는 점수를 고치는 함수이고 `mask_mod`는 (<Term>query</Term> 위치, <Term>key</Term> 위치)마다 "이 칸을 계산할까"를 True나 False로 답하는 함수입니다.
 
 ```python
 from torch.nn.attention.flex_attention import flex_attention, create_block_mask
@@ -65,7 +66,7 @@ block_mask = create_block_mask(sliding_causal, B=None, H=None, Q_LEN=1024, KV_LE
 out = flex_attention(query, key, value, block_mask=block_mask)
 ```
 
-`sliding_causal`은 두 조건이 모두 참인 칸만 계산하라는 뜻입니다. `q_idx >= kv_idx`는 뒤 token을 가리고, `q_idx - kv_idx <= WINDOW`는 가까운 2칸 밖을 가립니다. `b`와 `h`는 batch와 head 번호인데 이 규칙에서는 쓰지 않습니다. `create_block_mask`는 이 함수를 훑어 어느 block이 통째로 비는지 적어 둔 BlockMask를 만듭니다.
+`sliding_causal`은 두 조건이 모두 참인 칸만 계산하라는 뜻입니다. `q_idx >= kv_idx`는 뒤 token을 가리고, `q_idx - kv_idx <= WINDOW`는 가까운 2칸 밖을 가립니다. `b`와 `h`는 <Term>batch</Term>와 <Term>head</Term> 번호인데 이 규칙에서는 쓰지 않습니다. `create_block_mask`는 이 함수를 훑어 어느 block이 통째로 비는지 적어 둔 BlockMask를 만듭니다.
 
 token 6개로 줄여 보면 계산할 칸은 36칸 중 15칸입니다. 그림에서 파랑 칸이 `sliding_causal`이 True라고 답한 칸이고 가로가 kv, 세로가 q입니다.
 
@@ -77,17 +78,17 @@ token 6개로 줄여 보면 계산할 칸은 36칸 중 15칸입니다. 그림에
 
 ### Helion: kernel을 PyTorch 문법으로 씁니다
 
-Triton 같은 kernel 언어도 인덱스 계산, 가림 처리, 실행 격자 크기를 손으로 챙겨야 합니다. Helion은 PyTorch 연산을 tile(작은 조각) 단위로 쓰면 컴파일러가 Triton 코드로 바꾸는 파이썬 내장 언어입니다. 코드에서는 `hl.tile`이 일을 조각으로 나눕니다. 조각 크기와 warp 수 같은 설정은 첫 실행 때 후보를 실제로 돌려 보고 가장 빠른 것을 고릅니다(autotuning). 공식 문서는 이 탐색이 느리고 자원을 많이 쓰니, 운영에서는 미리 찾아 둔 설정을 쓰라고 권합니다. pytorch.org의 프로젝트 페이지는 Meta가 2026년 3월에 Linux Foundation에 기여했다고 적습니다.
+Triton 같은 kernel 언어도 인덱스 계산, 가림 처리, 실행 격자 크기를 손으로 챙겨야 합니다. <Term>Helion</Term>은 PyTorch 연산을 tile(작은 조각) 단위로 쓰면 컴파일러가 Triton 코드로 바꾸는 파이썬 내장 언어입니다. 코드에서는 `hl.tile`이 일을 조각으로 나눕니다. 조각 크기와 warp 수 같은 설정은 첫 실행 때 후보를 실제로 돌려 보고 가장 빠른 것을 고릅니다(autotuning). 공식 문서는 이 탐색이 느리고 자원을 많이 쓰니, 운영에서는 미리 찾아 둔 설정을 쓰라고 권합니다. pytorch.org의 프로젝트 페이지는 Meta가 2026년 3월에 Linux Foundation에 기여했다고 적습니다.
 
 ### float8: 가중치와 통신 바이트를 반으로 줄입니다
 
-float8은 수 하나를 1바이트로 저장하는 형식입니다. bfloat16(bf16, 2바이트) 대비 절반이라, 8B 파라미터 모델의 가중치는 16GB에서 8GB가 됩니다. 값을 표현할 범위가 좁아서 텐서마다 눈금(scale)을 하나 두는 방식 등으로 보정합니다. [효율적 추론](./efficient-inference.md)의 int8 눈금과 같은 발상입니다.
+float8은 수 하나를 1바이트로 저장하는 형식입니다. <Term>bfloat16</Term>(bf16, 2바이트) 대비 절반이라, 8B <Term>파라미터</Term> 모델의 <Term>가중치</Term>는 16GB에서 8GB가 됩니다. 값을 표현할 범위가 좁아서 텐서마다 눈금(scale)을 하나 두는 방식 등으로 보정합니다. [효율적 추론](./efficient-inference.md)의 <Term>int8</Term> 눈금과 같은 발상입니다.
 
-추론에서 저장 정밀도를 낮추는 이야기는 [효율적 추론](./efficient-inference.md)에 있고 여기서 볼 것은 학습에서 행렬 곱 자체를 float8로 하는 쪽입니다. 2025년 5월 PyTorch 블로그는 torchao의 float8 linear layer와 FSDP2의 float8 weight all-gather(GPU들이 가중치 조각을 모으는 통신)를 함께 써서 bf16과 손실 곡선이 맞는 학습을 했다고 보고했습니다. 그 글에서도 어텐션은 bf16으로 계산했습니다. 모든 연산이 float8이 되는 것은 아닙니다.
+추론에서 저장 정밀도를 낮추는 이야기는 [효율적 추론](./efficient-inference.md)에 있고 여기서 볼 것은 학습에서 행렬 곱 자체를 float8로 하는 쪽입니다. 2025년 5월 PyTorch 블로그는 torchao의 float8 linear layer와 <Term>FSDP2</Term>의 float8 weight <Term>all-gather</Term>(GPU들이 가중치 조각을 모으는 통신)를 함께 써서 bf16과 손실 곡선이 맞는 학습을 했다고 보고했습니다. 그 글에서도 어텐션은 bf16으로 계산했습니다. 모든 연산이 float8이 되는 것은 아닙니다.
 
 ### nn.LinearCrossEntropyLoss: logits 전체를 만들지 않습니다
 
-LLM 학습의 마지막은 hidden 벡터에 큰 행렬을 곱해 vocabulary 전체의 점수(logits)를 만들고 정답 token과 비교해 손실을 구하는 단계입니다. 한 step에 token 8,192개, vocabulary 128,000개라면 logits은 8,192 x 128,000 = 약 10억 개이고 bf16으로도 약 2.1GB입니다. float32로 올리면 4.2GB입니다. 손실 하나를 구하려고 이 표 전체를 한 번에 잡고 있는 셈입니다. 그림 위쪽이 이 표이고 아래쪽은 바로 뒤에 설명하는 조각내기입니다.
+LLM 학습의 마지막은 hidden 벡터에 큰 행렬을 곱해 vocabulary 전체의 점수(<Term>logits</Term>)를 만들고 정답 token과 비교해 손실을 구하는 단계입니다. 한 step에 token 8,192개, vocabulary 128,000개라면 logits은 8,192 x 128,000 = 약 10억 개이고 bf16으로도 약 2.1GB입니다. float32로 올리면 4.2GB입니다. 손실 하나를 구하려고 이 표 전체를 한 번에 잡고 있는 셈입니다. 그림 위쪽이 이 표이고 아래쪽은 바로 뒤에 설명하는 조각내기입니다.
 
 <PytorchLogitsChunks />
 
@@ -97,9 +98,9 @@ PyTorch 2.13(2026년 7월)의 `nn.LinearCrossEntropyLoss`는 이 두 단계를 �
 
 학습 인프라를 맡지 않는다면 이름만 알아 두면 됩니다. GPU 여러 장에 모델을 나누는 원리는 [병렬화](./parallel.md)에 있고 여기서는 새로 나온 쪽만 봅니다.
 
-FSDP2는 파라미터마다 첫 번째 차원을 따라 GPU들에 나눠 갖는 방식입니다. 나뉜 조각은 DTensor라는 "어떻게 나뉘었는지를 아는 텐서"입니다. 140GB 가중치를 4장에 나누면 평소에는 장당 35GB이고 층을 계산하기 직전에 all-gather로 그 층만 모았다가 쓰고 버립니다. 2.13에는 reduce-scatter(합한 기울기를 조각으로 나눠 돌려주는 통신)를 별도 통신 그룹으로 돌려 all-gather와 겹치게 하는 선택 기능이 들어왔습니다. 2.11에는 collective 통신(all-reduce처럼 GPU 여러 장이 함께 하는 통신)을 지나서도 역전파가 되는 기능이 들어왔습니다.
+FSDP2는 파라미터마다 첫 번째 차원을 따라 GPU들에 나눠 갖는 방식입니다. 나뉜 조각은 <Term>DTensor</Term>라는 "어떻게 나뉘었는지를 아는 텐서"입니다. 140GB 가중치를 4장에 나누면 평소에는 장당 35GB이고 <Term>층</Term>을 계산하기 직전에 all-gather로 그 층만 모았다가 쓰고 버립니다. 2.13에는 <Term>reduce-scatter</Term>(합한 기울기를 조각으로 나눠 돌려주는 통신)를 별도 통신 그룹으로 돌려 all-gather와 겹치게 하는 선택 기능이 들어왔습니다. 2.11에는 collective 통신(<Term>all-reduce</Term>처럼 GPU 여러 장이 함께 하는 통신)을 지나서도 <Term>역전파</Term>가 되는 기능이 들어왔습니다.
 
-Monarch는 다른 문제를 풉니다. 기존 방식은 같은 스크립트를 기계마다 하나씩 띄우고 각자 자기 시야로 판단하게 합니다. RL 후처리 학습처럼 생성, 보상 계산, 학습이 얽힌 작업은 이 방식으로 짜기 어렵습니다. Monarch는 스크립트 하나가 전체 GPU를 mesh(GPU와 프로세스를 배열처럼 묶은 것)로 다루게 합니다. 2025년 10월에 공개되었고 같은 블로그가 이 위에 RL 후처리 라이브러리 torchforge를 얹었다고 소개합니다.
+<Term>Monarch</Term>는 다른 문제를 풉니다. 기존 방식은 같은 스크립트를 기계마다 하나씩 띄우고 각자 자기 시야로 판단하게 합니다. RL 후처리 학습처럼 생성, 보상 계산, 학습이 얽힌 작업은 이 방식으로 짜기 어렵습니다. Monarch는 스크립트 하나가 전체 GPU를 mesh(GPU와 프로세스를 배열처럼 묶은 것)로 다루게 합니다. 2025년 10월에 공개되었고 같은 블로그가 이 위에 RL 후처리 라이브러리 torchforge를 얹었다고 소개합니다.
 
 ## 정리
 

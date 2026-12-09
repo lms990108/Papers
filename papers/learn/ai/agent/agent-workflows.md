@@ -9,8 +9,9 @@ import Quiz from '@site/src/components/viz/Quiz';
 import StateGraphAnim from '@site/src/components/viz/agent/StateGraphAnim';
 import WorkflowsLoopVsGraph from '@site/src/components/viz/agent/WorkflowsLoopVsGraph';
 import WorkflowsReplayFork from '@site/src/components/viz/agent/WorkflowsReplayFork';
+import Term from '@site/src/components/Term';
 
-LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노드 사이의 간선(edge)으로 짜는 오픈소스 라이브러리입니다. 여기서 그래프는 "다음에 어느 함수를 실행할까"를 나타내는 실행 흐름입니다. 개체와 관계를 저장하는 [지식 그래프](../rag/graph/knowledge-graph.md)와는 관계가 없습니다. 2026년 11월 기준 정리이고 직접 설치해 확인한 버전은 langgraph 1.2.24입니다. API 이름은 버전마다 바뀌므로 쓰기 전에 공식 문서를 확인하세요.
+LangGraph는 <Term>에이전트</Term>의 실행 흐름을 상태(<Term>state</Term>)와 노드(<Term>node</Term>), 노드 사이의 간선(<Term>edge</Term>)으로 짜는 오픈소스 라이브러리입니다. 여기서 그래프는 "다음에 어느 함수를 실행할까"를 나타내는 실행 흐름입니다. 개체와 관계를 저장하는 [지식 그래프](../rag/graph/knowledge-graph.md)와는 관계가 없습니다. 2026년 11월 기준 정리이고 직접 설치해 확인한 버전은 langgraph 1.2.24입니다. API 이름은 버전마다 바뀌므로 쓰기 전에 공식 문서를 확인하세요.
 
 에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
@@ -21,15 +22,15 @@ LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노
 
 ## 배경
 
-먼저 용어를 가릅니다. Anthropic의 "Building effective agents"는 둘을 이렇게 나눕니다. 워크플로(workflow)는 LLM과 도구를 미리 정해 둔 코드 경로로 엮은 시스템이고, 에이전트(agent)는 LLM이 스스로 자기 진행 방식과 도구 사용을 정하는 시스템입니다. [에이전트 루프](./agents-and-tools.md)에서 본 루프가 에이전트이고, 경로를 코드가 정하는 쪽이 워크플로입니다. 같은 글은 워크플로의 대표 패턴 다섯 가지를 듭니다.
+먼저 용어를 가릅니다. Anthropic의 "Building effective agents"는 둘을 이렇게 나눕니다. 워크플로(<Term>workflow</Term>)는 <Term>LLM</Term>과 도구를 미리 정해 둔 코드 경로로 엮은 시스템이고, 에이전트(agent)는 LLM이 스스로 자기 진행 방식과 도구 사용을 정하는 시스템입니다. [에이전트 루프](./agents-and-tools.md)에서 본 루프가 에이전트이고, 경로를 코드가 정하는 쪽이 워크플로입니다. 같은 글은 워크플로의 대표 패턴 다섯 가지를 듭니다.
 
 | 패턴 | 하는 일 | LangGraph에서 |
 | --- | --- | --- |
-| prompt chaining | 앞 LLM 호출의 출력을 다음 호출이 받아 순서대로 처리 | 노드를 순서대로 잇는 edge |
-| routing | 입력을 분류해 전문화된 다음 작업으로 보냄 | conditional edge |
-| parallelization | 여러 호출을 동시에 돌리고 코드로 결과를 합침(나누기 또는 투표) | 한 노드에서 나가는 edge가 여럿이면 다음 단계에서 병렬 실행 |
-| orchestrator-workers | 중앙 LLM이 일을 쪼개 worker LLM에 맡기고 결과를 종합 | `Send`(항목마다 같은 노드를 한 번씩 돌림. 아래 "더 깊이" 참고) |
-| evaluator-optimizer | 한 LLM이 만들고 다른 LLM이 평가해 피드백을 주는 반복 | 평가 결과로 앞 노드로 되돌아가는 loop |
+| <Term>prompt chaining</Term> | 앞 LLM 호출의 출력을 다음 호출이 받아 순서대로 처리 | 노드를 순서대로 잇는 edge |
+| <Term>routing</Term> | 입력을 분류해 전문화된 다음 작업으로 보냄 | conditional edge |
+| <Term>parallelization</Term> | 여러 호출을 동시에 돌리고 코드로 결과를 합침(나누기 또는 투표) | 한 노드에서 나가는 edge가 여럿이면 다음 단계에서 병렬 실행 |
+| <Term k="orchestrator-worker">orchestrator-workers</Term> | 중앙 LLM이 일을 쪼개 worker LLM에 맡기고 결과를 종합 | `Send`(항목마다 같은 노드를 한 번씩 돌림. 아래 "더 깊이" 참고) |
+| <Term>evaluator-optimizer</Term> | 한 LLM이 만들고 다른 LLM이 평가해 피드백을 주는 반복 | 평가 결과로 앞 노드로 되돌아가는 loop |
 
 같은 글은 복잡도를 결과가 눈에 띄게 좋아질 때만 늘리라고 권합니다. 그래서 LangGraph가 필요한 순간은 호출 한 번으로 안 되는 데다 단계가 늘어 코드로 관리하기 어려워진 뒤입니다.
 
@@ -45,7 +46,7 @@ LangGraph는 에이전트의 실행 흐름을 상태(state)와 노드(node), 노
 승인 대기 중 서버 재배포    지역 변수가 사라져 처음부터 다시 해야 함
 ```
 
-마지막 두 줄을 그림으로 따라가 봅니다. 3만 원이 넘어 사람의 승인을 기다리는 중에 서버를 새 버전으로 재배포한 장면입니다. 그림 아래쪽에는 처음 보는 말이 셋 나옵니다. 노드는 단계 하나를 맡은 함수이고 state는 지금까지 쌓인 값(금액, 실행 기록 같은 것)이며 checkpoint는 노드가 끝날 때마다 그 state를 저장해 둔 기록입니다.
+마지막 두 줄을 그림으로 따라가 봅니다. 3만 원이 넘어 사람의 승인을 기다리는 중에 서버를 새 버전으로 재배포한 장면입니다. 그림 아래쪽에는 처음 보는 말이 셋 나옵니다. 노드는 단계 하나를 맡은 함수이고 state는 지금까지 쌓인 값(금액, 실행 기록 같은 것)이며 <Term k="checkpoint (그래프 상태)">checkpoint</Term>는 노드가 끝날 때마다 그 state를 저장해 둔 기록입니다.
 
 <WorkflowsLoopVsGraph />
 
@@ -106,11 +107,11 @@ START → classify ─┬─ kind=refund → refund ─┬─ ok → END
                   └─ kind=faq    → faq → END
 ```
 
-노드 안의 가짜 분류를 실제 모델 호출로 바꾸면 이 모양이 routing 패턴입니다. 분류 결과를 enum(미리 정한 값 중 하나)으로 받으면 분기가 깨지지 않습니다. → [구조화 출력](./structured-output.md)
+노드 안의 가짜 분류를 실제 모델 호출로 바꾸면 이 모양이 routing 패턴입니다. 분류 결과를 <Term>enum</Term>(미리 정한 값 중 하나)으로 받으면 분기가 깨지지 않습니다. → [구조화 출력](./structured-output.md)
 
 ### 체크포인트: 멈췄다 이어 가기
 
-노드가 끝날 때마다 state를 저장하는 것이 checkpoint이고 저장하는 쪽이 checkpointer입니다. `compile(checkpointer=...)`로 붙이고 호출할 때 `thread_id`를 줍니다. thread는 한 작업(한 대화)의 checkpoint들을 묶는 이름입니다. 같은 `thread_id`로 다시 부르면 저장된 상태에서 이어집니다.
+노드가 끝날 때마다 state를 저장하는 것이 checkpoint이고 저장하는 쪽이 <Term>checkpointer</Term>입니다. `compile(checkpointer=...)`로 붙이고 호출할 때 `thread_id`를 줍니다. thread는 한 작업(한 대화)의 checkpoint들을 묶는 이름입니다. 같은 `thread_id`로 다시 부르면 저장된 상태에서 이어집니다.
 
 사람 승인은 노드 안의 `interrupt()`로 만듭니다. 그래프는 `prepare → approve → pay` 세 노드로 짰고, `approve`가 아래와 같습니다. 실행 결과도 직접 확인했습니다.
 
@@ -134,8 +135,8 @@ checkpoint가 쌓여 있으면 과거 시점으로 돌아가 다시 실행할 �
 
 | 방식 | 호출 | 하는 일 |
 | --- | --- | --- |
-| replay | `app.invoke(None, 과거_checkpoint_config)` | 그 시점 뒤의 노드를 다시 실행. 앞 노드는 저장된 결과를 씀. LLM을 부르는 노드는 다시 부르므로 결과가 달라질 수 있음 |
-| fork | `app.update_state(과거_checkpoint_config, 새 값)` 후 `invoke(None, fork_config)` | 과거 시점에서 값을 바꿔 새 갈래를 만듦 |
+| <Term>replay</Term> | `app.invoke(None, 과거_checkpoint_config)` | 그 시점 뒤의 노드를 다시 실행. 앞 노드는 저장된 결과를 씀. LLM을 부르는 노드는 다시 부르므로 결과가 달라질 수 있음 |
+| <Term>fork</Term> | `app.update_state(과거_checkpoint_config, 새 값)` 후 `invoke(None, fork_config)` | 과거 시점에서 값을 바꿔 새 갈래를 만듦 |
 
 checkpoint 목록은 `app.get_state_history(cfg)`로 봅니다. 아래 그림은 위 그래프가 승인까지 받고 끝난 thread에서 `approve` 직전 checkpoint(초록 테두리)로 돌아가 두 방식으로 다시 시작한 모습입니다.
 
@@ -145,7 +146,7 @@ checkpoint 목록은 `app.get_state_history(cfg)`로 봅니다. 아래 그림은
 
 저장소는 공식 문서가 이렇게 안내합니다. `InMemorySaver`는 RAM에 두므로 재시작하면 사라지고 운영에는 맞지 않습니다. `SqliteSaver`는 파일 기반이라 개발용으로 권합니다. 운영에는 PostgreSQL 기반의 `PostgresSaver`를 권합니다. 대화가 길어지면 checkpoint가 쌓여 지연과 저장 비용이 늘 수 있어 정리 정책이 필요하다고도 적습니다.
 
-결과를 기다리지 않고 진행을 받아 보려면 `app.stream(...)`을 씁니다. `stream_mode="updates"`면 노드가 끝날 때마다 `{'prepare': {'log': ['prepare']}}` 같은 갱신분이 나오고, 멈춘 지점에서는 `__interrupt__` 항목이 나옵니다. 문서에는 `values`(매 단계의 전체 state), `messages`(LLM token), `custom` 같은 모드도 있습니다.
+결과를 기다리지 않고 진행을 받아 보려면 `app.stream(...)`을 씁니다. `stream_mode="updates"`면 노드가 끝날 때마다 `{'prepare': {'log': ['prepare']}}` 같은 갱신분이 나오고, 멈춘 지점에서는 `__interrupt__` 항목이 나옵니다. 문서에는 `values`(매 단계의 전체 state), `messages`(LLM <Term>token</Term>), `custom` 같은 모드도 있습니다.
 
 ### 실행 따라가기
 
@@ -155,7 +156,7 @@ checkpoint 목록은 `app.get_state_history(cfg)`로 봅니다. 아래 그림은
 
 ## 멀티 에이전트
 
-그래프의 노드를 에이전트로 두면 여러 에이전트가 역할을 나눠 일하는 구조가 됩니다. LangGraph 문서는 이를 subagents(주 에이전트가 하위 에이전트를 도구처럼 호출), handoffs(도구 호출로 제어권 넘기기), router(입력을 분류해 전문 에이전트로 보내기), subgraph(컴파일한 그래프를 다른 그래프의 노드로 쓰기)로 나눕니다. 에이전트 하나로 되는 일에는 쓰지 않는 편이 낫습니다. 패턴 비교, context 격리, token 비용, 실패 양상은 [멀티 에이전트](./multi-agent.md)에서 따로 다룹니다.
+그래프의 노드를 에이전트로 두면 여러 에이전트가 역할을 나눠 일하는 구조가 됩니다. LangGraph 문서는 이를 <Term k="하위 에이전트">subagents</Term>(주 에이전트가 하위 에이전트를 도구처럼 호출), <Term k="handoff">handoffs</Term>(도구 호출로 제어권 넘기기), <Term k="router (에이전트)">router</Term>(입력을 분류해 전문 에이전트로 보내기), <Term>subgraph</Term>(컴파일한 그래프를 다른 그래프의 노드로 쓰기)로 나눕니다. 에이전트 하나로 되는 일에는 쓰지 않는 편이 낫습니다. 패턴 비교, <Term>context 격리</Term>, token 비용, 실패 양상은 [멀티 에이전트](./multi-agent.md)에서 따로 다룹니다.
 
 ## 비용과 관측
 
@@ -170,21 +171,21 @@ refund (재시도)   2번
 
 분기와 재시도 상한은 비용 상한이기도 해서 그래프를 짤 때 같이 정합니다. 위 예제의 루프에는 상한이 없었고 이런 재시도 루프는 횟수 상한을 두지 않으면 끝나지 않습니다.
 
-실행 기록은 trace로 봅니다. 노드마다 입력, 출력, 걸린 시간, token이 나뉘어 남으면 어느 노드에서 비용이 새고 어디서 실패했는지 보입니다. → [에이전트 평가와 관측](../evaluation/agent-evaluation.md) LangChain 공식 문서는 LangSmith를 LangGraph와 다른 프레임워크에도 쓸 수 있는 trace, 평가, 배포 플랫폼으로 소개합니다.
+실행 기록은 <Term>trace</Term>로 봅니다. 노드마다 입력, 출력, 걸린 시간, token이 나뉘어 남으면 어느 노드에서 비용이 새고 어디서 실패했는지 보입니다. → [에이전트 평가와 관측](../evaluation/agent-evaluation.md) LangChain 공식 문서는 LangSmith를 LangGraph와 다른 프레임워크에도 쓸 수 있는 trace, 평가, 배포 플랫폼으로 소개합니다.
 
 LangGraph 말고 직접 짠 루프도 선택지입니다. Anthropic은 먼저 LLM API를 직접 쓰고, 프레임워크를 쓴다면 그 밑의 코드를 이해한 채 쓰라고 권합니다. 같은 글이 프레임워크 예로 Claude Agent SDK, Strands Agents SDK, Rivet, Vellum을 듭니다.
 
 ## 정리
 
 1. 재개하면 노드는 처음부터 다시 실행됨
-   - `interrupt()`나 실패 지점에서 재개하면 그 노드의 앞부분이 다시 돎. 결제나 메일 발송은 `interrupt()` 뒤에 두거나 중복 실행해도 안전하게(멱등) 만듦
+   - `interrupt()`나 실패 지점에서 재개하면 그 노드의 앞부분이 다시 돎. 결제나 메일 발송은 `interrupt()` 뒤에 두거나 중복 실행해도 안전하게(<Term k="멱등성">멱등</Term>) 만듦
    - checkpoint는 노드 경계에 생기므로 노드를 크게 합칠수록 실패 때 반복하는 일이 늘어남
 2. replay와 fork는 되감기가 아님
-   - replay는 과거 시점 뒤의 LLM 호출을 다시 하므로 결과가 달라질 수 있고, interrupt도 다시 걸림. fork는 과거 시점에서 새 갈래를 만들 뿐 원래 기록은 그대로 둠
+   - replay는 과거 시점 뒤의 LLM 호출을 다시 하므로 결과가 달라질 수 있고, <Term>interrupt</Term>도 다시 걸림. fork는 과거 시점에서 새 갈래를 만들 뿐 원래 기록은 그대로 둠
    - `thread_id`가 상태를 찾는 열쇠. 재개는 같은 값으로, 저장소는 운영에서 `InMemorySaver`가 아닌 것으로
 3. 그래프를 쓰는 이유는 제어이지 성능이 아님
    - 분기, 재시도, 승인, 재개가 필요해졌을 때 쓰고, 호출 한 번이나 단순 루프로 되면 그쪽이 나음
-   - 멀티 에이전트는 token이 약 15배(Anthropic 보고)라 도구 선택이 흔들리거나 맥락을 나눠야 할 때만. 에이전트 하나로 먼저 시험. → [멀티 에이전트](./multi-agent.md)
+   - <Term>멀티 에이전트</Term>는 token이 약 15배(Anthropic 보고)라 도구 선택이 흔들리거나 맥락을 나눠야 할 때만. 에이전트 하나로 먼저 시험. → [멀티 에이전트](./multi-agent.md)
 
 ## 퀴즈
 

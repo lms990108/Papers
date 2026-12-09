@@ -9,15 +9,16 @@ import DataSplitMemorize from '@site/src/components/viz/ml/m1/DataSplitMemorize'
 import DataSplitRoles from '@site/src/components/viz/ml/m1/DataSplitRoles';
 import SelectionBias from '@site/src/components/viz/ml/m1/SelectionBias';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
 데이터를 학습(train), 검증(validation), 시험(test)으로 나누는 것은 모델이 새 입력에서 얼마나 맞히는지를 속지 않고 재려는 방법입니다.
 
 에이전트를 만들 때는 모델을 직접 학습하지 않아도 이 구분이 필요합니다.
 
-- **prompt 튜닝**: prompt, temperature, 검색 chunk 크기, top-k는 사람이 고르는 값입니다. 이 값을 평가 세트로 고르면 그 세트는 검증 세트입니다.
+- **<Term>prompt</Term> 튜닝**: prompt, <Term>temperature</Term>, 검색 <Term k="청크">chunk</Term> 크기, <Term>top-k</Term>는 사람이 고르는 값입니다. 이 값을 <Term k="eval 세트">평가 세트</Term>로 고르면 그 세트는 검증 세트입니다.
 - **최종 점수 보고**: 고르는 데 쓰지 않은 세트로 한 번 재야 실제 수준이 나옵니다.
-- **fine-tuning**: 평가 질문이 학습 데이터에 섞이면 점수가 거짓이 됩니다.
-- **벤치마크 점수 읽기**: 공개 벤치마크가 모델의 학습 데이터에 들어갔을 수 있다는 의심(오염)도 같은 문제입니다.
+- **<Term>fine-tuning</Term>**: 평가 질문이 학습 데이터에 섞이면 점수가 거짓이 됩니다.
+- **<Term>벤치마크</Term> 점수 읽기**: 공개 벤치마크가 모델의 학습 데이터에 들어갔을 수 있다는 의심(<Term k="benchmark contamination">오염</Term>)도 같은 문제입니다.
 
 ## 문제점
 
@@ -27,9 +28,9 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 <DataSplitMemorize />
 
-학습 데이터로 재면 오류율이 0인데 새 리뷰로 재면 0.5입니다. 점수는 0이어도 실제 성능은 동전 던지기와 같습니다. [선형 회귀](./linear-regression.md)에서 학습 오차 0이 목표가 아니라고 한 이유와 같습니다.
+학습 데이터로 재면 오류율이 0인데 새 리뷰로 재면 0.5입니다. 점수는 0이어도 실제 성능은 동전 던지기와 같습니다. [선형 회귀](./linear-regression.md)에서 <Term>학습 오차</Term> 0이 목표가 아니라고 한 이유와 같습니다.
 
-그래서 학습에 쓰지 않은 데이터를 따로 떼어 두고 그것으로 잽니다. 그런데 떼어 둔 데이터도 점수를 보고 나면 사람이 움직입니다. prompt나 learning rate를 그 점수에 맞춰 고칩니다. 점수를 보며 고르는 순간 그 데이터는 선택에 쓰인 데이터가 되고, 점수는 새 입력에서보다 높게 나오기 쉽습니다. [회귀](./regression.md)에서 본 "1등은 다시 재면 내려간다"가 이 경우입니다.
+그래서 학습에 쓰지 않은 데이터를 따로 떼어 두고 그것으로 잽니다. 그런데 떼어 둔 데이터도 점수를 보고 나면 사람이 움직입니다. prompt나 <Term>learning rate</Term>를 그 점수에 맞춰 고칩니다. 점수를 보며 고르는 순간 그 데이터는 선택에 쓰인 데이터가 되고, 점수는 새 입력에서보다 높게 나오기 쉽습니다. [회귀](./regression.md)에서 본 "1등은 다시 재면 내려간다"가 이 경우입니다.
 
 이 때문에 값을 고르는 데 쓰는 데이터와 최종 점수를 내는 데이터를 따로 둡니다. 학습, 검증, 시험 세 가지가 여기서 나옵니다.
 
@@ -39,11 +40,11 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 <DataSplitRoles />
 
-학습 6개로만 가중치를 움직입니다. 학습 오류가 0이어도 검증 2개를 모두 틀리면, 모델이 학습 문장을 외운 것으로 볼 수 있습니다. 이때 검증 오류율은 1(둘 다 틀림)이고, 보고할 값은 학습 오류 0이 아니라 이쪽입니다.
+학습 6개로만 <Term>가중치</Term>를 움직입니다. 학습 오류가 0이어도 검증 2개를 모두 틀리면, 모델이 학습 문장을 외운 것으로 볼 수 있습니다. 이때 검증 오류율은 1(둘 다 틀림)이고, 보고할 값은 학습 오류 0이 아니라 이쪽입니다.
 
-학습을 시작하기 전에 사람이 고르는 값이 하이퍼파라미터(hyperparameter)입니다. learning rate(한 번에 가중치를 얼마나 고칠지 정하는 수)와 정칙화 계수 \(\lambda\)(가중치가 커지지 않게 누르는 강도)가 그 예입니다. → [경사하강법](../deep-learning/gradient-descent.md), [용량과 정칙화](../deep-learning/capacity.md)
+학습을 시작하기 전에 사람이 고르는 값이 하이퍼파라미터(hyperparameter)입니다. learning rate(한 번에 가중치를 얼마나 고칠지 정하는 수)와 <Term>정칙화</Term> 계수 \(\lambda\)(가중치가 커지지 않게 누르는 강도)가 그 예입니다. → [경사하강법](../deep-learning/gradient-descent.md), [용량과 정칙화](../deep-learning/capacity.md)
 
-에이전트에서는 prompt 문구와 top-k가 여기에 해당합니다. 값을 검증으로 고른 뒤, 시험은 그다음에만 잽니다. 모델을 직접 학습하지 않으면 학습 집합이 없으니 고르는 용도와 최종 점수용 둘로 나눕니다. 6, 2, 2는 정해진 비율이 아니지만 아래 표준오차에서 보듯 검증과 시험이 너무 작으면 점수가 흔들립니다.
+에이전트에서는 prompt 문구와 top-k가 여기에 해당합니다. 값을 검증으로 고른 뒤, 시험은 그다음에만 잽니다. 모델을 직접 학습하지 않으면 학습 집합이 없으니 고르는 용도와 최종 점수용 둘로 나눕니다. 6, 2, 2는 정해진 비율이 아니지만 아래 <Term>표준오차</Term>에서 보듯 검증과 시험이 너무 작으면 점수가 흔들립니다.
 
 나눌 때 지킬 것이 둘 있습니다. 같은 문서에서 나온 질문이 학습과 시험 양쪽에 있거나 평가 문항을 few-shot 예시로 prompt에 넣으면, 시험이 이미 본 문제가 되어 점수가 거짓이 됩니다. 이런 새어 들어감을 누수(leakage)라고 합니다. 시간순으로 쌓인 데이터는 나중 것을 시험에 둡니다. 미래를 보고 과거를 맞히는 일을 막으려는 것입니다.
 

@@ -8,13 +8,14 @@ mdx:
 import BlockFlowAnim from '@site/src/components/viz/nlp/BlockFlowAnim';
 import SerialVsParallel from '@site/src/components/viz/nlp/g4/SerialVsParallel';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
-트랜스포머는 [어텐션](./attention.md)과 token마다 따로 계산하는 신경망(FFN)을, 더하기와 정규화로 감싼 블록을 여러 개 쌓은 구조입니다. 지금 쓰는 LLM과 임베딩 모델은 거의 이 구조입니다.
+트랜스포머는 [어텐션](./attention.md)과 <Term>token</Term>마다 따로 계산하는 <Term>신경망</Term>(<Term>FFN</Term>)을, 더하기와 <Term>정규화</Term>로 감싼 블록을 여러 개 쌓은 구조입니다. 지금 쓰는 <Term>LLM</Term>과 <Term>임베딩</Term> 모델은 거의 이 구조입니다.
 
 에이전트를 만들 때는 구조 자체보다 구조가 정하는 숫자를 다루게 됩니다.
 
-- **모델 크기와 GPU 메모리**: 블록 수와 벡터 길이로 파라미터 수가 정해지고, 그 수가 가중치 메모리입니다.
-- **context window와 KV cache**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [KV 캐시](../inference/kv-cache.md), [프리필과 디코드](../inference/prefill-decode.md)
+- **모델 크기와 <Term>GPU</Term> 메모리**: 블록 수와 <Term>벡터</Term> 길이로 <Term>파라미터</Term> 수가 정해지고, 그 수가 <Term>가중치</Term> 메모리입니다.
+- **<Term>context window</Term>와 <Term>KV cache</Term>**: 길이에 따라 어텐션 비용과 KV cache 메모리가 늘어납니다. → [KV 캐시](../inference/kv-cache.md), [프리필과 디코드](../inference/prefill-decode.md)
 - **모델 종류**: 생성용 LLM, 임베딩 모델, 번역 모델이 같은 블록으로 다르게 조립됩니다.
 
 ## 배경
@@ -23,9 +24,9 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 <SerialVsParallel />
 
-그림 왼쪽처럼 순환 구조는 한 단계에 token 하나씩이라 6 token이면 6단계가 걸립니다. 1,000 token짜리 학습 문장 하나에는 1,000단계가 직렬로 필요했습니다. 2017년 Vaswani 등의 논문 "Attention Is All You Need"는 순환 구조를 빼고 [셀프 어텐션](./self-attention.md)만으로 번역 모델을 만들었습니다. 셀프 어텐션은 그림 오른쪽처럼 한 번에 모든 자리를 동시에 계산하므로 GPU를 충분히 쓸 수 있고, 그래서 더 큰 모델을 더 큰 글로 학습할 수 있었습니다.
+그림 왼쪽처럼 순환 구조는 한 단계에 token 하나씩이라 6 token이면 6단계가 걸립니다. 1,000 token짜리 학습 문장 하나에는 1,000단계가 직렬로 필요했습니다. 2017년 Vaswani 등의 논문 "Attention Is All You Need"는 순환 구조를 빼고 [셀프 어텐션](./self-attention.md)만으로 번역 모델을 만들었습니다. <Term>셀프 어텐션</Term>은 그림 오른쪽처럼 한 번에 모든 자리를 동시에 계산하므로 GPU를 충분히 쓸 수 있고, 그래서 더 큰 모델을 더 큰 글로 학습할 수 있었습니다.
 
-다만 셀프 어텐션만 쌓아서는 모델이 되지 않습니다. 트랜스포머는 어텐션 뒤에 FFN을 두고 더하기와 정규화로 감싼 블록을 쌓습니다. 그 블록을 아래에서 풉니다.
+다만 셀프 어텐션만 쌓아서는 모델이 되지 않습니다. 트랜스포머는 <Term>어텐션</Term> 뒤에 FFN을 두고 더하기와 정규화로 감싼 블록을 쌓습니다. 그 블록을 아래에서 풉니다.
 
 ## 블록 하나
 
@@ -52,7 +53,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 
 ### 장치 2: 층 정규화 (layer normalization)
 
-더하기만 계속하면 값이 점점 커집니다. 층 정규화는 벡터 하나 안에서 값의 크기를 맞춰 주는 장치입니다. 먼저 평균을 빼서 중심을 0으로 옮기고, 값이 퍼진 정도(표준편차)로 나눠서 퍼진 정도를 1로 맞춥니다.
+더하기만 계속하면 값이 점점 커집니다. <Term>층 정규화</Term>는 벡터 하나 안에서 값의 크기를 맞춰 주는 장치입니다. 먼저 평균을 빼서 중심을 0으로 옮기고, 값이 퍼진 정도(표준편차)로 나눠서 퍼진 정도를 1로 맞춥니다.
 
 \([1.670,\ 0.330]\)에 적용하면 이렇습니다.
 
@@ -68,7 +69,7 @@ import Quiz from '@site/src/components/viz/Quiz';
 FFN은 벡터를 넓히는 곱셈과 다시 줄이는 곱셈, 두 번의 곱셈으로 이루어진 작은 신경망입니다. 그 사이에 음수 자르기가 들어가 세 동작을 합니다.
 
 1. **넓히기**: 곱셈으로 벡터를 더 긴 벡터로 만듭니다. 실제 모델은 보통 4배 정도로 넓힙니다.
-2. **음수 자르기**: 넓힌 값에서 음수를 0으로 바꿉니다(ReLU). 이 단계가 있어서 단순한 곱셈을 이어 붙인 것과 다른 계산이 됩니다.
+2. **음수 자르기**: 넓힌 값에서 음수를 0으로 바꿉니다(<Term>ReLU</Term>). 이 단계가 있어서 단순한 곱셈을 이어 붙인 것과 다른 계산이 됩니다.
 3. **줄이기**: 곱셈으로 원래 길이로 되돌립니다. 입력과 출력의 길이가 같아야 블록을 쌓을 수 있기 때문입니다.
 
 장치 2에서 정규화한 \([1,\ -1]\)이 FFN에 들어온다고 하고 따라가 봅니다. 가중치는 학습으로 정해지는 값인데, 여기서는 계산이 보이게 고른 값입니다.
@@ -103,20 +104,20 @@ FFN은 벡터를 넓히는 곱셈과 다시 줄이는 곱셈, 두 번의 곱셈�
 
 결과 \([-1,\ 1]\)은 입력과 길이가 같습니다. 블록의 입력과 출력은 둘 다 (token 수 × 벡터 길이) 크기의 표여서 몇 개든 이어 쌓을 수 있습니다. 마지막 블록의 출력에서 생성용 LLM은 [다음 token](./next-token.md)의 점수를 만들고, 임베딩 모델은 벡터 하나로 요약합니다.
 
-실제 어텐션은 한 벌이 아니라 헤드라는 여러 벌로 나뉘어 돌고 결과를 이어 붙입니다. 헤드마다 보는 관계가 다를 수 있습니다. 어텐션은 순서를 모르므로 위치 정보를 입력에 따로 더합니다. 지금 LLM이 쓰는 블록은 정규화를 단계 앞에 두는 변형입니다. → [디코더 블록](./block.md)
+실제 어텐션은 한 벌이 아니라 <Term k="head">헤드</Term>라는 여러 벌로 나뉘어 돌고 결과를 이어 붙입니다. 헤드마다 보는 관계가 다를 수 있습니다. 어텐션은 순서를 모르므로 위치 정보를 입력에 따로 더합니다. 지금 LLM이 쓰는 블록은 정규화를 단계 앞에 두는 변형입니다. → [디코더 블록](./block.md)
 
 ## 정리
 
 1. 모델 크기는 블록 수와 벡터 길이로 정해짐
    - 벡터 길이 \(d\)일 때 블록 하나에 약 \(12d^2\)개. \(d = 4096\), 블록 32개이면 약 64억 개에 token 표 등이 더해져 7B급
-   - 가중치 메모리는 파라미터 수 × 바이트 수. 70억 개는 bfloat16(2바이트)이면 약 14GB, 4비트 양자화면 약 3.5GB. 서빙에는 KV cache와 계산용 메모리가 더 필요
+   - 가중치 메모리는 파라미터 수 × 바이트 수. 70억 개는 <Term>bfloat16</Term>(2바이트)이면 약 14GB, 4비트 <Term k="quantization">양자화</Term>면 약 3.5GB. <Term>서빙</Term>에는 KV cache와 계산용 메모리가 더 필요
 2. 문장 길이는 파라미터가 아니라 비용에 들어감
    - 입력이 길어져도 파라미터는 그대로이고 어텐션 계산과 KV cache 메모리가 늘어남
-   - 같은 모델이어도 context를 길게 쓰면 느려지고 비싸짐
+   - 같은 모델이어도 <Term>context</Term>를 길게 쓰면 느려지고 비싸짐
 3. 구조는 세 가지가 있음
-   - encoder-only는 앞뒤를 모두 보고 읽음. 임베딩 모델, reranker, 분류기 → [버트](./bert.md)
-   - decoder-only는 앞만 보고 이어 씀. GPT, Llama 계열 같은 지금의 LLM 대부분 → [LLM](./llm.md)
-   - encoder-decoder는 입력을 읽는 쪽과 출력을 만드는 쪽이 나뉨. 번역 모델이 대표적
+   - <Term>encoder-only</Term>는 앞뒤를 모두 보고 읽음. 임베딩 모델, <Term>reranker</Term>, 분류기 → [버트](./bert.md)
+   - <Term>decoder-only</Term>는 앞만 보고 이어 씀. GPT, Llama 계열 같은 지금의 LLM 대부분 → [LLM](./llm.md)
+   - <Term>encoder-decoder</Term>는 입력을 읽는 쪽과 출력을 만드는 쪽이 나뉨. 번역 모델이 대표적
 
 ## 퀴즈
 

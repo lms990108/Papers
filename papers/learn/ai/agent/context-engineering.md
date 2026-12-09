@@ -8,19 +8,20 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import ContextBudget from '@site/src/components/viz/agent/ContextBudget';
 import ContextEngineeringResend from '@site/src/components/viz/agent/ContextEngineeringResend';
+import Term from '@site/src/components/Term';
 
-context engineering은 모델을 부를 때마다 context window에 무엇을 넣고 무엇을 뺄지 설계하는 일입니다. prompt 문구를 다듬는 일은 그 일부입니다. 2026년 12월 기준 정리이고 베타 기능과 설정 이름은 바뀔 수 있으므로 쓰기 전에 공식 문서를 확인하세요.
+context engineering은 모델을 부를 때마다 <Term>context window</Term>에 무엇을 넣고 무엇을 뺄지 설계하는 일입니다. <Term>prompt</Term> 문구를 다듬는 일은 그 일부입니다. 2026년 12월 기준 정리이고 베타 기능과 설정 이름은 바뀔 수 있으므로 쓰기 전에 공식 문서를 확인하세요.
 
-에이전트를 만들 때는 이런 상황에서 쓰입니다.
+<Term>에이전트</Term>를 만들 때는 이런 상황에서 쓰입니다.
 
 - **긴 작업이 중간에 느려지거나 멈출 때**: 도구 결과가 단계마다 쌓여 입력이 한계에 닿습니다. → [에이전트 루프](./agents-and-tools.md)
-- **Claude Code 사용**: `/context`로 무엇이 자리를 차지하는지 보고 `/compact`로 요약하며 CLAUDE.md에 규칙을 둡니다.
-- **API 설정**: `context_management`, compaction, memory tool, prompt caching(`cache_control`)을 켭니다.
+- **Claude Code 사용**: `/context`로 무엇이 자리를 차지하는지 보고 `/compact`로 요약하며 <Term>CLAUDE.md</Term>에 규칙을 둡니다.
+- **API 설정**: `context_management`, <Term k="compaction (context)">compaction</Term>, <Term>memory tool</Term>, <Term>prompt caching</Term>(`cache_control`)을 켭니다.
 - **도구 설계**: 도구가 돌려주는 결과의 크기와 도구 정의의 크기가 매 호출의 입력을 정합니다. → [도구 호출](./tool-calling.md)
 
 ## 배경
 
-에이전트는 모델을 부를 때마다 도구 정의와 지금까지의 메시지를 전부 다시 보냅니다. 모델은 이전 호출을 기억하지 못하기 때문입니다. 코딩 에이전트가 파일을 열고 테스트를 돌릴 때마다 결과가 그 목록 끝에 붙습니다. 아래 그림은 코딩 에이전트가 모델을 10번 부르는 동안 호출마다 보내는 입력입니다. 막대 하나가 호출 한 번의 입력 전체이고, 길이는 token 수(모델이 글을 세는 단위)입니다.
+에이전트는 모델을 부를 때마다 도구 정의와 지금까지의 메시지를 전부 다시 보냅니다. 모델은 이전 호출을 기억하지 못하기 때문입니다. 코딩 에이전트가 파일을 열고 테스트를 돌릴 때마다 결과가 그 목록 끝에 붙습니다. 아래 그림은 코딩 에이전트가 모델을 10번 부르는 동안 호출마다 보내는 입력입니다. 막대 하나가 호출 한 번의 입력 전체이고, 길이는 <Term>token</Term> 수(모델이 글을 세는 단위)입니다.
 
 <ContextEngineeringResend />
 
@@ -34,7 +35,7 @@ context engineering은 모델을 부를 때마다 context window에 무엇을 �
 - **한도**: 모델이 한 번에 받을 수 있는 입력의 최대 길이(context window)를 넘으면 요청을 보낼 수 없습니다. → [LLM](../nlp/llm.md)
 - **정확도**: 길수록 모델이 입력을 고르게 쓰지 못한다는 보고가 있습니다. 아래에 조건을 붙여 적습니다.
 
-정확도 쪽 근거는 출처마다 성격이 다릅니다. Liu 외(2023, "Lost in the Middle")는 여러 문서에서 답을 찾는 질문과 key-value 검색에서, 관련 정보가 입력의 처음이나 끝에 있을 때 성능이 가장 높고 가운데에 있으면 크게 떨어진다고 보였습니다. 긴 context용으로 만든 모델도 같았다고 합니다(연구 측정). Chroma의 보고서(2025년 7월, 18개 모델)는 단순한 과제에서도 입력이 길수록 성능이 들쭉날쭉해진다고 보고했습니다. 같은 질문을 약 300 token의 집중된 입력과 약 113,000 token의 입력(무관한 내용 포함)으로 비교하면 뒤쪽이 크게 나빴습니다. 저자들은 과제를 일부러 단순하게 만들었고 입력 길이와 과제 난이도를 완전히 분리하지는 못했다고 밝힙니다(벡터 DB 회사의 측정).
+정확도 쪽 근거는 출처마다 성격이 다릅니다. Liu 외(2023, "<Term>Lost in the Middle</Term>")는 여러 문서에서 답을 찾는 질문과 key-value 검색에서, 관련 정보가 입력의 처음이나 끝에 있을 때 성능이 가장 높고 가운데에 있으면 크게 떨어진다고 보였습니다. 긴 <Term>context</Term>용으로 만든 모델도 같았다고 합니다(연구 측정). Chroma의 보고서(2025년 7월, 18개 모델)는 단순한 과제에서도 입력이 길수록 성능이 들쭉날쭉해진다고 보고했습니다. 같은 질문을 약 300 token의 집중된 입력과 약 113,000 token의 입력(무관한 내용 포함)으로 비교하면 뒤쪽이 크게 나빴습니다. 저자들은 과제를 일부러 단순하게 만들었고 입력 길이와 과제 난이도를 완전히 분리하지는 못했다고 밝힙니다(벡터 DB 회사의 측정).
 
 window가 큰 모델에 전부 넣어 볼 수도 있습니다. 한도 문제는 미루지만 나머지는 그대로입니다. 입력이 길어지는 만큼 비용과 지연이 늘고 위 보고가 말하는 정확도 문제도 남습니다. 한도와 가격은 모델마다 다르므로 여기서는 숫자를 정하지 않습니다.
 
@@ -47,10 +48,10 @@ context engineering은 이 문제를 정면으로 다룹니다. Anthropic의 엔
 | 구성 요소 | 언제 커지나 | 누가 통제하나 |
 | --- | --- | --- |
 | system prompt | 규칙과 예시를 덧붙일 때 | 개발자. 거의 고정 |
-| 도구 정의 | 도구나 MCP 서버를 붙일 때. 매 호출 앞에 실림 | 개발자 |
-| 메시지 기록 | 사용자 입력과 모델 출력이 쌓일 때 | 사용자와 모델. harness가 자름 |
+| 도구 정의 | 도구나 <Term>MCP</Term> 서버를 붙일 때. 매 호출 앞에 실림 | 개발자 |
+| 메시지 기록 | 사용자 입력과 모델 출력이 쌓일 때 | 사용자와 모델. <Term>harness</Term>가 자름 |
 | 도구 결과 | 파일 읽기, 검색, 로그처럼 단계마다. 보통 가장 빨리 큼 | 도구 설계자와 harness |
-| 검색 문서 | 질문마다 RAG가 끼워 넣을 때 → [RAG](../rag/index.md) | 검색 설정(top-k, 청크 크기) |
+| 검색 문서 | 질문마다 <Term>RAG</Term>가 끼워 넣을 때 → [RAG](../rag/index.md) | 검색 설정(<Term>top-k</Term>, <Term>청크</Term> 크기) |
 | 메모리 | 세션 시작 때 읽는 파일(CLAUDE.md 등)이 길 때 | 사용자나 에이전트가 쓰고 harness가 읽어 옴 |
 
 Claude Code는 `/context`로 이 범주별 사용량과 줄일 방법을 보여 줍니다. 공식 문서가 context window에 들어간다고 적은 것은 대화 기록, 파일 내용, 명령 출력, CLAUDE.md, auto memory, 불러온 skill, 시스템 지시입니다.
@@ -62,13 +63,13 @@ Claude Code는 `/context`로 이 범주별 사용량과 줄일 방법을 보여 
 | 문제 | 기법 | 공식 제품·API의 이름 | 대가 |
 | --- | --- | --- | --- |
 | 도구 결과가 큼 | 필요한 부분만 돌려줌. 페이지네이션, 기본 상한 | Claude Code는 도구 응답 기본 상한 25,000 token(Anthropic 글) | 잘린 곳에 필요한 정보가 있을 수 있음 |
-| 오래된 결과가 쌓임 | 결과 clearing | Anthropic context editing `clear_tool_uses_20250919`(베타) | 원문이 사라지고 캐시가 깨짐 |
+| 오래된 결과가 쌓임 | 결과 <Term>clearing</Term> | Anthropic context editing `clear_tool_uses_20250919`(베타) | 원문이 사라지고 캐시가 깨짐 |
 | 기록이 한도에 다가감 | 요약(compaction) | Anthropic `compact_20260112`(베타), OpenAI `context_management`의 `compaction`과 `/responses/compact`, Claude Code `/compact`와 자동 compaction | 요약이 빠뜨린 것은 복구 불가 |
 | 오래 써야 할 사실 | 바깥에 적어 두고 읽기 | Anthropic memory tool `memory_20250818`, Claude Code CLAUDE.md와 auto memory | 잘못 적은 사실이 계속 재사용됨 |
-| 자료가 많음 | just-in-time 검색 | 없음(Anthropic 글의 패턴). Claude Code skill은 설명만 먼저 싣고 본문은 쓸 때 로드 | 읽는 호출이 늘어 지연이 늚 |
-| 큰 읽기 작업 | 하위 에이전트로 격리 | Claude Code subagents → [멀티 에이전트](./multi-agent.md) | 총 token 증가 |
+| 자료가 많음 | <Term>just-in-time</Term> 검색 | 없음(Anthropic 글의 패턴). Claude Code skill은 설명만 먼저 싣고 본문은 쓸 때 로드 | 읽는 호출이 늘어 지연이 늚 |
+| 큰 읽기 작업 | <Term>하위 에이전트</Term>로 격리 | Claude Code subagents → [멀티 에이전트](./multi-agent.md) | 총 token 증가 |
 | 앞부분이 매번 같음 | prompt caching | Anthropic `cache_control`, OpenAI prompt caching | 앞부분을 바꾸면 깨짐 |
-| 도구 정의가 큼 | 도구 설계, 필요한 것만 노출 | tool search의 `defer_loading` → [도구 호출](./tool-calling.md) | 검색 단계가 하나 늚 |
+| 도구 정의가 큼 | 도구 설계, 필요한 것만 노출 | <Term>tool search</Term>의 `defer_loading` → [도구 호출](./tool-calling.md) | 검색 단계가 하나 늚 |
 
 ### 도구 결과 줄이기
 
@@ -114,7 +115,7 @@ compaction은 기록을 요약 하나로 바꿉니다. Anthropic의 token 기준
 }
 ```
 
-`trigger` 기본값은 150,000이고 50,000 이상이어야 합니다. `instructions`를 주면 기본 요약 prompt를 대체하므로 보존할 항목을 직접 적어야 합니다. 응답은 `compaction` 블록으로 시작하고, 다음 요청에 응답 내용을 그대로 붙이면 API가 그 블록 앞의 내용을 버립니다. 요약 호출도 별도 sampling이라 `usage.iterations`를 합해야 실제 사용량이 나옵니다. 문서에는 필요한 시점에 요약만 요청하는 on-demand 방식(`compaction` 파라미터, 헤더 `compact-2026-09-04`)도 있습니다. OpenAI는 `"context_management": [{"type": "compaction", "compact_threshold": 200000}]`로 서버가 알아서 줄이게 하거나 `/responses/compact`로 직접 부릅니다. OpenAI의 compaction 항목은 암호화된 불투명한 값이어서 사람이 읽어도 무엇이 남았는지 확인할 수 없습니다.
+`trigger` 기본값은 150,000이고 50,000 이상이어야 합니다. `instructions`를 주면 기본 요약 prompt를 대체하므로 보존할 항목을 직접 적어야 합니다. 응답은 `compaction` 블록으로 시작하고, 다음 요청에 응답 내용을 그대로 붙이면 API가 그 블록 앞의 내용을 버립니다. 요약 호출도 별도 <Term>sampling</Term>이라 `usage.iterations`를 합해야 실제 사용량이 나옵니다. 문서에는 필요한 시점에 요약만 요청하는 on-demand 방식(`compaction` 파라미터, 헤더 `compact-2026-09-04`)도 있습니다. OpenAI는 `"context_management": [{"type": "compaction", "compact_threshold": 200000}]`로 서버가 알아서 줄이게 하거나 `/responses/compact`로 직접 부릅니다. OpenAI의 compaction 항목은 암호화된 불투명한 값이어서 사람이 읽어도 무엇이 남았는지 확인할 수 없습니다.
 
 ### 바깥에 적어 두고 필요할 때 읽기
 
@@ -130,7 +131,7 @@ compaction은 기록을 요약 하나로 바꿉니다. Anthropic의 token 기준
 
 하위 에이전트는 자기 context에서 읽고 요약만 돌려줍니다. Anthropic 글은 이 요약이 1,000~2,000 token 정도인 경우가 많다고 적습니다. 효과와 총 token 계산은 → [멀티 에이전트](./multi-agent.md)에 있습니다.
 
-prompt caching은 같은 앞부분을 다시 계산하지 않는 기법이고 context를 줄여 주지는 않습니다. 원리와 엔진·API 쪽 구현은 → [프롬프트 캐싱](../inference/prompt-caching.md)에 있고 여기서는 깨지는 조건만 봅니다. 두 제공사 모두 앞에서부터 정확히 같은 구간만 재사용합니다. Anthropic은 `tools`, `system`, `messages` 순서의 prefix이고 도구 정의(이름, 설명, 파라미터)를 바꾸면 세 구간의 캐시가 모두 무효입니다. 기본 TTL은 5분입니다(1시간 옵션이 있음). 최소 길이도 모델마다 있어 짧은 prompt는 조용히 캐시되지 않습니다. OpenAI는 도구 이름, 설명, schema, 순서를 바꾸면 prefix가 달라지고, 시각처럼 매번 바뀌는 값은 뒤에 두라고 합니다. 확인은 응답의 usage에서 합니다. Anthropic은 `cache_read_input_tokens`와 `cache_creation_input_tokens`, OpenAI는 `usage.input_tokens_details.cached_tokens`입니다.
+prompt caching은 같은 앞부분을 다시 계산하지 않는 기법이고 context를 줄여 주지는 않습니다. 원리와 엔진·API 쪽 구현은 → [프롬프트 캐싱](../inference/prompt-caching.md)에 있고 여기서는 깨지는 조건만 봅니다. 두 제공사 모두 앞에서부터 정확히 같은 구간만 재사용합니다. Anthropic은 `tools`, `system`, `messages` 순서의 <Term>prefix</Term>이고 도구 정의(이름, 설명, 파라미터)를 바꾸면 세 구간의 캐시가 모두 무효입니다. 기본 <Term>TTL</Term>은 5분입니다(1시간 옵션이 있음). 최소 길이도 모델마다 있어 짧은 prompt는 조용히 캐시되지 않습니다. OpenAI는 도구 이름, 설명, <Term>schema</Term>, 순서를 바꾸면 prefix가 달라지고, 시각처럼 매번 바뀌는 값은 뒤에 두라고 합니다. 확인은 응답의 usage에서 합니다. Anthropic은 `cache_read_input_tokens`와 `cache_creation_input_tokens`, OpenAI는 `usage.input_tokens_details.cached_tokens`입니다.
 
 ## 계산
 
@@ -227,7 +228,7 @@ compaction      6,000 + 21,000(1~6단계) + 3,500(7단계) + 1,500(요약) + 14,
 
 세 단계입니다. 순서를 바꾸지 않습니다.
 
-1. **한 호출의 context를 구성 요소별로 센다.** 호출 직전에 system, 도구 정의, 메시지 기록, 도구 결과, 검색 문서, 메모리의 token 수를 로그로 남깁니다. 제공사의 token counting 기능이나 tokenizer를 씁니다. 총합은 응답 usage에서 확인합니다. Anthropic은 `input_tokens`(마지막 breakpoint 뒤의 양)에 `cache_read_input_tokens`와 `cache_creation_input_tokens`를 더한 값이 전체 입력입니다. Claude Code는 `/context`가 같은 일을 합니다.
+1. **한 호출의 context를 구성 요소별로 센다.** 호출 직전에 system, 도구 정의, 메시지 기록, 도구 결과, 검색 문서, 메모리의 token 수를 로그로 남깁니다. 제공사의 token counting 기능이나 <Term>tokenizer</Term>를 씁니다. 총합은 응답 usage에서 확인합니다. Anthropic은 `input_tokens`(마지막 <Term>breakpoint</Term> 뒤의 양)에 `cache_read_input_tokens`와 `cache_creation_input_tokens`를 더한 값이 전체 입력입니다. Claude Code는 `/context`가 같은 일을 합니다.
 2. **가장 큰 것부터 줄인다.** 표의 기법 지도에서 그 구성 요소에 맞는 것을 고릅니다. 도구 결과가 가장 크면 도구가 돌려주는 양부터 줄이고 그다음 clearing이나 compaction을 씁니다. 요약은 정보를 잃으므로 먼저 손대지 않습니다.
 3. **줄인 뒤 과제 성공률을 같은 평가로 비교한다.** 줄이기 전과 후를 같은 과제 묶음에 여러 번 돌려 성공률, 단계 수, 누적 입력, 지연을 같이 봅니다. token이 줄었어도 성공률이 떨어졌다면 그 기법이 중요한 정보를 지운 것입니다. → [에이전트 평가와 관측](../evaluation/agent-evaluation.md)
 

@@ -1,0 +1,23 @@
+// 학습 문서의 <Term> 설명 상자에 쓰는 용어집.
+// 분야마다 그 분야 문서가 가르치는 용어를 따로 적고 여기서 합친다. 같은 키가 겹치면 뒤의 것이 이긴다.
+import nlp from './nlp';
+import dl from './dl';
+import ml from './ml';
+import inference from './inference';
+import evaluation from './eval';
+import agent from './agent';
+import rag from './rag';
+import xNlpA from './extra-nlpA';
+import xNlpB from './extra-nlpB';
+import xDl from './extra-dl';
+import xMl from './extra-ml';
+import xInference from './extra-inference';
+import xEval from './extra-eval';
+import xAgent from './extra-agent';
+import xRagA from './extra-ragA';
+import xRagB from './extra-ragB';
+
+export default {
+  ...ml, ...dl, ...nlp, ...inference, ...evaluation, ...agent, ...rag,
+  ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
+};

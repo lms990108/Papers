@@ -7,13 +7,14 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
+import Term from '@site/src/components/Term';
 
-벡터 저장소를 고른다는 것은 "임베딩을 어디에 두고 어떤 구조로 검색할지"를 정하는 일입니다. 이 문서는 제품을 순위 매기지 않고, 병목(메모리·디스크·지연·운영 인력)을 기준으로 후보를 좁히는 방법을 다룹니다.
+벡터 저장소를 고른다는 것은 "<Term>임베딩</Term>을 어디에 두고 어떤 구조로 검색할지"를 정하는 일입니다. 이 문서는 제품을 순위 매기지 않고, 병목(메모리·디스크·지연·운영 인력)을 기준으로 후보를 좁히는 방법을 다룹니다.
 
 개발할 때 이 선택이 나오는 곳은 다음과 같습니다.
 
 - **프로토타입에서 서비스로 넘어갈 때**: 노트북에서 쓰던 Chroma나 FAISS를 그대로 서비스에 올려도 되는지 판단해야 합니다.
-- **이미 쓰는 DB가 있을 때**: Postgres나 Elasticsearch에 벡터 검색을 추가할지, 전용 벡터 DB를 새로 들일지 정해야 합니다.
+- **이미 쓰는 DB가 있을 때**: Postgres나 <Term>Elasticsearch</Term>에 <Term>벡터 검색</Term>을 추가할지, 전용 벡터 DB를 새로 들일지 정해야 합니다.
 - **규모가 커져 비용이 문제일 때**: 메모리 비용이 커지면 디스크나 오브젝트 스토리지 기반 제품으로 옮길지 따져야 합니다.
 - **테넌트가 많을 때**: 고객별로 데이터를 나누는 방식이 제품마다 달라 구조 선택에 영향을 줍니다.
 
@@ -33,7 +34,7 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 | --- | --- | --- |
 | 1. 라이브러리·임베디드 | FAISS, hnswlib, ScaNN, Chroma, LanceDB, DuckDB VSS | 내 프로세스 안에서 돌아감. 서버가 없음 |
 | 2. 범용 DB의 벡터 확장 | pgvector·pgvectorscale·VectorChord, Elasticsearch, OpenSearch, MongoDB Atlas Vector Search, Redis | 이미 쓰는 DB에 벡터 검색을 추가. 기존 데이터와 한 곳에 둠 |
-| 3. 전용 벡터 DB | Milvus, Qdrant, Weaviate, Pinecone, Vespa | 벡터 검색이 본업. 샤딩·복제·필터를 이 용도로 설계 |
+| 3. 전용 벡터 DB | <Term>Milvus</Term>, Qdrant, Weaviate, Pinecone, Vespa | 벡터 검색이 본업. 샤딩·복제·필터를 이 용도로 설계 |
 | 4. 오브젝트 스토리지 기반 서버리스 | turbopuffer, Amazon S3 Vectors, LanceDB Enterprise | 원본 데이터가 오브젝트 스토리지(S3 등)에 있고 메모리·SSD는 캐시 |
 
 경계는 겹칩니다. LanceDB는 임베디드 라이브러리이면서 Enterprise 쪽은 오브젝트 스토리지를 기본 저장소로 둡니다. Pinecone도 namespace 데이터를 오브젝트 스토리지의 불변 파일(slab)로 두고 executor가 메모리나 로컬 SSD에 캐시하는 구조입니다. 부류는 "구조가 어느 쪽에 가까운가"를 보는 틀이고 제품을 한 칸에 못 박는 선은 아닙니다.
@@ -46,9 +47,9 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 
 | 제품 | 확인된 사실 | 대가 |
 | --- | --- | --- |
-| FAISS | MIT 라이선스. 정확 검색, 양자화 코드, 이진 벡터, HNSW·NSG 같은 그래프 방식을 제공. CPU와 GPU(CUDA·ROCm, cuVS는 선택 백엔드) 지원 | 공식 소개가 "유사도 검색 라이브러리"로 한정됨. 서버·복제·메타데이터 저장은 직접 구성 |
+| FAISS | MIT 라이선스. 정확 검색, 양자화 코드, 이진 벡터, <Term>HNSW</Term>·NSG 같은 그래프 방식을 제공. CPU와 GPU(CUDA·ROCm, cuVS는 선택 백엔드) 지원 | 공식 소개가 "유사도 검색 라이브러리"로 한정됨. 서버·복제·메타데이터 저장은 직접 구성 |
 | hnswlib | 헤더 전용 C++에 Python 바인딩. `save_index`·`load_index`로 저장. `mark_deleted`로 삭제 표시. `knn_query`에 `filter` 지정 가능 | `max_elements`가 고정이라 넘기면 예외. `ef`는 저장되지 않아 불러온 뒤 다시 설정. Python 필터는 멀티스레드에서 느려 `num_threads=1` 권장 |
-| ScaNN | Google 연구 코드. 탐색 공간 pruning과 양자화(anisotropic quantization) 구현. x86 AVX 최적화 | "연구 목적으로 공개"라고 명시. 저장·서버 기능 없음 |
+| ScaNN | Google 연구 코드. 탐색 공간 pruning과 <Term k="quantization">양자화</Term>(anisotropic quantization) 구현. x86 AVX 최적화 | "연구 목적으로 공개"라고 명시. 저장·서버 기능 없음 |
 | Chroma | Apache 2.0. 로컬 실행, 자체 호스팅, Chroma Cloud(관리형). dense·sparse·hybrid 검색과 메타데이터 필터 | 문서에서 인덱스 종류와 스케일 방식을 확인하지 못함. 규모가 커질 때의 동작은 직접 재야 함 |
 | LanceDB | Apache-2.0. 같은 프로세스 안에서 동작. 로컬 디스크나 오브젝트 스토리지에 Lance 포맷으로 저장. `IVF_PQ`, `IVF_RQ`, `IVF_HNSW_SQ`, `IVF_FLAT` 인덱스. 벡터·전문·SQL 검색 | 분산 서빙은 LanceDB Enterprise 영역. 쿼리 metric이 인덱스 빌드 때 정한 값과 다르면 인덱스를 못 쓰고 전수 스캔 |
 | DuckDB VSS | 실험적 확장. `FLOAT[N]` 컬럼에 HNSW 인덱스. 기본은 in-memory DB에서만 동작 | 디스크 저장은 `hnsw_enable_experimental_persistence` 플래그가 필요하고, 비정상 종료 시 인덱스 손상 가능성을 문서가 경고. 인덱스가 RAM에 들어가야 하고 `memory_limit`에도 잡히지 않음 |
@@ -78,19 +79,19 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 | --- | --- | --- | --- |
 | pgvector | HNSW, IVFFlat | `halfvec`(16비트) 표현식 인덱스, `binary_quantize`로 이진 인덱스 후 원본 재정렬 | Postgres 저장소에 저장. 인덱스 가능 차원은 `vector` 2,000, `halfvec` 4,000, `bit` 64,000 |
 | pgvectorscale | StreamingDiskANN | Statistical Binary Quantization(SBQ) | 이름대로 DiskANN 계열 |
-| VectorChord | `vchordrq` | RaBitQ와 rerank, `RaBitQ4`·`RaBitQ8` 타입 | 프로젝트가 "disk-friendly"라고 소개 |
-| Elasticsearch | `hnsw`, `int8_hnsw`, `int4_hnsw`, `bbq_hnsw`, `flat` 계열 | scalar(int8·int4), BBQ. `rescore_vector`로 원본 rescoring | `bbq_disk`는 클러스터링+이진 양자화로 HNSW보다 메모리를 적게 쓰도록 설계됐고 Enterprise 구독 필요 |
-| MongoDB | HNSW(ANN), ENN(전수) | `scalar`(int8), `binary` | 그래프와 양자화 벡터는 메모리, 원본 벡터는 디스크. binary의 RAM 감소가 32배에 못 미치는 이유는 그래프가 압축되지 않아서(문서 설명) |
+| VectorChord | `vchordrq` | <Term>RaBitQ</Term>와 rerank, `RaBitQ4`·`RaBitQ8` 타입 | 프로젝트가 "disk-friendly"라고 소개 |
+| Elasticsearch | `hnsw`, `int8_hnsw`, `int4_hnsw`, `bbq_hnsw`, `flat` 계열 | scalar(<Term>int8</Term>·<Term>int4</Term>), BBQ. `rescore_vector`로 원본 <Term>rescoring</Term> | `bbq_disk`는 클러스터링+이진 양자화로 HNSW보다 메모리를 적게 쓰도록 설계됐고 Enterprise 구독 필요 |
+| MongoDB | HNSW(<Term>ANN</Term>), ENN(전수) | `scalar`(int8), `binary` | 그래프와 양자화 벡터는 메모리, 원본 벡터는 디스크. binary의 RAM 감소가 32배에 못 미치는 이유는 그래프가 압축되지 않아서(문서 설명) |
 | Redis | `FLAT`, `HNSW`, `SVS-VAMANA` | HNSW에 `COMPRESSION SQ8`(8.12 이후). SVS-VAMANA는 LVQ·LeanVec | 압축은 인메모리 인덱스에만 적용. 디스크 기반 인덱스는 `COMPRESSION`을 무시 |
-| Milvus | `FLAT`, `IVF_*`, `HNSW*`, `DISKANN`, `SCANN`, GPU 계열 | SQ8, PQ, RaBitQ 계열 | mmap으로 RAM보다 큰 데이터를 올림(HNSW 권장, IVF 계열은 성능 하락이 큼, DiskANN·GPU 인덱스와는 병용 불가). DiskANN은 그래프를 디스크에 둠. Tiered Storage(2.6.4 이후)는 필요할 때 로드 |
+| Milvus | `FLAT`, `IVF_*`, `HNSW*`, `DISKANN`, `SCANN`, GPU 계열 | SQ8, <Term>PQ</Term>, RaBitQ 계열 | <Term>mmap</Term>으로 RAM보다 큰 데이터를 올림(HNSW 권장, <Term>IVF</Term> 계열은 성능 하락이 큼, <Term>DiskANN</Term>·GPU 인덱스와는 병용 불가). DiskANN은 그래프를 디스크에 둠. <Term>Tiered Storage</Term>(2.6.4 이후)는 필요할 때 로드 |
 | Qdrant | HNSW | scalar, binary, product, turbo(`bits8`~`bits1`) | 양자화 벡터와 원본을 함께 저장. 원본을 디스크에 두고 양자화본만 RAM에 둘 수 있음. 디스크 원본은 rescoring이 켜져 있으면 검색을 느리게 함 |
-| Weaviate | HNSW(기본, 전부 메모리), flat(디스크 기반), dynamic(flat에서 HNSW로 전환), HFresh(v1.36) | PQ, BQ, SQ, RQ. `rescoreLimit`으로 rescoring | HFresh는 압축된 중심점만 메모리에 두고 posting list는 디스크에서 읽음 |
+| Weaviate | HNSW(기본, 전부 메모리), flat(디스크 기반), dynamic(flat에서 HNSW로 전환), HFresh(v1.36) | PQ, <Term k="이진 양자화">BQ</Term>, <Term k="스칼라 양자화">SQ</Term>, RQ. `rescoreLimit`으로 rescoring | HFresh는 압축된 중심점만 메모리에 두고 posting list는 디스크에서 읽음 |
 
 오브젝트 스토리지 기반 제품은 인덱스와 양자화 옵션보다 저장 구조가 선택 기준이라 따로 모았습니다.
 
 | 제품 | 저장 구조 |
 | --- | --- |
-| turbopuffer | 오브젝트 스토리지가 원본(source of truth). 벡터는 중심점 기반 ANN 인덱스(SPFresh), 전문 검색은 BM25 역색인. 첫 쿼리는 오브젝트 스토리지에서 읽고 이후 NVMe SSD와 메모리에 캐시. 새로 쓴 데이터는 비동기로 색인되고 그 전까지는 WAL을 훑어 찾음 |
+| turbopuffer | 오브젝트 스토리지가 원본(source of truth). 벡터는 중심점 기반 ANN 인덱스(SPFresh), 전문 검색은 <Term>BM25</Term> <Term>역색인</Term>. 첫 쿼리는 오브젝트 스토리지에서 읽고 이후 NVMe SSD와 메모리에 캐시. 새로 쓴 데이터는 비동기로 색인되고 그 전까지는 <Term>WAL</Term>을 훑어 찾음 |
 | Pinecone | namespace별 데이터를 slab(불변 파일)으로 오브젝트 스토리지에 저장. 작은 slab은 가벼운 인덱스로 두고 큰 slab으로 병합하며 무거운 인덱싱을 나눠 처리. executor가 slab을 메모리·로컬 SSD에 캐시 |
 | S3 Vectors | vector bucket 안의 index에 벡터와 메타데이터 저장. index당 최대 20억 벡터, 차원 1~4,096 |
 | LanceDB Enterprise | 오브젝트 스토리지가 기본 상태 저장소이고 서빙 계층에서 NVMe·메모리로 캐시 |
@@ -100,7 +101,7 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 | 제품 | 방식 |
 | --- | --- |
 | pgvector | 인덱스 스캔 뒤에 적용. `hnsw.ef_search` 기본 40이라 10%만 조건에 맞으면 약 4개만 남음. 해결책은 `hnsw.iterative_scan`(`strict_order`·`relaxed_order`), 부분 인덱스, 파티셔닝 |
-| MongoDB | 인덱스에 등록한 필드로 pre-filter(boolean·date·ObjectId·number·string·UUID) |
+| MongoDB | 인덱스에 등록한 필드로 <Term>pre-filter</Term>(boolean·date·ObjectId·number·string·UUID) |
 | Redis | batches 방식과 ad-hoc brute force 방식을 휴리스틱으로 자동 선택. 조건에 맞는 문서가 적으면 후자로 전환해 정확한 결과를 냄 |
 | Qdrant | payload index를 만든 필드는 가속됨. 없으면 결과는 맞지만 점마다 검사 |
 | Pinecone | 메타데이터 조건에 안 맞는 레코드를 순위 매기기 전에 제외 |
@@ -110,7 +111,7 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 
 ### 하이브리드(희소+밀집)
 
-희소는 BM25처럼 단어 단위로 점수를 매기는 방식이고 밀집은 임베딩 벡터 검색입니다. 두 결과를 합치는 RRF 같은 방식은 [필터·하이브리드·멀티테넌시](./filtered-hybrid-search.md)에서 계산해 봅니다.
+희소는 BM25처럼 단어 단위로 점수를 매기는 방식이고 밀집은 임베딩 벡터 검색입니다. 두 결과를 합치는 <Term>RRF</Term> 같은 방식은 [필터·하이브리드·멀티테넌시](./filtered-hybrid-search.md)에서 계산해 봅니다.
 
 | 제품 | 방식 |
 | --- | --- |
@@ -134,7 +135,7 @@ import VectorDbFourKinds from '@site/src/components/viz/ops/VectorDbFourKinds';
 | --- | --- | --- |
 | pgvector | Postgres의 복제·PITR(WAL) | ACID. `JOIN` 가능 |
 | Milvus | 컴포넌트 분리형(아래 구성 요소 표) | 일관성 4단계(Strong, Bounded staleness, Session, Eventually). 기본 Bounded |
-| Qdrant | `shard_number`, `replication_factor`. 자체 설치는 replica와 shard 이동을 수동으로. resharding은 Cloud만(v1.13.0 기준) | 기본은 가용성·처리량 우선. `write_consistency_factor`(기본 1), read `consistency`(기본 1), 쓰기 `ordering`(`weak`·`medium`·`strong`) |
+| Qdrant | `shard_number`, `replication_factor`. 자체 설치는 <Term>replica</Term>와 <Term>shard</Term> 이동을 수동으로. resharding은 Cloud만(v1.13.0 기준) | 기본은 가용성·처리량 우선. `write_consistency_factor`(기본 1), read `consistency`(기본 1), 쓰기 `ordering`(`weak`·`medium`·`strong`) |
 | Weaviate | 수평 확장, 복제, multi-tenancy | 객체는 eventual consistency(leaderless, ONE·QUORUM·ALL). 스키마·tenant 메타데이터는 Raft |
 | Pinecone | namespace 단위 분리. 읽기와 쓰기 경로가 독립 | 쓰기는 sequence number로 순서를 기록하고 memtable도 조회하므로 새 데이터가 바로 검색됨 |
 | turbopuffer | 큰 namespace는 하나의 WAL을 공유하는 여러 내부 인덱스로 분할 | 기본은 strong. 낮은 지연을 위해 eventual로 바꾸면 최대 약 1시간 뒤처질 수 있음 |
@@ -158,14 +159,14 @@ Vespa는 HNSW 인덱스를 tensor 필드에 두고 `tensor<int8>` 패킹이나 �
 
 | 병목·상황 | 후보 | 이유 | 대가 |
 | --- | --- | --- | --- |
-| 메모리가 병목 | Milvus(mmap·DiskANN), Qdrant(원본 디스크 + 양자화 RAM), MongoDB(원본 디스크), pgvectorscale·VectorChord, Elasticsearch `bbq_*` | 벡터 전체를 FP32로 RAM에 두는 구조를 피함. 양자화(SQ·PQ·이진·RaBitQ)로 후보 검색을 하고 원본으로 rescoring | recall이 내려가고, rescoring이 디스크 I/O를 부름. 그래프 링크는 양자화로 줄지 않음 |
+| 메모리가 병목 | Milvus(mmap·DiskANN), Qdrant(원본 디스크 + 양자화 RAM), MongoDB(원본 디스크), pgvectorscale·VectorChord, Elasticsearch `bbq_*` | 벡터 전체를 FP32로 RAM에 두는 구조를 피함. 양자화(SQ·PQ·이진·RaBitQ)로 후보 검색을 하고 원본으로 rescoring | <Term k="인덱스 recall">recall</Term>이 내려가고, rescoring이 디스크 I/O를 부름. 그래프 링크는 양자화로 줄지 않음 |
 | 디스크(스토리지)가 병목 | turbopuffer, S3 Vectors, Pinecone, LanceDB Enterprise | 원본을 오브젝트 스토리지에 두는 구조라 저장 단가가 낮음 | cold 쿼리는 오브젝트 스토리지 왕복이 여러 번 필요. 쓰기도 durable commit을 거쳐 지연이 큼 |
 | 지연이 병목 | 메모리 상주 HNSW(Qdrant, Milvus, Weaviate, Redis, Elasticsearch) | 그래프를 메모리에서 탐색 | 데이터가 늘수록 RAM 비용이 직접 늘어남. 오브젝트 스토리지형은 캐시 워밍업 필요 |
 | 운영 인력이 병목 | 관리형(Pinecone, Qdrant Cloud, Zilliz Cloud, Weaviate Cloud, Atlas, S3 Vectors, turbopuffer) 또는 이미 운영 중인 Postgres | 샤딩·복제·업그레이드를 서비스가 맡음 | 한도와 API가 서비스에 묶임. 데이터 위치와 비용 구조를 직접 통제하기 어려움 |
-| 이미 Postgres를 씀 | pgvector, 규모가 커지면 pgvectorscale·VectorChord | 같은 트랜잭션·JOIN 안에서 메타데이터와 함께 조회. 새 시스템이 없음 | 단일 DB가 검색 부하까지 받음. 필터가 post-filter라 설정을 신경 써야 함 |
+| 이미 Postgres를 씀 | pgvector, 규모가 커지면 pgvectorscale·VectorChord | 같은 트랜잭션·JOIN 안에서 메타데이터와 함께 조회. 새 시스템이 없음 | 단일 DB가 검색 부하까지 받음. 필터가 <Term>post-filter</Term>라 설정을 신경 써야 함 |
 | 이미 Elasticsearch를 씀 | Elasticsearch의 `dense_vector` | 키워드 검색 인프라 위에서 RRF로 하이브리드 | 디스크 사용량이 커지는 구조([Elasticsearch](./elasticsearch.md)). 자세한 선택은 아래 참고 |
-| 멀티테넌시·수만 테넌트 | Pinecone(namespace), turbopuffer(namespace), Weaviate(multi-tenancy), Qdrant(shard key) | 테넌트 단위로 데이터를 분리하는 기능이 제품에 있음 | 테넌트당 한도와 분리 방식이 제품마다 다름. 필터로 나눌지 분리할지는 [필터·하이브리드·멀티테넌시](./filtered-hybrid-search.md)에서 다룸 |
-| 데이터가 100만 이하 | pgvector, 전수 비교(FLAT), Chroma·LanceDB 임베디드 | 이 규모에는 전수 비교도 보통 충분. 시스템을 늘리지 않음 | 성장하면 이전해야 하므로 원본 벡터를 따로 보관해 둠(아래 참고) |
+| <Term>멀티테넌시</Term>·수만 테넌트 | Pinecone(namespace), turbopuffer(namespace), Weaviate(multi-tenancy), Qdrant(shard key) | 테넌트 단위로 데이터를 분리하는 기능이 제품에 있음 | 테넌트당 한도와 분리 방식이 제품마다 다름. 필터로 나눌지 분리할지는 [필터·하이브리드·멀티테넌시](./filtered-hybrid-search.md)에서 다룸 |
+| 데이터가 100만 이하 | pgvector, 전수 비교(<Term>FLAT</Term>), Chroma·LanceDB 임베디드 | 이 규모에는 전수 비교도 보통 충분. 시스템을 늘리지 않음 | 성장하면 이전해야 하므로 원본 벡터를 따로 보관해 둠(아래 참고) |
 
 ### 공통 시나리오(1억 × 1024)에서 부류가 갈리는 지점
 
@@ -180,7 +181,7 @@ Vespa는 HNSW 인덱스를 tensor 필드에 두고 `tensor<int8>` 패킹이나 �
 
 ## 벡터 DB가 필요 없는 경우
 
-벡터 DB가 없어도 되는 상황이 있습니다. 청크가 수만~수십만 개면 원본 벡터는 작습니다. 1024차원 FP32는 벡터당 4,096B라서 100만 개면 4,096B × 100만 = 4.096GB, 10만 개면 409.6MB입니다. 한 머신 메모리에 그대로 올라갑니다. 전수 비교는 정확하며 인덱스 튜닝이 없습니다. 이 규모에서는 다음 둘로 충분한 경우가 많습니다.
+벡터 DB가 없어도 되는 상황이 있습니다. <Term>청크</Term>가 수만~수십만 개면 원본 벡터는 작습니다. 1024차원 FP32는 벡터당 4,096B라서 100만 개면 4,096B × 100만 = 4.096GB, 10만 개면 409.6MB입니다. 한 머신 메모리에 그대로 올라갑니다. 전수 비교는 정확하며 인덱스 튜닝이 없습니다. 이 규모에서는 다음 둘로 충분한 경우가 많습니다.
 
 - **pgvector**: 이미 Postgres가 있으면 `vector` 컬럼 하나와 HNSW 인덱스로 끝납니다.
 - **FLAT(전수 비교)**: 인덱스 없이 NumPy 행렬 곱으로도 검색됩니다. Redis 문서도 `FLAT`은 100만 미만이거나 정확도가 지연보다 중요할 때, `HNSW`는 그보다 큰 데이터에 권합니다.
@@ -204,7 +205,7 @@ Vespa는 HNSW 인덱스를 tensor 필드에 두고 `tensor<int8>` 패킹이나 �
 - **임베딩은 모델에 종속**됩니다. 모델을 바꾸면 벡터 공간이 달라 기존 벡터를 쓸 수 없고, 전체를 다시 임베딩해야 합니다. 이 비용은 DB를 어디로 고르든 같습니다.
 - **인덱스 포맷은 제품에 종속**됩니다. HNSW 그래프든 DiskANN이든 제품마다 파일 형식과 양자화 설정이 달라 다른 제품으로 옮길 수 없습니다. 다만 원본 벡터만 있으면 인덱스는 다시 만들 수 있습니다.
 
-그래서 원본 벡터를 DB와 별도로 오브젝트 스토리지에 보관해 둡니다. 이렇게 하면 DB 이전, 양자화 변경, 인덱스 파라미터 변경이 모두 "재색인"이라는 같은 작업이 됩니다. 보관 형식은 이런 식입니다.
+그래서 원본 벡터를 DB와 별도로 오브젝트 스토리지에 보관해 둡니다. 이렇게 하면 DB 이전, 양자화 변경, 인덱스 파라미터 변경이 모두 "<Term>재색인</Term>"이라는 같은 작업이 됩니다. 보관 형식은 이런 식입니다.
 
 ```text
 s3://my-bucket/embeddings/model=<임베딩 모델 이름>/version=<날짜>/
@@ -224,7 +225,7 @@ s3://my-bucket/embeddings/model=<임베딩 모델 이름>/version=<날짜>/
 내 환경에서 재는 순서는 이렇습니다.
 
 1. **데이터 준비**: 실제 청크에서 표본을 뽑습니다. 운영 규모의 10~100%가 이상적이고, 규모가 달라지면 메모리·지연 결과가 달라집니다.
-2. **질의 준비**: 실제 사용자 질문 수백 개를 임베딩합니다. 필터를 쓰는 서비스라면 필터 조건도 실제 비율(통과율 1%, 10%, 50% 등)로 섞습니다.
+2. **질의 준비**: 실제 사용자 질문 수백 개를 임베딩합니다. 필터를 쓰는 서비스라면 필터 조건도 실제 비율(<Term>통과율</Term> 1%, 10%, 50% 등)로 섞습니다.
 3. **정답 만들기**: 전수 비교(FLAT)의 질문별 상위 k개를 정답으로 둡니다.
 4. **후보 설정마다 측정**: 제품별로 recall@k(정답과 겹친 비율), 지연의 p50·p95·p99(100번 중 50·95·99번이 이 시간 안에 끝나는 값, 동시 요청 수를 고정), 메모리와 디스크 사용량, 색인 시간, 갱신·삭제 후 동작을 기록합니다.
 5. **cold와 warm 분리**: 오브젝트 스토리지형이나 mmap 구성은 첫 쿼리와 캐시된 쿼리가 다르므로 따로 잽니다.

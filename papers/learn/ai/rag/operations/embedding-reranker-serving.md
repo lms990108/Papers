@@ -8,14 +8,15 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import EmbeddingServingQueue from '@site/src/components/viz/ops/EmbeddingServingQueue';
 import EmbeddingBatchPadding from '@site/src/components/viz/ops/EmbeddingBatchPadding';
+import Term from '@site/src/components/Term';
 
-임베딩 모델과 리랭커(reranker, 검색된 후보를 질문과 함께 다시 읽어 순서를 매기는 모델)를 서비스로 돌리는 일입니다. 색인할 때는 청크 1억 개를 빨리 처리하는 처리량이, 질의할 때는 사용자 한 명의 요청을 짧게 끝내는 지연이 중요하고 둘은 요구가 반대입니다.
+임베딩 모델과 리랭커(reranker, 검색된 후보를 질문과 함께 다시 읽어 순서를 매기는 모델)를 서비스로 돌리는 일입니다. 색인할 때는 <Term>청크</Term> 1억 개를 빨리 처리하는 <Term>처리량</Term>이, 질의할 때는 사용자 한 명의 요청을 짧게 끝내는 지연이 중요하고 둘은 요구가 반대입니다.
 
 개발할 때 이런 상황에서 쓰입니다.
 
 - **모델 선택**: 차원, 최대 입력 길이, 한국어 성능, 라이선스, API냐 자체 서빙이냐를 정합니다. 차원은 [용량 산정](./capacity-planning.md)의 디스크와 메모리에 곱해집니다.
 - **색인 처리량**: [색인 파이프라인](./ingestion-pipeline.md)에서 임베딩 단계가 가장 느리면 서빙 설정을 만집니다.
-- **질의 지연**: 사용자가 질문을 보내면 질의 임베딩, 검색, 리랭크가 순서대로 돌고, LLM이 첫 token을 내기 전에 모두 끝나야 합니다.
+- **질의 지연**: 사용자가 질문을 보내면 질의 임베딩, 검색, 리랭크가 순서대로 돌고, <Term>LLM</Term>이 첫 <Term>token</Term>을 내기 전에 모두 끝나야 합니다.
 - **접두어 설정**: 어떤 모델은 질의와 문서에 서로 다른 접두어를 붙여야 하고, 빠뜨려도 에러 없이 품질만 떨어집니다.
 
 ## 한계
@@ -63,22 +64,22 @@ import EmbeddingBatchPadding from '@site/src/components/viz/ops/EmbeddingBatchPa
 | Cohere `embed-multilingual-v3.0` | API | 1,024 | 512 | `input_type` 필수 | API 이용약관 |
 | Voyage `voyage-4` 계열 | API (`voyage-4-nano`는 오픈 가중치) | 기본 1,024 (`output_dimension` 2,048·1,024·512·256) | 32,000 | `input_type`이 접두 문구를 자동으로 붙임 | API 이용약관 |
 | Gemini `gemini-embedding-001` | API | 기본 3,072 (128~3,072) | 2,048 | `task_type` | API 이용약관 |
-| Gemini `gemini-embedding-2` | API | 기본 3,072 (128~3,072) | 8,192 | `task_type` 대신 prompt에 문구를 직접 씀 | API 이용약관 |
+| Gemini `gemini-embedding-2` | API | 기본 3,072 (128~3,072) | 8,192 | `task_type` 대신 <Term>prompt</Term>에 문구를 직접 씀 | API 이용약관 |
 | BGE-M3 | 오픈 가중치 | 1,024 | 8,192 | 질의 지시문 불필요 | MIT |
 | Qwen3-Embedding 0.6B / 4B / 8B | 오픈 가중치 | 1,024 / 2,560 / 4,096 (0.6B는 32~1,024로 축소) | 32K | 질의에만 한 문장 지시문 | Apache 2.0 |
 | multilingual-e5-large | 오픈 가중치 | 1,024 | 512 | `query: ` / `passage: ` 접두어 필수 | MIT |
 
 모델은 계속 바뀌므로 이 표는 고르는 기준을 보여 주는 용도로만 씁니다. 쓰기 전에 각 모델 카드를 다시 확인합니다. 두 가지는 표에 안 보이니 따로 알아 둡니다.
 
-- **리더보드의 한계**: MTEB 같은 리더보드는 정해진 공개 데이터셋에서 잰 점수입니다. 내 데이터는 도메인(사내 규정, 오류 로그, 법률)과 언어가 다릅니다. 리더보드 상위 모델이 내 데이터에서도 상위라는 보장이 없습니다. 후보 2~3개를 골라 내 질의와 정답 청크로 recall@k(정답 청크가 상위 k개 안에 든 질문의 비율)를 재고 정합니다([검색 지표](../../evaluation/retrieval-metrics.md)).
+- **리더보드의 한계**: <Term>MTEB</Term> 같은 리더보드는 정해진 공개 데이터셋에서 잰 점수입니다. 내 데이터는 도메인(사내 규정, 오류 로그, 법률)과 언어가 다릅니다. 리더보드 상위 모델이 내 데이터에서도 상위라는 보장이 없습니다. 후보 2~3개를 골라 내 질의와 정답 청크로 recall@k(정답 청크가 상위 k개 안에 든 질문의 비율)를 재고 정합니다([검색 지표](../../evaluation/retrieval-metrics.md)).
 - **한국어**: 지원 언어 목록에 한국어가 있다는 것과 한국어 검색 성능이 좋다는 것은 다릅니다. 한국어 평가 세트가 없으면 내 문서에서 질의 100~200개를 만들어 재는 것이 가장 확실합니다.
 
 ## 서빙 방식
 
 | 방식 | 특징 | 쓸 때 |
 | --- | --- | --- |
-| Hugging Face Text Embeddings Inference(TEI) | 임베딩 전용 서버. token 기반 dynamic batching, 모델 그래프 컴파일 단계 없음, Prometheus metrics 제공 | 오픈 모델을 빨리 띄울 때 |
-| vLLM | `--runner pooling`으로 pooling 모델 서빙. `/v1/embeddings`, `/rerank`, `/score` 제공. 임베딩은 기본으로 L2 정규화됨 | 이미 LLM 서빙에 vLLM을 쓸 때 |
+| Hugging Face Text Embeddings Inference(TEI) | 임베딩 전용 서버. token 기반 <Term>dynamic batching</Term>, 모델 그래프 컴파일 단계 없음, Prometheus metrics 제공 | 오픈 모델을 빨리 띄울 때 |
+| <Term>vLLM</Term> | `--runner pooling`으로 pooling 모델 서빙. `/v1/embeddings`, `/rerank`, `/score` 제공. 임베딩은 기본으로 <Term>L2 정규화</Term>됨 | 이미 LLM 서빙에 vLLM을 쓸 때 |
 | Triton Inference Server | 범용 서버. 모델별 설정으로 `dynamic_batching` 켬 | 여러 종류 모델을 한 서버에서 운영할 때 |
 | sentence-transformers | 라이브러리. `encode()`를 직접 호출 | 오프라인 batch 작업, 프로토타입 |
 
@@ -138,11 +139,11 @@ GPU는 입력을 한 batch로 묶어 한 번에 계산할 때 효율이 높습�
 
 그래서 벡터 DB에 정규화된 벡터를 넣으면 계산이 더 단순한 내적 거리를 쓸 수 있습니다([코사인 유사도](../../nlp/cosine-similarity.md)). 모델마다 기본 출력이 정규화되어 있는지 다릅니다. vLLM 문서는 임베딩이 기본으로 L2 정규화된다고 안내합니다. 차원을 줄여 쓰면 정규화가 깨지는 경우가 있습니다. OpenAI 문서는 직접 줄인 임베딩은 정규화가 필요하다고 안내하고 Gemini 문서는 `gemini-embedding-001`에서 3,072 외 차원은 직접 정규화하라고 안내합니다(`gemini-embedding-2`는 자동). DB의 거리 설정(cosine, dot)과 벡터의 정규화 여부를 같이 확인합니다.
 
-질의 임베딩은 캐시합니다. 같은 질문이 반복되는 서비스(자주 묻는 질문, 에이전트가 같은 검색어를 되풀이)라면 키를 `(모델 버전, 접두어, 정규화한 질문 문자열)`로 두고 벡터를 저장합니다. 모델 버전을 키에 넣어야 모델을 바꿀 때 옛 벡터가 안 나옵니다. 적중률은 서비스마다 달라 로그로 재 본 뒤 도입합니다.
+질의 임베딩은 캐시합니다. 같은 질문이 반복되는 서비스(자주 묻는 질문, <Term>에이전트</Term>가 같은 검색어를 되풀이)라면 키를 `(모델 버전, 접두어, 정규화한 질문 문자열)`로 두고 벡터를 저장합니다. 모델 버전을 키에 넣어야 모델을 바꿀 때 옛 벡터가 안 나옵니다. 적중률은 서비스마다 달라 로그로 재 본 뒤 도입합니다.
 
 ## 리랭커
 
-임베딩 모델(bi-encoder)은 질문과 청크를 따로 벡터로 만들고, 리랭커(cross-encoder)는 질문과 청크를 이어 붙인 한 입력을 모델에 넣어 점수 하나를 냅니다. 동작과 쓰는 이유는 [고급 RAG](../advanced-rag.md)에 있고, 여기서는 서빙과 비용만 봅니다.
+임베딩 모델(<Term>bi-encoder</Term>)은 질문과 청크를 따로 벡터로 만들고, 리랭커(<Term>cross-encoder</Term>)는 질문과 청크를 이어 붙인 한 입력을 모델에 넣어 점수 하나를 냅니다. 동작과 쓰는 이유는 [고급 RAG](../advanced-rag.md)에 있고, 여기서는 서빙과 비용만 봅니다.
 
 색인된 청크 벡터는 미리 만들어 둘 수 있지만, 리랭커의 점수는 질문마다 달라서 미리 계산할 수 없습니다. 후보 N개를 다시 점수화하면 모델이 \(N \times (\text{질문 길이} + \text{청크 길이})\) token을 읽습니다. 질문 20 token, 청크 300 token, N=50이면 \(50 \times 320 = 16{,}000\) token입니다. 질의 임베딩은 20 token이므로 800배입니다.
 
@@ -175,14 +176,14 @@ LLM에게 순서를 매기게 하면 질문 하나에 후보 50개를 prompt에 
 
 ## 지연 예산
 
-질문이 들어와 LLM이 첫 token을 내기까지의 시간(TTFT)을 단계별로 나눠 봅니다. 모든 숫자는 설명용 가정이며, 실제는 단계마다 측정해서 채웁니다.
+질문이 들어와 LLM이 첫 token을 내기까지의 시간(<Term>TTFT</Term>)을 단계별로 나눠 봅니다. 모든 숫자는 설명용 가정이며, 실제는 단계마다 측정해서 채웁니다.
 
 | 단계 | 자체 서빙 가정 | 호스팅 API 가정 |
 | --- | --- | --- |
 | 질의 임베딩 (20 token) | 15ms | 100ms (네트워크 포함) |
-| ANN 검색 + 필터 | 30ms | 30ms |
+| <Term>ANN</Term> 검색 + 필터 | 30ms | 30ms |
 | 리랭크 (N=50, 약 200,000 token/s) | 80ms | 200ms |
-| LLM prefill (prompt 3,000 token, 10,000 token/s) | 300ms | 300ms |
+| LLM <Term>prefill</Term> (prompt 3,000 token, 10,000 token/s) | 300ms | 300ms |
 | 합계 | 425ms | 630ms |
 
 prompt 3,000 token은 청크 5개 × 500 token에 질문과 시스템 prompt 500 token을 더한 값입니다. 이 가정에서는 LLM prefill이 가장 크고 질의 임베딩은 작습니다. 그래서 임베딩 서빙을 줄이려고 애쓰는 것보다 리랭크 후보 수와 prompt 길이를 먼저 보는 편이 낫습니다. 반대로 호스팅 API를 쓰면 네트워크 왕복이 임베딩 단계를 키우니, 질의 임베딩 캐시나 같은 리전 배치가 효과가 있습니다. 검색 서버 쪽 지연은 [벡터 DB 비교](./vector-db-comparison.md)에서 제품별로 봅니다.

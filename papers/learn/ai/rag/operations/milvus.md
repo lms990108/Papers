@@ -8,21 +8,22 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import MilvusRoles from '@site/src/components/viz/ops/MilvusRoles';
 import MilvusLife from '@site/src/components/viz/ops/MilvusLife';
+import Term from '@site/src/components/Term';
 
-Milvus는 벡터 검색 전용으로 만든 분산 데이터베이스입니다. 데이터는 오브젝트 스토리지(S3, MinIO)에 두고 검색할 때는 Query Node가 그 데이터를 메모리에 올려(load) 응답합니다. 그래서 용량 문제는 대부분 "Query Node 메모리가 얼마나 필요한가"로 나타납니다.
+Milvus는 <Term>벡터 검색</Term> 전용으로 만든 분산 데이터베이스입니다. 데이터는 오브젝트 스토리지(S3, MinIO)에 두고 검색할 때는 Query Node가 그 데이터를 메모리에 올려(load) 응답합니다. 그래서 용량 문제는 대부분 "Query Node 메모리가 얼마나 필요한가"로 나타납니다.
 
-RAG나 에이전트를 만들 때 Milvus는 이런 상황에서 쓰입니다.
+<Term>RAG</Term>나 <Term>에이전트</Term>를 만들 때 Milvus는 이런 상황에서 쓰입니다.
 
 - **인덱스 선택**: `HNSW`, `IVF_SQ8`, `DISKANN` 중 무엇을 고르느냐가 메모리를 몇 배씩 바꿉니다.
-- **Query Node OOM**: 컬렉션을 load하는 순간 메모리가 모자라 노드가 죽습니다.
-- **mmap·Tiered Storage**: 메모리를 줄이는 대신 지연을 내주는 설정입니다.
+- **Query Node <Term>OOM</Term>**: 컬렉션을 load하는 순간 메모리가 모자라 노드가 죽습니다.
+- **<Term>mmap</Term>·<Term>Tiered Storage</Term>**: 메모리를 줄이는 대신 지연을 내주는 설정입니다.
 - **재시작 후 지연**: 서비스를 올렸는데 load가 끝날 때까지 검색이 안 됩니다.
 
 이 문서는 2026년 12월 기준 문서의 최신 계열(v3.0.x, 가장 최근 확인한 릴리스는 v3.0.5)로 확인했습니다. 버전마다 다른 항목은 따로 적었습니다. ES 쪽 사정은 [Elasticsearch·OpenSearch](./elasticsearch.md)를 봅니다.
 
 ## 배경
 
-벡터를 수억 개 다루면 인덱스가 한 대 메모리에 다 올라가지 않습니다. 게다가 쓰기(색인), 인덱스 빌드, 검색이 같은 머신의 CPU와 메모리를 서로 뺏습니다. 한 대짜리 라이브러리(FAISS 등)나 [Elasticsearch](./elasticsearch.md) 같은 범용 엔진에 벡터 검색을 붙이면 규모가 작을 때는 충분하지만 인덱스가 노드 메모리를 넘기면 노드를 키우거나 샤딩을 직접 짜야 합니다.
+벡터를 수억 개 다루면 인덱스가 한 대 메모리에 다 올라가지 않습니다. 게다가 쓰기(색인), 인덱스 빌드, 검색이 같은 머신의 CPU와 메모리를 서로 뺏습니다. 한 대짜리 라이브러리(FAISS 등)나 [Elasticsearch](./elasticsearch.md) 같은 범용 엔진에 벡터 검색을 붙이면 규모가 작을 때는 충분하지만 인덱스가 노드 메모리를 넘기면 노드를 키우거나 <Term k="shard">샤딩</Term>을 직접 짜야 합니다.
 
 Milvus는 역할을 나누는 쪽을 택했습니다. 쓰기를 받는 노드, 인덱스를 만드는 노드, 검색하는 노드를 분리하고, 원본 데이터는 값싼 오브젝트 스토리지에 둡니다. 아래 그림의 위쪽이 한 대에 모두 맡긴 경우이고, 아래쪽이 Milvus의 구성입니다.
 
@@ -35,7 +36,7 @@ Milvus는 역할을 나누는 쪽을 택했습니다. 쓰기를 받는 노드, �
 데이터를 담는 단위부터 보면 이렇습니다.
 
 - **collection**: 테이블에 해당합니다. 필드(벡터, 스칼라, primary key)를 정의합니다.
-- **partition**: collection 안의 논리 분할입니다. 파티션 단위로 load/release할 수 있고, partition key로 멀티테넌시에 씁니다([필터·하이브리드 검색](./filtered-hybrid-search.md)).
+- **partition**: collection 안의 논리 분할입니다. 파티션 단위로 load/release할 수 있고, partition key로 <Term>멀티테넌시</Term>에 씁니다([필터·하이브리드 검색](./filtered-hybrid-search.md)).
 - **shard (channel)**: 쓰기를 나눠 받는 통로입니다. 쓰기는 shard별 vchannel로 가서 WAL(write-ahead log, 쓰기를 먼저 적어 두는 로그)에 기록됩니다.
 - **segment**: 실제 데이터 묶음입니다. 두 종류가 있습니다.
 
@@ -73,15 +74,15 @@ load 이후 단계에서 `mmap` 버튼을 누르면 load가 디스크 파일 매
 
 | 조각 | 설명 | 줄이는 방법 (대가) |
 | --- | --- | --- |
-| 인덱스 상주분 | 벡터 원본 또는 압축 코드 + 그래프·코드북·중심점 | 인덱스 종류 변경, 양자화(recall 하락), mmap(지연 증가) |
+| 인덱스 상주분 | 벡터 원본 또는 압축 코드 + 그래프·코드북·중심점 | 인덱스 종류 변경, <Term k="quantization">양자화</Term>(<Term k="인덱스 recall">recall</Term> 하락), mmap(지연 증가) |
 | 스칼라 필드 | 본문 VARCHAR, JSON, 숫자 필드가 모두 로드됨 | 본문을 Milvus 밖에 두기, 필요한 필드만 load(beta), 스칼라 mmap |
 | primary key·스칼라 인덱스 | PK 조회와 필터용 인덱스(`INVERTED`, `BITMAP` 등) | 필터에 안 쓰는 필드는 인덱스 생략 |
 | growing segment 버퍼 | 아직 sealed되지 않은 새 데이터 | 쓰기 속도 조절, segment 설정 |
 | load 중 일시 피크 | 인덱스 파일을 받아 올리는 동안 임시 사용분 | 공식 수치 없음. 실측하고 여유 확보 |
-| replica | in-memory replica 하나마다 같은 segment가 다른 Query Node에 또 로드됨 | replica 수 낮춤(가용성·QPS 하락) |
+| <Term>replica</Term> | in-memory replica 하나마다 같은 segment가 다른 Query Node에 또 로드됨 | replica 수 낮춤(가용성·QPS 하락) |
 | 쿼리 중 임시 버퍼 | topK, refine 후보 계산에 쓰는 임시 메모리 | topK, `refine_k` 낮춤 |
 
-가장 큰 조각은 인덱스입니다. 공식 문서의 계산법을 1백만 개 × 128차원 HNSW에 적용하면 이렇습니다.
+가장 큰 조각은 인덱스입니다. 공식 문서의 계산법을 1백만 개 × 128차원 <Term>HNSW</Term>에 적용하면 이렇습니다.
 
 ```text
 그래프  1,000,000 × (이웃 32개 × 4B) = 128MB
@@ -95,14 +96,14 @@ IVF 계열은 중심점, 할당 정보, 벡터 코드의 합입니다. 규모를
 
 ## 줄이는 방법
 
-메모리를 줄이는 선택지는 서로 다른 대가를 냅니다. SQ, PQ, RaBitQ 같은 양자화 이름의 뜻은 [양자화 실무](./quantization.md)에 있습니다.
+메모리를 줄이는 선택지는 서로 다른 대가를 냅니다. <Term k="스칼라 양자화">SQ</Term>, <Term>PQ</Term>, <Term>RaBitQ</Term> 같은 양자화 이름의 뜻은 [양자화 실무](./quantization.md)에 있습니다.
 
 | 방법 | 효과 | 대가 |
 | --- | --- | --- |
 | 인덱스 종류 변경 | `HNSW` → `HNSW_SQ`, `IVF_SQ8`, `IVF_PQ`, `IVF_RABITQ` 등으로 벡터 부분이 줄어듦 | recall 하락. 그래프는 양자화로 줄지 않음 |
 | refine | 양자화 후 후보를 정밀 값으로 다시 계산해 recall 회복 | 정밀 데이터가 인덱스에 들어가 메모리 증가 |
 | mmap | 데이터를 파일로 매핑해 메모리보다 큰 데이터를 올림 | RAM이 모자라면 page fault(필요한 조각이 RAM에 없어 디스크에서 읽는 일)로 느려짐 |
-| DiskANN, AISAQ | 그래프와 원본을 SSD에 둠 | SSD IOPS가 병목. mmap 불가(DiskANN) |
+| <Term>DiskANN</Term>, AISAQ | 그래프와 원본을 SSD에 둠 | SSD IOPS가 병목. mmap 불가(DiskANN) |
 | partial load(beta) | 검색·출력에 쓰는 필드만 load | 로드하지 않은 필드는 필터·출력에 못 씀 |
 | 파티션 단위 load/release | 쓰지 않는 파티션을 내림 | 내린 파티션은 검색 불가. 다시 load 시간이 듦 |
 | Tiered Storage | metadata만 load하고 필드와 인덱스를 필요할 때 가져옴(2.6.4+) | cold(자주 안 읽는) 데이터를 처음 읽을 때 지연 |
@@ -126,7 +127,7 @@ index_params.add_index(
 search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀 값으로 재정렬
 ```
 
-`refine_k`는 확대 배수로, [양자화 실무](./quantization.md)의 oversampling과 같은 뜻입니다. topK가 100이고 `refine_k`가 2이면 200개를 다시 계산해 100개를 돌려줍니다. 양자화 비트를 낮추면(예: `SQ4U`는 FP32 대비 8배 압축) 순서 오류가 늘어 `refine`의 필요가 커집니다. 누락과 순서 오류의 구분은 [벡터 인덱스](../vector-index.md)와 [양자화 실무](./quantization.md)를 봅니다.
+`refine_k`는 확대 배수로, [양자화 실무](./quantization.md)의 <Term>oversampling</Term>과 같은 뜻입니다. topK가 100이고 `refine_k`가 2이면 200개를 다시 계산해 100개를 돌려줍니다. 양자화 비트를 낮추면(예: `SQ4U`는 FP32 대비 8배 압축) 순서 오류가 늘어 `refine`의 필요가 커집니다. 누락과 순서 오류의 구분은 [벡터 인덱스](../vector-index.md)와 [양자화 실무](./quantization.md)를 봅니다.
 
 **mmap**은 문서 기준으로 네 군데를 따로 켭니다. `queryNode.mmap`의 `vectorField`, `vectorIndex`, `scalarField`, `scalarIndex`이고 모두 기본값 `false`입니다. 컬렉션 단위는 `collection.set_properties({'mmap.enabled': True})`, 벡터 인덱스 단위는 `alter_index(..., extra_params={"mmap.enabled": True})`로 바꿉니다. 제약이 몇 가지 있습니다.
 
@@ -154,7 +155,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 | `DISKANN` | PQ 코드(기본 원본의 12.5%) | 원본 + Vamana 그래프 | 원본이 RAM보다 훨씬 클 때. SSD 필요, 기본 비활성(`queryNode.enableDisk`) |
 | `AISAQ` (2.6.4+) | 거의 0(PQ까지 SSD) | 더 큼(performance 모드) | DiskANN의 확장. DRAM 최소화 |
 | `SCANN` | 양자화 코드(+ `with_raw_data`) | | 파티션 + 비등방 양자화 + 재정렬 |
-| `SPARSE_INVERTED_INDEX`, `SPARSE_WAND` | 희소 벡터용 | | 희소 벡터(BM25류) 전용 |
+| `SPARSE_INVERTED_INDEX`, `SPARSE_WAND` | <Term>희소 벡터</Term>용 | | 희소 벡터(<Term>BM25</Term>류) 전용 |
 
 문서의 인덱스 목록에는 `HNSW_PRQ`, `IVF_RABITQ_FASTSCAN`, `GPU_CAGRA`, 이진 벡터용 `BIN_FLAT`·`BIN_IVF_FLAT`·`MINHASH_LSH`도 있으나 이 문서에서는 쓰임새를 다루지 않습니다. 3.0 릴리스 노트에는 희소 인덱스가 SINDI 등 새 알고리즘으로 개편되었다는 항목이 있어, 희소 벡터는 쓰는 버전의 문서를 확인합니다. HNSW의 기본값은 ES(`m` 16)와 달리 `M` 30, `efConstruction` 360입니다.
 
@@ -212,7 +213,7 @@ search_params = {"params": {"ef": 100, "refine_k": 2}}   # topK x 2개를 정밀
 | 벡터가 수억 개 이상이고 노드를 늘려 확장해야 함 | Milvus Distributed | 쓰기·인덱싱·검색 노드를 분리해 확장 |
 | 메모리를 줄이는 것이 목표이고 recall 여유가 있음 | `HNSW_SQ`, `IVF_SQ8`, `IVF_RABITQ` | 벡터 부분 4~32배 축소 |
 | 원본이 RAM보다 훨씬 크고 SSD 사용 가능 | `DISKANN`, `AISAQ`, mmap + HNSW | 지연을 일부 내주고 용량 확보 |
-| 키워드 검색, BM25 랭킹이 중심이고 벡터는 보조 | [Elasticsearch](./elasticsearch.md) | 역색인과 분석기가 성숙 |
+| 키워드 검색, BM25 랭킹이 중심이고 벡터는 보조 | [Elasticsearch](./elasticsearch.md) | <Term>역색인</Term>과 분석기가 성숙 |
 | 청크 수십만~수백만 개, 운영 인력이 적음 | Lite·Standalone 또는 [다른 선택지](./vector-db-comparison.md) | 구성요소(etcd, WAL, 오브젝트 스토리지)를 줄이는 쪽이 이득 |
 | 운영 부담이 싫음 | 관리형(Zilliz Cloud 등) | 서버 운영을 맡김 |
 

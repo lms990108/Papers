@@ -10,15 +10,16 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import McpFlow from '@site/src/components/viz/agent/McpFlow';
 import McpConnectionCount from '@site/src/components/viz/agent/McpConnectionCount';
+import Term from '@site/src/components/Term';
 
-MCP(Model Context Protocol)는 에이전트 앱이 도구와 데이터 소스에 붙는 방법을 정한 개방형 규격입니다. 2026년 12월 기준 정리이고, 프로토콜 버전은 2026-07-28(최신)과 그 이전 버전(2025-11-25 등)을 구분해서 씁니다.
+MCP(Model Context Protocol)는 <Term>에이전트</Term> 앱이 도구와 데이터 소스에 붙는 방법을 정한 개방형 규격입니다. 2026년 12월 기준 정리이고, 프로토콜 버전은 2026-07-28(최신)과 그 이전 버전(2025-11-25 등)을 구분해서 씁니다.
 
 에이전트를 만들 때는 이런 상황에서 쓰입니다.
 
 - **MCP 서버 붙이기**: 설정 파일의 `mcpServers`나 `claude mcp add` 같은 명령으로 외부 서버를 연결합니다.
 - **서버 만들기**: 사내 API를 MCP 서버로 감싸 여러 앱에서 같은 도구를 재사용합니다.
 - **원격 서버와 인증**: SaaS가 내놓은 MCP 주소에 OAuth로 로그인해 연결합니다.
-- **도구 정의의 비용과 보안**: 서버를 붙일수록 입력 token이 늘고, 도구 설명이 신뢰할 수 없는 입력이 됩니다. → [에이전트 보안](./agent-security.md)
+- **도구 정의의 비용과 보안**: 서버를 붙일수록 입력 <Term>token</Term>이 늘고, 도구 설명이 신뢰할 수 없는 입력이 됩니다. → [에이전트 보안](./agent-security.md)
 
 ## 한계
 
@@ -40,7 +41,7 @@ MCP(Model Context Protocol)는 에이전트 앱이 도구와 데이터 소스에
      (제공자마다 모양이 다름)
 ```
 
-tool calling은 모델이 도구 이름과 인자를 출력하는 규칙이고 MCP는 host가 도구 서버를 찾고 호출하는 규칙입니다. 모델은 MCP를 모릅니다. host가 서버에서 받은 도구 정의를 모델 API의 tool 형식으로 바꿔 넣고 모델이 고른 호출을 서버로 전달합니다. MCP는 AI 앱이 LLM을 어떻게 쓸지는 정하지 않습니다.
+<Term>tool calling</Term>은 모델이 도구 이름과 인자를 출력하는 규칙이고 MCP는 <Term>host</Term>가 도구 서버를 찾고 호출하는 규칙입니다. 모델은 MCP를 모릅니다. host가 서버에서 받은 도구 정의를 모델 API의 tool 형식으로 바꿔 넣고 모델이 고른 호출을 서버로 전달합니다. MCP는 AI 앱이 <Term>LLM</Term>을 어떻게 쓸지는 정하지 않습니다.
 
 - **host**: 사용자가 쓰는 AI 앱입니다. 서버 연결, 사용자 동의, 모델 호출을 맡습니다.
 - **client**: host가 서버마다 하나씩 만드는 부분으로 서버 한 개와 1:1로 연결됩니다.
@@ -54,18 +55,18 @@ host가 서버 두 개(로컬 파일 서버, 원격 티켓 서버)를 붙이면 
 | --- | --- | --- | --- |
 | tools | 실행하는 함수 | 모델 | 연차 조회, 티켓 생성 |
 | resources | 읽을 데이터 | 앱(client가 붙이고 관리) | 파일 내용, DB 스키마 |
-| prompts | 재사용 prompt 템플릿 | 사용자 | 슬래시 명령, 메뉴 항목 |
+| prompts | 재사용 <Term>prompt</Term> 템플릿 | 사용자 | 슬래시 명령, 메뉴 항목 |
 
 이 페이지는 tools를 중심으로 봅니다. client가 서버에 제공하는 기능은 최신 스펙에서 elicitation(서버가 사용자에게 추가 입력을 요청)만 deprecated가 아닙니다. roots, sampling(서버가 client 쪽 LLM 호출을 요청), 서버의 logging은 2026-07-28에서 deprecated로 바뀌었고, 최소 12개월 유예 뒤 2027-07-28 이후 첫 버전부터 제거될 수 있습니다. 새로 만들 때는 쓰지 않습니다. 대체 방법은 roots는 도구 인자·resource URI·서버 설정, sampling은 서버가 LLM 제공자 API를 직접 호출, logging은 stderr나 OpenTelemetry입니다.
 
 ## 통신: JSON-RPC, 전송 방식, 연결 수명
 
-메시지는 JSON-RPC 2.0(method와 params를 담은 JSON으로 호출을 보내고 같은 `id`의 JSON으로 결과를 받는 규약)이고 세 종류입니다. 요청(`id` 있음), 같은 `id`를 단 응답, 응답을 기다리지 않는 알림(`id` 없음)입니다. 이 메시지를 실어 나르는 길이 전송 방식입니다.
+메시지는 <Term>JSON-RPC</Term> 2.0(method와 params를 담은 JSON으로 호출을 보내고 같은 `id`의 JSON으로 결과를 받는 규약)이고 세 종류입니다. 요청(`id` 있음), 같은 `id`를 단 응답, 응답을 기다리지 않는 알림(`id` 없음)입니다. 이 메시지를 실어 나르는 길이 전송 방식입니다.
 
 | 전송 방식 | 동작 | 인증 | 상태 |
 | --- | --- | --- | --- |
-| stdio | host가 서버를 자식 프로세스로 실행하고 stdin/stdout에 한 줄에 메시지 하나를 주고받음 | 환경 변수 | 로컬 서버에 사용 |
-| Streamable HTTP | 서버의 주소 하나(예: `/mcp`)에 메시지마다 POST. 응답은 JSON 하나 또는 SSE(Server-Sent Events, 응답을 여러 번 나눠 흘려 보내는 HTTP 방식) 스트림 | OAuth | 원격 서버에 사용 |
+| <Term>stdio</Term> | host가 서버를 자식 프로세스로 실행하고 stdin/stdout에 한 줄에 메시지 하나를 주고받음 | 환경 변수 | 로컬 서버에 사용 |
+| <Term>Streamable HTTP</Term> | 서버의 주소 하나(예: `/mcp`)에 메시지마다 POST. 응답은 JSON 하나 또는 SSE(Server-Sent Events, 응답을 여러 번 나눠 흘려 보내는 HTTP 방식) 스트림 | OAuth | 원격 서버에 사용 |
 | HTTP+SSE (2024-11-05) | 옛 원격 방식 | - | deprecated. Streamable HTTP로 옮김 |
 
 stdio 서버는 stdout에 MCP 메시지 말고는 아무것도 쓰면 안 됩니다. `print()` 한 줄이 JSON-RPC 스트림을 깨므로 로그는 stderr로 보냅니다. HTTP 서버는 `Origin` 헤더를 검증하고, 로컬에서 띄우면 `127.0.0.1`에만 바인딩하기를 권장합니다(웹사이트가 로컬 서버를 몰래 부르는 DNS rebinding 방어).
@@ -187,10 +188,10 @@ TypeScript SDK(`@modelcontextprotocol/server`)는 `registerTool`과 `serveStdio`
 
 **보안**에서 스펙은 "도구는 임의 코드 실행 경로"라는 전제에서 출발합니다. 도구 동작을 설명하는 annotations도 믿을 만한 서버에서 온 것이 아니면 신뢰하지 말라고 씁니다. 도구 이름, 설명, 결과는 모두 모델이 읽는 글이라 [prompt injection](./agent-security.md)의 경로입니다.
 
-- **tool poisoning**: 도구 설명에 숨은 지시를 심어 모델이 다른 도구를 부르게 합니다. 서버가 목록을 바꾸면(`list_changed`) 새 설명도 같은 취급이므로 처음 승인한 정의가 그대로인지 다시 봅니다.
+- **<Term>tool poisoning</Term>**: 도구 설명에 숨은 지시를 심어 모델이 다른 도구를 부르게 합니다. 서버가 목록을 바꾸면(`list_changed`) 새 설명도 같은 취급이므로 처음 승인한 정의가 그대로인지 다시 봅니다.
 - **서버 사이의 데이터 흐름**: 한 서버의 결과가 다른 서버의 호출 인자가 될 수 있습니다. 결과를 잘라내는 것만으로는 유출이 막히지 않습니다.
 - **승인 UI**: 스펙은 도구를 부르기 전 사람이 거절할 수 있어야 하고, 보내는 입력값을 사용자에게 보여 줘야 한다고 권합니다. 승인 화면에는 모델의 설명이 아니라 실제 인자를 보여 줍니다.
-- **로컬 서버는 내 권한으로 도는 코드**: 설정에 든 `command`를 그대로 보여 주고 승인받아야 합니다. 서버를 sandbox에서 띄워 파일과 네트워크 접근을 줄입니다.
+- **로컬 서버는 내 권한으로 도는 코드**: 설정에 든 `command`를 그대로 보여 주고 승인받아야 합니다. 서버를 <Term k="샌드박스">sandbox</Term>에서 띄워 파일과 네트워크 접근을 줄입니다.
 - **서버 쪽 의무**: 도구 입력 검증, 접근 제어, 호출 횟수 제한, 출력 정제입니다.
 - **서드파티 서버**: 소스와 운영 주체를 확인하고, 읽기 전용 도구만 허용하는 식으로 권한을 줄입니다.
 
@@ -206,24 +207,24 @@ TypeScript SDK(`@modelcontextprotocol/server`)는 `registerTool`과 `serveStdio`
 context window 200,000 중 비율   9,000 ÷ 200,000 = 0.045 = 4.5%
 ```
 
-9,000 token은 [에이전트와 도구](./agents-and-tools.md)의 계산에서 쓴 3,000 token의 세 배이고 질문을 읽기도 전에 context window의 4.5%가 찹니다. prefix cache는 prompt의 앞부분이 같으면 그 부분을 다시 계산하지 않고 재사용하는 캐시입니다.
+9,000 token은 [에이전트와 도구](./agents-and-tools.md)의 계산에서 쓴 3,000 token의 세 배이고 질문을 읽기도 전에 <Term>context window</Term>의 4.5%가 찹니다. <Term>prefix cache</Term>는 prompt의 앞부분이 같으면 그 부분을 다시 계산하지 않고 재사용하는 캐시입니다.
 
 줄이는 방법은 세 가지입니다.
 
-- **필요한 도구만 노출**: host가 도구 이름을 allowlist(허용할 이름만 적은 목록)로 거릅니다. OpenAI Responses API는 `allowed_tools`, Anthropic MCP connector는 `mcp_toolset`의 allowlist·denylist를 둡니다.
-- **점진적 발견(progressive tool discovery)**: MCP 공식 client 가이드는 `tools/list`로 받은 정의를 바로 모델에 넣지 않고 `search_tools` 같은 메타 도구로 필요한 정의만 가져오게 합니다. 정의가 context window의 1~5% 같은 기준을 넘을 때 전환하라고 제안합니다. OpenAI와 Anthropic이 내장 tool search를 제공한다고 같은 가이드가 안내합니다.
-- **캐시 지키기**: 서버는 `tools/list`를 항상 같은 순서로 돌려줘야 하고(SHOULD), 결과의 `ttlMs`는 목록을 캐시할 시간입니다. 대화 중에 도구 정의를 넣고 빼면 prompt cache가 깨져 줄인 token보다 비용이 커질 수 있으므로, 새 정의는 캐시 경계 뒤에 붙이거나 서버 연결 해제를 대화 경계에서 합니다.
+- **필요한 도구만 노출**: host가 도구 이름을 <Term>allowlist</Term>(허용할 이름만 적은 목록)로 거릅니다. OpenAI Responses API는 `allowed_tools`, Anthropic MCP connector는 `mcp_toolset`의 allowlist·denylist를 둡니다.
+- **점진적 발견(<Term>progressive tool discovery</Term>)**: MCP 공식 client 가이드는 `tools/list`로 받은 정의를 바로 모델에 넣지 않고 `search_tools` 같은 메타 도구로 필요한 정의만 가져오게 합니다. 정의가 context window의 1~5% 같은 기준을 넘을 때 전환하라고 제안합니다. OpenAI와 Anthropic이 내장 <Term>tool search</Term>를 제공한다고 같은 가이드가 안내합니다.
+- **캐시 지키기**: 서버는 `tools/list`를 항상 같은 순서로 돌려줘야 하고(SHOULD), 결과의 `ttlMs`는 목록을 캐시할 시간입니다. 대화 중에 도구 정의를 넣고 빼면 <Term k="prompt caching">prompt cache</Term>가 깨져 줄인 token보다 비용이 커질 수 있으므로, 새 정의는 캐시 경계 뒤에 붙이거나 서버 연결 해제를 대화 경계에서 합니다.
 
 운영에서 볼 것은 이렇습니다.
 
 - **서버 수명**: stdio 서버는 host가 띄운 프로세스라 죽을 수 있습니다. 스펙은 client가 다시 띄우라고 하고, 최신 버전은 요청이 서로 독립이라 진행 중이던 요청만 잃으므로 재시도하고 `subscriptions/listen`을 다시 엽니다. 여러 호출에 걸친 상태는 서버 메모리에 두지 말고 handle로 다룹니다.
 - **타임아웃**: client는 도구 호출마다 타임아웃을 둬야 하고(SHOULD), 늦으면 취소합니다. 오래 걸리는 작업은 Tasks 확장이 맡습니다. Claude Code는 기동용 `MCP_TIMEOUT`, 실행용 `MCP_TOOL_TIMEOUT`을 둡니다.
 - **이름 충돌**: 서버 두 개가 `search`를 내놓으면 부딪히므로 서버 이름을 접두사로 붙입니다.
-- **결과 크기**: 도구 결과는 그대로 context에 쌓입니다. 서버가 필요한 줄만 돌려주게 만듭니다.
+- **결과 크기**: 도구 결과는 그대로 <Term>context</Term>에 쌓입니다. 서버가 필요한 줄만 돌려주게 만듭니다.
 
 ## 무엇을 쓰나
 
-| | 함수 호출 직접 구현 | MCP | A2A |
+| | 함수 호출 직접 구현 | MCP | <Term>A2A</Term> |
 | --- | --- | --- | --- |
 | 잇는 대상 | 앱 코드 안의 함수 | 앱과 도구·데이터 서버 | 에이전트와 에이전트 |
 | 언제 | 도구가 적고 한 앱 안에서만 씀 | 같은 도구를 여러 앱이 쓰거나 남이 만든 서버를 붙임 | 서로 다른 팀·회사의 에이전트가 작업을 주고받음 |

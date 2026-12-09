@@ -9,21 +9,22 @@ import AdvancedRagProblems from '@site/src/components/viz/rag/r4/AdvancedRagProb
 import HybridFuse from '@site/src/components/viz/rag/r4/HybridFuse';
 import RerankFunnelAnim from '@site/src/components/viz/rag/r4/RerankFunnelAnim';
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
 고급 RAG는 한 번 검색하고 한 번 답하는 기본 RAG가 틀리는 자리마다 붙이는 보강입니다. 어느 것도 항상 더 좋은 것은 아니고 대가가 있어서, 기본 RAG를 먼저 재 본 뒤에 문제가 보이는 곳에만 붙입니다.
 
 | 부딪히는 문제 | 보강 | 대가 |
 | --- | --- | --- |
-| 오류 번호나 고유명사를 임베딩이 놓침 | hybrid search | 검색기 둘을 운영 |
+| 오류 번호나 고유명사를 <Term>임베딩</Term>이 놓침 | hybrid search | 검색기 둘을 운영 |
 | 후보에 정답이 있는데 순서가 밀림 | reranking | 후보 수만큼 모델 호출 |
-| 질문이 짧거나 앞 대화에 기대서 검색어로 쓰기 약함 | query rewriting, HyDE | 검색 전 LLM 호출 하나 |
+| 질문이 짧거나 앞 대화에 기대서 검색어로 쓰기 약함 | <Term>query rewriting</Term>, <Term>HyDE</Term> | 검색 전 <Term>LLM</Term> 호출 하나 |
 | 한 번 검색으로 근거가 다 안 모임 | agentic RAG | 지연, 비용, 오류 누적 |
 
-에이전트 개발에서는 마지막 줄이 가장 가깝습니다. 모델에게 search tool을 주고 몇 번 호출할지 맡기는 구조가 agentic RAG입니다.
+<Term>에이전트</Term> 개발에서는 마지막 줄이 가장 가깝습니다. 모델에게 search tool을 주고 몇 번 호출할지 맡기는 구조가 agentic RAG입니다.
 
 ## 문제점
 
-기본 RAG는 [검색](./retrieval.md)에서 임베딩으로 top-k를 한 번 뽑고, [그라운딩](./grounding.md)에서 그것을 붙여 한 번 답합니다. 여기서 top-k는 검색 결과를 점수 순으로 줄 세워 위에서 k개만 prompt에 넣는다는 뜻입니다. 이 구조가 틀리는 자리는 로그에서 정답 청크가 어디에 있었는지로 가를 수 있습니다. 아래 그림에 그 세 자리와, 정답이 밀릴 때 k를 늘려 보는 경우의 대가를 모았습니다.
+기본 RAG는 [검색](./retrieval.md)에서 임베딩으로 <Term>top-k</Term>를 한 번 뽑고, [그라운딩](./grounding.md)에서 그것을 붙여 한 번 답합니다. 여기서 top-k는 검색 결과를 점수 순으로 줄 세워 위에서 k개만 <Term>prompt</Term>에 넣는다는 뜻입니다. 이 구조가 틀리는 자리는 로그에서 정답 <Term>청크</Term>가 어디에 있었는지로 가를 수 있습니다. 아래 그림에 그 세 자리와, 정답이 밀릴 때 k를 늘려 보는 경우의 대가를 모았습니다.
 
 <AdvancedRagProblems />
 
@@ -37,7 +38,7 @@ query rewriting은 LLM이 질문을 검색하기 좋은 문장으로 고쳐 쓰�
 
 ## hybrid search
 
-키워드 검색(BM25)은 질문의 글자가 청크에 있는지 보고, 임베딩 검색은 뜻이 가까운지 봅니다. BM25는 질문 단어가 청크에 많이 나올수록, 그 단어가 문서 전체에서 드물수록 점수를 높게 줍니다. 그래서 `ERR-4021` 같은 드문 문자열이 정확히 들어 있는 청크가 크게 오릅니다. 두 방식은 서로 놓치는 것이 달라서 합치면 보완이 됩니다. 다만 키워드 점수와 임베딩의 [코사인 유사도](../nlp/cosine-similarity.md)는 단위가 달라 그대로 더할 수 없어서, 순위만 쓰는 reciprocal rank fusion(RRF)으로 합칩니다.
+키워드 검색(<Term>BM25</Term>)은 질문의 글자가 청크에 있는지 보고, 임베딩 검색은 뜻이 가까운지 봅니다. BM25는 질문 단어가 청크에 많이 나올수록, 그 단어가 문서 전체에서 드물수록 점수를 높게 줍니다. 그래서 `ERR-4021` 같은 드문 문자열이 정확히 들어 있는 청크가 크게 오릅니다. 두 방식은 서로 놓치는 것이 달라서 합치면 보완이 됩니다. 다만 키워드 점수와 임베딩의 [코사인 유사도](../nlp/cosine-similarity.md)는 단위가 달라 그대로 더할 수 없어서, 순위만 쓰는 reciprocal rank fusion(<Term>RRF</Term>)으로 합칩니다.
 
 \[
 \mathrm{RRF}(d) = \sum_{r} \frac{1}{k + r(d)}
@@ -60,9 +61,9 @@ c7은 두 목록에서 모두 점수를 받고 c8은 한 목록에서만 받으�
 
 ## reranking
 
-임베딩 검색은 질문과 청크를 따로 벡터로 만들기 때문에 둘이 서로를 보지 못합니다. reranking에서는 cross-encoder가 질문과 청크를 한 입력으로 함께 읽고 점수를 매깁니다. 더 정확하지만 질문과 청크 쌍마다 모델을 돌려야 합니다. 청크 100만 개 전부에 쓰면 질문마다 100만 쌍을 돌려야 해서 쓸 수 없습니다. 값싼 검색이 먼저 후보 n개를 넉넉히 뽑고 그 후보 안에서만 순서를 다시 매겨 상위 m개를 prompt에 붙입니다. 예로 n=20, m=5이면 20쌍을 점수화해 5개를 붙입니다. 쌍당 10ms를 순차로 돌리면 \(20 \times 10\text{ms} = 200\text{ms}\)가 듭니다.
+임베딩 검색은 질문과 청크를 따로 <Term>벡터</Term>로 만들기 때문에 둘이 서로를 보지 못합니다. reranking에서는 <Term>cross-encoder</Term>가 질문과 청크를 한 입력으로 함께 읽고 점수를 매깁니다. 더 정확하지만 질문과 청크 쌍마다 모델을 돌려야 합니다. 청크 100만 개 전부에 쓰면 질문마다 100만 쌍을 돌려야 해서 쓸 수 없습니다. 값싼 검색이 먼저 후보 n개를 넉넉히 뽑고 그 후보 안에서만 순서를 다시 매겨 상위 m개를 prompt에 붙입니다. 예로 n=20, m=5이면 20쌍을 점수화해 5개를 붙입니다. 쌍당 10ms를 순차로 돌리면 \(20 \times 10\text{ms} = 200\text{ms}\)가 듭니다.
 
-아래 그림은 질문 "휴가 일수"로 이 깔때기를 자동으로 되풀이합니다. 1단계 검색이 세운 순서에서 위의 n개가 후보로 뽑힙니다. reranker는 후보를 한 쌍씩 읽어 점수를 매기고 점수가 큰 순서로 다시 줄을 세운 뒤 위에서 m개만 prompt로 내보냅니다.
+아래 그림은 질문 "휴가 일수"로 이 깔때기를 자동으로 되풀이합니다. 1단계 검색이 세운 순서에서 위의 n개가 후보로 뽑힙니다. <Term>reranker</Term>는 후보를 한 쌍씩 읽어 점수를 매기고 점수가 큰 순서로 다시 줄을 세운 뒤 위에서 m개만 prompt로 내보냅니다.
 
 <RerankFunnelAnim />
 
@@ -70,7 +71,7 @@ c7은 두 목록에서 모두 점수를 받고 c8은 한 목록에서만 받으�
 
 ## agentic RAG
 
-기본 RAG는 검색을 코드가 고정된 순서로 부릅니다. agentic RAG는 검색을 tool로 주고 모델이 부릅니다. 모델이 검색어를 정하고, 결과를 읽고, 더 찾을지 답할지 고릅니다. 뼈대는 이런 루프입니다. 모델 응답에 search 호출이 있으면 검색해 결과를 messages에 붙이고 모델을 다시 부르며, 호출이 없으면 그 응답이 최종 답이라 루프가 끝납니다.
+기본 RAG는 검색을 코드가 고정된 순서로 부릅니다. agentic RAG는 검색을 tool로 주고 모델이 부릅니다. 모델이 검색어를 정하고, 결과를 읽고, 더 찾을지 답할지 고릅니다. 뼈대는 이런 루프입니다. 모델 응답에 search 호출이 있으면 검색해 결과를 <Term>messages</Term>에 붙이고 모델을 다시 부르며, 호출이 없으면 그 응답이 최종 답이라 루프가 끝납니다.
 
 ```python
 messages = [user_question]
@@ -108,7 +109,7 @@ for _ in range(MAX_STEPS):
    - 검색 t번이면 모델 호출은 t+1번이라, 위 예(t=3)는 기본 RAG의 약 4배
    - 단일 호출에 검색 결과를 붙이고 prompt에 예시를 몇 개 넣어 다듬는 것으로 충분한 경우가 많음. 필요하면 검색 횟수 상한을 둠
 4. 검색과 생성을 따로 평가
-   - 검색은 recall@k, 생성은 그 청크가 있을 때 답이 근거를 따랐는지로 잼
+   - 검색은 <Term>recall@k</Term>, 생성은 그 청크가 있을 때 답이 근거를 따랐는지로 잼
    - 끝에서 끝 정확도만 보면 검색 실패가 가려짐. → [RAG 평가](../evaluation/rag-evaluation.md), [검색 지표](../evaluation/retrieval-metrics.md)
 
 ## 퀴즈
