@@ -1,0 +1,23 @@
+// infra 분야 문서가 가르치는 용어(묶음 e). 키는 용어의 표준 표기, 값은 설명 상자 문장.
+export default {
+  'Job': 'Job(잡): 끝나는 작업을 정해진 횟수만큼 성공할 때까지 파드로 돌려 주는 객체입니다. 성공하면 Complete가 되어 파드를 더 만들지 않고, 실패하면 backoffLimit까지 다시 시도합니다. 예: 재색인 스크립트를 한 번 돌리는 reindex-manual.',
+  'CronJob': 'CronJob(크론잡): cron 표현식으로 적은 시간표에 맞춰 Job을 만들어 주는 객체입니다. Job을 만든 뒤의 다시 시도와 파드 관리는 Job이 맡습니다. 예: schedule "0 2 * * *", timeZone Asia/Seoul이면 한국 시간 매일 02:00에 재색인 Job이 생깁니다.',
+  'backoffLimit': 'backoffLimit: Job이 실패한 파드를 몇 번까지 참을지 정하는 값으로 기본 6입니다. restartPolicy Never면 실패한 파드 수가 이 값을 넘는 순간 Job이 Failed가 됩니다. 예: 6이면 일곱 번째 실패에서 끝나고, 그 사이 대기는 10초부터 두 배씩 늘어납니다.',
+  'activeDeadlineSeconds': 'activeDeadlineSeconds: Job 전체가 쓸 수 있는 시간(초)입니다. 넘으면 돌던 파드를 모두 끝내고 Job을 Failed(DeadlineExceeded)로 바꾸며, backoffLimit보다 먼저 적용됩니다. 예: 7200이면 재색인이 2시간을 넘길 때 끊습니다.',
+  'ttlSecondsAfterFinished': 'ttlSecondsAfterFinished: Job이 Complete나 Failed가 된 뒤 몇 초 지나 Job과 파드를 함께 지울지 정하는 값입니다. 적지 않으면 지우기 전까지 남습니다. 예: 86400이면 하루 동안 로그를 볼 수 있고 그 뒤 정리됩니다.',
+  'Indexed Job': 'Indexed Job: completionMode를 Indexed로 둔 Job입니다. 파드마다 0부터 completions−1까지 번호가 붙고 JOB_COMPLETION_INDEX 환경 변수로 받습니다. 예: completions 4면 파드 넷이 각자 0~3번 문서 묶음을 맡습니다.',
+  'podFailurePolicy': 'podFailurePolicy: Job이 파드 실패를 종료 코드나 파드 상태에 따라 다르게 다루도록 정하는 규칙 목록입니다. 규칙마다 FailJob, Ignore, Count, FailIndex 중 하나를 고릅니다. 예: 종료 코드 42면 다시 시도하지 않고 바로 Job을 실패로 끝냅니다.',
+  'cron 표현식': 'cron 표현식: 분, 시, 일, 월, 요일 다섯 칸으로 반복 시각을 적는 형식입니다. *는 모든 값, */15는 15마다라는 뜻입니다. 예: "0 2 * * *"는 매일 02:00, "0 3 * * 1"은 매주 월요일 03:00.',
+  'concurrencyPolicy': 'concurrencyPolicy: CronJob의 앞 실행이 아직 도는데 다음 시각이 왔을 때의 처리 방식입니다. Allow(기본)는 함께 돌리고, Forbid는 이번 회차를 미루거나 건너뛰고, Replace는 앞 Job을 지우고 새로 시작합니다. 예: 같은 색인에 쓰는 재색인은 Forbid.',
+  'startingDeadlineSeconds': 'startingDeadlineSeconds: CronJob의 회차가 예정 시각보다 몇 초까지 늦게 시작해도 되는지 정하는 값입니다. 넘으면 그 회차를 건너뛰고 MissSchedule 이벤트를 남깁니다. 예: 600이면 10분 넘게 밀린 회차는 돌리지 않습니다.',
+  'DaemonSet': 'DaemonSet(데몬셋): 조건에 맞는 노드마다 파드를 하나씩 띄우는 객체입니다. replicas가 없고 노드가 늘면 파드도 따라 늘어납니다. 예: 노드마다 /var/log를 읽어 보내는 log-agent.',
+  'StatefulSet': 'StatefulSet(스테이트풀셋): 파드마다 순번 이름, 고정 DNS 이름, 전용 PVC를 주는 객체입니다. 기본으로 0번부터 차례로 띄우고 큰 순번부터 내립니다. 예: vector-db-0, vector-db-1, vector-db-2가 각자 data-vector-db-N PVC를 씁니다.',
+  'headless Service': 'headless Service: clusterIP를 None으로 둔 Service입니다. 가상 IP 없이 DNS가 파드 IP를 바로 돌려주고, StatefulSet 파드마다 이름을 만들어 줍니다. 예: vector-db-0.vector-db.rag.svc.cluster.local은 vector-db-0의 IP.',
+  'volumeClaimTemplates': 'volumeClaimTemplates: StatefulSet이 파드마다 PVC를 하나씩 만들 때 쓰는 틀입니다. PVC 이름은 틀 이름과 파드 이름을 이은 것이고, 파드가 다시 떠도 같은 PVC를 붙입니다. 예: 틀 이름 data → data-vector-db-0.',
+  'partition': 'partition: StatefulSet RollingUpdate에서 순번이 이 값 이상인 파드만 새 template으로 바꾸게 하는 값입니다. 작은 순번 파드는 지워져도 옛 버전으로 다시 뜹니다. 예: replicas 3에 partition 2면 vector-db-2만 바뀝니다.',
+  'init 컨테이너': 'init 컨테이너(init container): 파드의 앱 컨테이너보다 먼저, 적힌 순서대로 하나씩 돌고 끝나는 컨테이너입니다. 모두 종료 코드 0으로 끝나야 앱 컨테이너가 시작됩니다. 예: agent-api가 응답할 때까지 기다리는 wait-agent-api.',
+  '사이드카': '사이드카(sidecar): 같은 파드 안에서 앱 컨테이너 옆에 계속 돌며 기능을 거드는 컨테이너입니다. localhost와 공유 볼륨으로 앱과 이야기합니다. 예: ingest-api의 로그 파일을 읽어 로그 저장소로 보내는 log-shipper.',
+  'native sidecar': 'native sidecar: initContainers에 넣고 restartPolicy: Always를 적은 사이드카입니다. 앞 컨테이너 다음에 시작해 계속 돌고, 앱이 끝난 뒤 끝나며 Job 완료를 막지 않습니다. 1.33에서 GA가 되었습니다.',
+  'ambassador': 'ambassador(앰배서더): 앱이 밖으로 나가는 연결을 같은 파드 안에서 대신 맡는 컨테이너 패턴입니다. 앱은 localhost의 프록시만 부르고 인증·재시도·경로는 프록시가 처리합니다. 예: localhost:8080으로 외부 임베딩 API를 부르게 하는 프록시.',
+  'adapter': 'adapter(어댑터): 앱이 내놓는 출력이나 지표를 바깥이 원하는 형식으로 바꿔 주는 컨테이너 패턴입니다. 앱은 고치지 않고 형식만 맞춥니다. 예: /stats JSON을 읽어 Prometheus 형식 /metrics로 내놓는 exporter.',
+};

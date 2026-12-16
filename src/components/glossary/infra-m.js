@@ -1,0 +1,21 @@
+// infra 분야 문서가 가르치는 용어(묶음 m). 키는 용어의 표준 표기, 값은 설명 상자 문장.
+export default {
+  'GitOps': 'GitOps(깃옵스): git 저장소에 적힌 선언을 배포의 유일한 기준으로 삼고, 클러스터 안의 에이전트가 그 내용을 당겨 와 계속 맞추는 운영 방식입니다. 배포는 kubectl apply가 아니라 저장소에 commit하는 일이 됩니다.',
+  '드리프트': '드리프트(drift): git에 적힌 원하는 상태와 클러스터의 실제 상태가 조금씩 벌어지는 것입니다. 누가 kubectl scale로 replicas를 4로 늘렸는데 파일에는 1이 적혀 있으면 드리프트입니다.',
+  'Argo CD': 'Argo CD(아르고 CD): 클러스터 안에 설치해 git 저장소의 매니페스트와 클러스터 상태를 비교하고 다르면 맞춰 주는 CNCF GitOps 도구입니다. 웹 UI에서 Application마다 Synced/OutOfSync와 Healthy/Degraded를 보여 줍니다.',
+  'Application': 'Application(Argo CD): "이 저장소의 이 경로를 이 클러스터의 이 namespace에"를 적은 Argo CD의 CRD입니다. 예를 들어 rag-deploy 저장소의 apps/ingest-api/overlays/prod를 namespace rag에 배포하라는 한 장입니다.',
+  'AppProject': 'AppProject(Argo CD): Application 여러 개를 묶어 쓸 수 있는 저장소와 배포 대상, 객체 종류를 제한하는 Argo CD의 CRD입니다. "rag 팀 Application은 rag-deploy 저장소에서 namespace rag에만 배포"처럼 씁니다.',
+  'sync 상태': 'sync 상태(sync status): Argo CD가 "클러스터가 git과 같은가"에 답하는 값입니다. 같으면 Synced, 다르면 OutOfSync, 비교하지 못하면 Unknown입니다. 앱이 잘 도는지와는 따로 봅니다.',
+  'health 상태': 'health 상태(health status): Argo CD가 "떠 있는 것이 제대로 도는가"에 답하는 값입니다. Healthy, Progressing, Degraded, Suspended, Missing, Unknown이 있고 Application은 하위 객체 중 가장 나쁜 값을 따릅니다.',
+  'prune': 'prune(프룬): git에서 사라진 객체를 클러스터에서도 지우는 Argo CD 설정입니다. 기본은 꺼져 있어서, 파일을 지워도 객체는 OutOfSync로 표시만 되고 남습니다.',
+  'selfHeal': 'selfHeal(셀프 힐): git은 그대로인데 누가 클러스터 객체를 직접 바꿨을 때 git 내용으로 되돌리는 Argo CD 설정입니다. 켜 두면 kubectl edit로 바꾼 값이 몇 초 뒤 원래대로 돌아갑니다.',
+  'sync hook': 'sync hook(싱크 훅): Argo CD가 sync의 특정 단계(PreSync, Sync, PostSync, SyncFail, PostDelete)에 실행하는 객체입니다. 보통 Job이고, 배포 전 디렉터리 준비나 배포 후 점검에 씁니다.',
+  'sync wave': 'sync wave(싱크 웨이브): 한 sync 단계 안에서 객체를 적용할 순서를 정하는 정수 annotation입니다. 기본 0이고 작은 수부터 적용하며, 한 wave가 모두 Healthy가 되어야 다음 wave로 넘어갑니다.',
+  'ApplicationSet': 'ApplicationSet(애플리케이션셋): 틀 하나와 값 목록(generator)으로 Argo CD Application을 여러 개 찍어 내는 CRD입니다. 앱 2개 × 환경 3개를 적으면 Application 6개가 생깁니다.',
+  'Argo Rollouts': 'Argo Rollouts(아르고 롤아웃): Deployment 대신 Rollout 객체를 써서 canary·blue-green 배포를 단계별로 하고, 단계 사이에 지표를 재서 나쁘면 되돌리는 쿠버네티스 컨트롤러입니다.',
+  'Rollout': 'Rollout(Argo Rollouts): Deployment와 거의 같은 모양에 strategy.canary나 strategy.blueGreen을 적는 Argo Rollouts의 CRD입니다. 예: setWeight 10 → 5분 pause → 분석 → 50% → promote.',
+  'progressive delivery': 'progressive delivery(점진적 배포): 새 버전을 일부 요청에만 먼저 보내고 지표를 확인하며 조금씩 넓히는 배포 방식입니다. 기준을 넘는 오류가 보이면 자동으로 되돌립니다.',
+  'AnalysisTemplate': 'AnalysisTemplate(분석 틀): Argo Rollouts가 배포 중에 잴 지표와 판정 기준을 적는 CRD입니다. 예: 1분마다 Prometheus로 성공률을 재서 0.99 미만이 2번 넘게 나오면 실패.',
+  'AnalysisRun': 'AnalysisRun(분석 실행): AnalysisTemplate을 한 번 실행한 기록입니다. 결과는 Successful(계속), Failed(되돌림), Inconclusive(멈추고 사람에게 맡김) 중 하나입니다.',
+  'blue-green 배포': 'blue-green 배포(블루그린 배포): 새 버전 파드를 옛 버전 옆에 같은 수만큼 띄워 두고, 확인이 끝나면 운영 Service가 가리키는 대상을 한 번에 새 버전으로 바꾸는 방식입니다. 문제가 있으면 Service를 옛 쪽으로 되돌립니다.',
+};
