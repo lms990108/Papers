@@ -9,9 +9,14 @@ sidebar_label: Career
 - 개요: AX 전환 및 RAG 연동을 위한 데이터 파이프라인 구축
 - 주요 업무
   - NAS / API / RDB 등 각 고객사 환경에 맞는 데이터 연동 파이프라인 구축
+  - 고객사 EAI가 호출하는 데이터 수신 API 설계·구현: 증분(I/U/D) 수신, 초기 FULL 파일 적재, 사내 게시판·게시글 연동
+  - 재전송·동시 요청 대응: 요청 식별자(GUID) 처리 이력과 카테고리 단위 lock으로 중복 반영 방지, 첨부 일부 실패 시 PARTIAL 응답
+  - 수신 API 연동 명세 작성 및 고객사 전달, 시나리오 기반 E2E 테스트 스크립트 작성
+  - Kubernetes 개발 서버 배포: Deployment·Service·ConfigMap·Secret·PVC 구성, 에이전트와 덤프 볼륨 공유
 - 성과
   - 대규모 정형·비정형 데이터를 전처리해 검색 서비스에 연동
-- 기술: SQL, MariaDB, Python, FastAPI, Go, nginx, Linux, 메달리온 아키텍처(Silver/Gold)
+  - 뷰테이블 조회(pull) 방식에 더해 EAI 호출(push) 방식 연동을 지원해, 덤프·색인 로직은 그대로 두고 데이터 입구만 교체
+- 기술: SQL, MariaDB, Python, FastAPI, Go, nginx, Linux, Docker, Kubernetes, 메달리온 아키텍처(Silver/Gold)
 
 ## 위지온 (2025.12 ~ 2026.08)
 

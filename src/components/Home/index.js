@@ -22,7 +22,8 @@ function findCategory(items, suffix) {
 
 function useSections() {
   const sidebar = useDocsVersion().docsSidebars.papers ?? [];
-  const areas = findCategory(sidebar, '/learn/ai/')?.items.filter((i) => i.type === 'category') ?? [];
+  const areasOf = (suffix) => findCategory(sidebar, suffix)?.items.filter((i) => i.type === 'category') ?? [];
+  const areas = [...areasOf('/learn/ai/'), ...areasOf('/learn/infra/')];
   const papers = findCategory(sidebar, '/paper')?.items.filter((i) => i.type === 'link') ?? [];
   return {areas, papers: [...papers].reverse()};
 }

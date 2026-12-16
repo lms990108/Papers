@@ -16,8 +16,13 @@ import xEval from './extra-eval';
 import xAgent from './extra-agent';
 import xRagA from './extra-ragA';
 import xRagB from './extra-ragB';
+import infraA from './infra-a';
+import infraB from './infra-b';
+import infraC from './infra-c';
+import infraD from './infra-d';
 
 export default {
   ...ml, ...dl, ...nlp, ...inference, ...evaluation, ...agent, ...rag,
   ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
+  ...infraA, ...infraB, ...infraC, ...infraD,
 };
