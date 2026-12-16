@@ -15,7 +15,6 @@ sidebar_label: Career
   - Kubernetes 개발 서버 배포: Deployment·Service·ConfigMap·Secret·PVC 구성, 에이전트와 덤프 볼륨 공유
 - 성과
   - 대규모 정형·비정형 데이터를 전처리해 검색 서비스에 연동
-  - 뷰테이블 조회(pull) 방식에 더해 EAI 호출(push) 방식 연동을 지원해, 덤프·색인 로직은 그대로 두고 데이터 입구만 교체
 - 기술: SQL, MariaDB, Python, FastAPI, Go, nginx, Linux, Docker, Kubernetes, 메달리온 아키텍처(Silver/Gold)
 
 ## 위지온 (2025.12 ~ 2026.08)
