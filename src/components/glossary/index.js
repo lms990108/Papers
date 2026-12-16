@@ -20,9 +20,23 @@ import infraA from './infra-a';
 import infraB from './infra-b';
 import infraC from './infra-c';
 import infraD from './infra-d';
+import infraE from './infra-e';
+import infraF from './infra-f';
+import infraG from './infra-g';
+import infraH from './infra-h';
+import infraI from './infra-i';
+import infraJ from './infra-j';
+import infraK from './infra-k';
+import infraL from './infra-l';
+import infraM from './infra-m';
+import infraN from './infra-n';
+import infraO from './infra-o';
+import infraP from './infra-p';
+import infraQ from './infra-q';
 
 export default {
   ...ml, ...dl, ...nlp, ...inference, ...evaluation, ...agent, ...rag,
   ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
   ...infraA, ...infraB, ...infraC, ...infraD,
+  ...infraE, ...infraF, ...infraG, ...infraH, ...infraI, ...infraJ, ...infraK, ...infraL, ...infraM, ...infraN, ...infraO, ...infraP, ...infraQ,
 };

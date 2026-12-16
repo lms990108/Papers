@@ -2,6 +2,58 @@
 title: Infra
 ---
 
-에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면, 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다.
+에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다. 쿠버네티스를 처음 쓰는 단계에서 CKA·CKAD 자격증 수준과 실무 생태계 도구까지 이어집니다.
 
-- [쿠버네티스](./kubernetes/): 컨테이너 이미지부터 파드, 서비스, 설정, 볼륨, 상태 검사, 장애 확인까지입니다. 데이터 수신 API 하나를 클러스터에 띄우는 예제를 처음부터 끝까지 따라갑니다.
+- [쿠버네티스 기초](./kubernetes/): 컨테이너 이미지, 파드, 서비스, 설정, 볼륨, 상태 검사, 장애 확인입니다. 데이터 수신 API 하나를 클러스터에 띄우는 예제를 처음부터 끝까지 따라갑니다.
+- [워크로드 심화](./workloads/): Job, StatefulSet, 멀티 컨테이너 파드, 리소스, 오토스케일링, 스케줄링, 배포 전략, CRD입니다. CKAD의 중심 범위입니다.
+- [클러스터 운영](./cluster/): 컨트롤 플레인 구조, kubeadm 설치와 업그레이드, etcd 백업, RBAC, 파드 보안, 네트워킹, Gateway API, 스토리지, 클러스터 장애입니다. CKA의 중심 범위입니다.
+- [생태계](./ecosystem/): Helm, Kustomize, Argo CD, Argo Rollouts, Istio, Prometheus, 로그, OpenTelemetry, cert-manager, 비밀값 관리, 정책 엔진, Velero, KEDA·Karpenter, 매니지드 쿠버네티스입니다. 실무에서 쿠버네티스 위에 올려 쓰는 도구입니다.
+- [자격증](./certification/): CKA·CKAD 범위를 이 사이트 페이지에 대응시킨 지도와 kubectl을 빠르게 쓰는 법입니다.
+
+## 학습 pipeline
+
+### 1단계: 띄워 보기
+
+- [컨테이너와 이미지](./kubernetes/container-image.md), [쿠버네티스 개요](./kubernetes/kubernetes-basics.md): 이미지와 클러스터, 원하는 상태를 맞추는 조정 루프
+- [파드와 디플로이먼트](./kubernetes/pod-deployment.md), [서비스](./kubernetes/service.md): 앱을 띄우고 이름으로 부르기
+- [설정과 비밀값](./kubernetes/configmap-secret.md), [볼륨과 PVC](./kubernetes/volume-pvc.md): 설정을 밖으로 빼고 파일을 남기기
+- [상태 검사](./kubernetes/probes.md), [장애 확인](./kubernetes/troubleshooting.md): 살아 있는지 보고, 안 될 때 원인 찾기
+
+### 2단계: 워크로드 다루기 (CKAD)
+
+- [kubectl 실전](./certification/kubectl-fluency.md): YAML을 손으로 다 쓰지 않고 뼈대를 만드는 법
+- [Job과 CronJob](./workloads/jobs.md), [DaemonSet과 StatefulSet](./workloads/daemonset-statefulset.md): Deployment 말고 다른 실행 방식
+- [멀티 컨테이너 파드](./workloads/multi-container.md): init container와 sidecar
+- [리소스 요청과 제한](./workloads/resources.md), [오토스케일링](./workloads/autoscaling.md): 자원 계산과 자동 확장
+- [스케줄링](./workloads/scheduling.md): 파드를 어느 노드에 둘지
+- [배포 전략](./workloads/deployment-strategies.md), [API 버전과 CRD](./workloads/api-and-crd.md): blue-green·canary, 쿠버네티스를 넓히는 방식
+
+### 3단계: 클러스터 운영 (CKA)
+
+- [컨트롤 플레인 구조](./cluster/architecture.md): apply 한 번이 컨테이너가 되기까지
+- [kubeadm 설치와 업그레이드](./cluster/kubeadm.md), [etcd 백업과 복구](./cluster/etcd-backup.md): 클러스터를 세우고 지키기
+- [인증과 RBAC](./cluster/rbac.md), [파드 보안](./cluster/pod-security.md): 누가 무엇을 할 수 있는지, 컨테이너 권한 줄이기
+- [클러스터 네트워킹](./cluster/cluster-networking.md), [NetworkPolicy](./cluster/network-policy.md), [Ingress와 Gateway API](./cluster/ingress-gateway.md): 패킷이 지나는 길과 막는 법, 밖에서 들어오는 길
+- [스토리지 심화](./cluster/storage-deep.md), [클러스터 장애 확인](./cluster/cluster-troubleshooting.md): CSI와 스냅샷, 노드·컨트롤 플레인 장애
+
+### 4단계: 배포 자동화
+
+- [Helm](./ecosystem/helm.md), [Kustomize](./ecosystem/kustomize.md): 환경마다 다른 매니페스트를 한 벌로 관리
+- [Argo CD와 GitOps](./ecosystem/argocd.md): git을 기준으로 클러스터를 맞추기
+- [Argo Rollouts](./ecosystem/argo-rollouts.md): 지표를 보고 멈추는 canary
+
+### 5단계: 관측과 트래픽
+
+- [Prometheus와 Grafana](./ecosystem/prometheus.md), [로그 수집](./ecosystem/logging.md), [OpenTelemetry와 분산 추적](./ecosystem/opentelemetry.md): 지표, 로그, 추적
+- [Istio와 서비스 메시](./ecosystem/istio.md): 재시도, mTLS, 트래픽 비율을 앱 밖에서
+- [cert-manager](./ecosystem/cert-manager.md): 인증서 발급과 갱신 자동화
+
+### 6단계: 보안과 운영 안정성
+
+- [비밀값 관리](./ecosystem/secrets-management.md), [정책 엔진](./ecosystem/policy.md): git에 둘 수 없는 값, 리뷰 대신 규칙으로 막기
+- [Velero 백업](./ecosystem/velero.md): namespace 단위 백업과 복원
+- [KEDA와 Karpenter](./ecosystem/keda-karpenter.md), [매니지드 쿠버네티스](./ecosystem/managed-kubernetes.md): 이벤트와 노드 단위 확장, EKS·GKE·AKS 고르기
+
+### 7단계: 자격증
+
+- [CKA·CKAD 범위 지도](./certification/cka-ckad.md): 시험 도메인별로 읽을 페이지와 공부 순서

@@ -1,0 +1,27 @@
+// infra 분야 문서가 가르치는 용어(묶음 i). 키는 용어의 표준 표기, 값은 설명 상자 문장.
+// 주로 cluster/rbac.md(인증과 RBAC), cluster/pod-security.md(파드 보안)에서 쓴다.
+export default {
+  '인증': '인증(authentication): 요청을 보낸 쪽이 누구인지 확인하는 단계입니다. 쿠버네티스 API 서버는 인증서나 토큰에서 사용자 이름과 그룹을 읽어 냅니다. 실패하면 401 Unauthorized입니다.',
+  '인가': '인가(authorization): 인증된 사용자가 그 동작을 해도 되는지 판단하는 단계입니다. 쿠버네티스에서는 보통 RBAC이 맡고, 거절되면 403 Forbidden입니다. 예: minji가 rag의 파드를 지워도 되는가.',
+  'ServiceAccount': 'ServiceAccount(서비스 어카운트): 파드 안의 앱이 쿠버네티스 API를 부를 때 쓰는 계정 오브젝트입니다. namespace에 속하고, API 서버에는 system:serviceaccount:<namespace>:<이름>으로 보입니다. 예: rag의 deployer.',
+  'X.509 인증서': 'X.509 인증서: 공개 키와 그 주인 정보(subject)를 CA가 서명해 묶은 표준 인증서 형식입니다. 쿠버네티스는 클라이언트 인증서 subject의 CN을 사용자 이름, O를 그룹으로 읽습니다. 예: /CN=minji/O=rag-dev.',
+  'bearer token': 'bearer token(베어러 토큰): 가진 사람이 곧 주인으로 인정받는 토큰입니다. HTTP 헤더 Authorization: Bearer 뒤에 붙여 보냅니다. 훔치면 그대로 쓸 수 있어서 수명을 짧게 둡니다.',
+  'OIDC': 'OIDC(OpenID Connect): OAuth 2.0 위에 "누가 로그인했는지"를 담은 ID 토큰을 더한 표준입니다. 쿠버네티스는 회사 로그인 서버가 발급한 ID 토큰을 믿게 설정해 사람 계정을 인증할 수 있습니다.',
+  'CertificateSigningRequest': 'CertificateSigningRequest(CSR): 인증서 서명 요청을 담는 쿠버네티스 오브젝트입니다. 요청을 올리고 관리자가 kubectl certificate approve로 승인하면 status에 서명된 인증서가 채워집니다. 새 사용자의 클라이언트 인증서를 만들 때 씁니다.',
+  'projected volume': 'projected volume(프로젝티드 볼륨): 여러 출처(ServiceAccount 토큰, ConfigMap, Secret, downward API)를 디렉터리 하나로 모아 붙이는 볼륨입니다. 파드의 ServiceAccount 토큰이 이 방식으로 /var/run/secrets/kubernetes.io/serviceaccount에 붙습니다.',
+  'Role': 'Role(롤): namespace 하나 안에서 어떤 자원에 어떤 동작(verb)을 허용할지 적은 RBAC 규칙 묶음입니다. 혼자서는 효력이 없고 RoleBinding으로 누군가에게 묶어야 합니다. 예: rag의 deployments에 get, patch.',
+  'ClusterRole': 'ClusterRole(클러스터롤): namespace에 속하지 않는 RBAC 규칙 묶음입니다. nodes 같은 클러스터 범위 자원도 적을 수 있습니다. ClusterRoleBinding으로 묶으면 클러스터 전체, RoleBinding으로 묶으면 그 namespace 안에서만 통합니다.',
+  'RoleBinding': 'RoleBinding(롤바인딩): Role이나 ClusterRole을 사용자, 그룹, ServiceAccount에 묶는 오브젝트입니다. 효력은 RoleBinding이 있는 namespace 안으로 한정됩니다. 묶은 역할(roleRef)은 만든 뒤 바꿀 수 없습니다.',
+  'ClusterRoleBinding': 'ClusterRoleBinding(클러스터롤바인딩): ClusterRole을 클러스터 전체에 걸쳐 묶는 오브젝트입니다. 모든 namespace와 클러스터 범위 자원에 권한이 생기므로 사람이나 앱에 줄 때 신중해야 합니다.',
+  'subresource': 'subresource(서브리소스): 자원 밑에 딸린 별도 API 경로입니다. RBAC에서는 자원 이름 뒤에 /를 붙여 따로 권한을 줍니다. 예: kubectl logs는 pods/log, kubectl exec는 pods/exec.',
+  'aggregated ClusterRole': 'aggregated ClusterRole(집계 클러스터롤): 규칙을 직접 적지 않고, 특정 label이 붙은 다른 ClusterRole의 규칙을 모아 쓰는 ClusterRole입니다. 기본 admin, edit, view가 이 방식이라 label만 붙이면 CRD 권한을 더할 수 있습니다.',
+  'impersonation': 'impersonation(사칭, 가장): 권한 있는 사용자가 다른 사용자나 ServiceAccount인 것처럼 요청을 보내는 기능입니다. kubectl의 --as 옵션이 이것이고, impersonate verb 권한이 있어야 합니다. 권한 확인용으로 흔히 씁니다.',
+  'capability': 'capability(케이퍼빌리티): Linux에서 root의 힘을 기능별로 나눈 조각입니다. CHOWN(파일 주인 바꾸기), NET_BIND_SERVICE(1024번 아래 포트 열기)처럼 나뉘어 있어 필요한 것만 켤 수 있습니다. 컨테이너에서는 drop: [ALL]로 모두 빼는 것이 출발점입니다.',
+  'seccomp': 'seccomp(secure computing mode): 프로세스가 부를 수 있는 커널 시스템 콜을 거르는 Linux 기능입니다. 쿠버네티스에서는 seccompProfile.type: RuntimeDefault로 런타임이 제공하는 기본 필터를 켭니다. 적지 않으면 거르지 않습니다(Unconfined).',
+  'Pod Security Standards': 'Pod Security Standards(파드 보안 표준): 쿠버네티스가 정한 파드 보안 기준 세 단계, privileged·baseline·restricted입니다. 뒤로 갈수록 엄격합니다. 예: restricted는 runAsNonRoot: true와 capability drop ALL을 요구합니다.',
+  'Pod Security Admission': 'Pod Security Admission(파드 보안 어드미션): namespace 라벨에 적힌 Pod Security Standards 수준으로 파드를 검사하는 내장 admission controller입니다. 모드는 enforce(거부), warn(경고), audit(로그) 셋입니다. 1.25부터 stable입니다.',
+  'admission controller': 'admission controller(어드미션 컨트롤러): 인증과 인가를 통과한 요청이 저장되기 직전에 내용을 고치거나(mutating) 검사하는(validating) API 서버의 단계입니다. 예: 파드에 토큰 볼륨을 붙이는 ServiceAccount, 보안 기준을 검사하는 PodSecurity.',
+  'CEL': 'CEL(Common Expression Language): 짧은 조건식을 안전하게 평가하려고 만든 식 언어입니다. 쿠버네티스는 admission policy와 CRD 검증 규칙에 씁니다. 예: object.spec.replicas <= 5.',
+  'ValidatingAdmissionPolicy': 'ValidatingAdmissionPolicy(검증 어드미션 정책): CEL 식으로 쓴 검사 규칙을 오브젝트로 올리면 API 서버가 직접 평가하는 기능입니다. 웹훅 서버를 따로 띄우지 않아도 됩니다. 1.30부터 stable이고 Binding 오브젝트로 적용 범위를 정합니다.',
+  '이미지 서명': '이미지 서명(image signing): 이미지를 빌드한 쪽이 개인 키로 이미지 digest에 서명해 레지스트리에 함께 올리는 것입니다. 배포 쪽은 서명을 확인해 믿는 빌드에서 나온 이미지만 받습니다. 예: Sigstore cosign.',
+};

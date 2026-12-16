@@ -1,5 +1,5 @@
 ---
-title: 쿠버네티스 (Kubernetes)
+title: 쿠버네티스 기초 (Kubernetes basics)
 sidebar_position: 0
 ---
 
