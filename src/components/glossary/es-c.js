@@ -1,0 +1,20 @@
+// es-c 묶음 용어. 키는 용어의 표준 표기, 값은 설명 상자 문장.
+export default {
+  'ILM': 'ILM(index lifecycle management): 인덱스가 만들어진 뒤 단계(hot, warm, cold, frozen, delete)를 거치며 할 일을 정책 하나로 자동화하는 Elasticsearch 기능입니다. 새 인덱스로 넘기기, 읽기 전용으로 바꾸기, 지우기 같은 동작을 정해진 나이에 실행합니다. 예: 질의 로그를 7일마다 새 인덱스로 넘기고 90일 뒤 지웁니다.',
+  'data stream': 'data stream: 시간 순서로 쌓이기만 하는 데이터를 이름 하나로 쓰고 읽게 하는 Elasticsearch 구조입니다. 뒤에는 실제 인덱스(backing index)가 여러 개 있고 새 문서는 가장 최근 것에만 들어갑니다. 모든 문서에 @timestamp가 있어야 하고 _id로 덮어쓰기는 받지 않습니다. 예: rag-query-logs 뒤의 .ds-rag-query-logs-2026.12.18-000001.',
+  'rollover': 'rollover: 조건(나이, shard 크기, 문서 수)이 차면 새 인덱스를 만들어 쓰기 대상을 넘기는 동작입니다. 옛 인덱스는 더 쓰지 않고 검색만 받습니다. 예: max_age 7d면 일주일마다 backing index가 하나씩 생깁니다.',
+  'index template': 'index template(인덱스 템플릿): 이름이 패턴에 맞는 인덱스나 data stream이 새로 만들어질 때 넣을 설정과 매핑을 적어 둔 것입니다. 우선순위가 높은 템플릿 하나가 적용됩니다. 예: rag-query-logs* 패턴에 shard 수, ILM 정책 이름, 필드 매핑을 넣어 두면 rollover로 생긴 인덱스도 같은 설정을 받습니다.',
+  'data tier': 'data tier(데이터 티어): 노드를 data_hot, data_warm, data_cold, data_frozen, data_content 같은 역할로 나눠 데이터의 나이와 성격에 맞는 하드웨어에 두는 방식입니다. 인덱스는 _tier_preference 설정으로 놓일 티어를 고릅니다. 예: 최근 로그는 SSD hot 노드에, 오래된 로그는 큰 HDD warm 노드에 둡니다.',
+  'searchable snapshot': 'searchable snapshot: 스냅샷 저장소에 있는 인덱스를 클러스터에 붙여 바로 검색하는 Elasticsearch 기능입니다. 로컬 디스크를 크게 아끼지만 캐시에 없는 데이터는 저장소에서 읽어 느립니다. Enterprise 구독이 필요합니다. 예: 1년 지난 로그를 frozen 단계에서 S3에 둔 채 가끔 검색합니다.',
+  '스냅샷': '스냅샷(snapshot): Elasticsearch 인덱스와 클러스터 상태를 바깥 저장소에 떠 두는 백업입니다. 저장소에 아직 없는 segment 파일만 올리는 증분 방식이지만 스냅샷 하나만으로 그 시점을 통째로 복원할 수 있습니다. 예: 매일 새벽 docs-v1을 S3에 떠 둡니다.',
+  'snapshot repository': 'snapshot repository(스냅샷 저장소): 스냅샷 파일을 담는 바깥 저장소를 클러스터에 등록한 것입니다. S3, GCS, Azure, 모든 노드가 마운트한 공유 파일시스템 등을 씁니다. 안의 파일은 Elasticsearch만 관리하며 손으로 지우거나 옮기면 안 됩니다. 예: PUT _snapshot/rag-backup으로 S3 버킷을 등록합니다.',
+  'SLM': 'SLM(snapshot lifecycle management): 스냅샷을 언제 뜨고 무엇을 담고 얼마나 남길지 정책으로 적어 Elasticsearch가 스스로 돌리게 하는 기능입니다. cron 식 일정과 보관 규칙(expire_after, min_count, max_count)을 씁니다. 예: 매일 UTC 18시에 뜨고 30일 지난 것은 지우되 최소 7개는 남깁니다.',
+  'ECK': 'ECK(Elastic Cloud on Kubernetes): Elastic이 만든 쿠버네티스 operator입니다. Elasticsearch, Kibana 같은 CRD를 읽어 StatefulSet, Service, 인증서, 비밀번호, PDB를 만들고 업그레이드와 노드 증감을 안전한 순서로 진행합니다. 예: spec.version만 바꾸면 노드를 하나씩 재시작하며 버전을 올립니다.',
+  'nodeSet': 'nodeSet: ECK의 Elasticsearch 자원에서 이름, 노드 수, 설정, 디스크가 같은 노드 묶음입니다. nodeSet 하나가 StatefulSet 하나가 되고 config의 node.roles로 역할을 정합니다. 예: master 3대 nodeSet과 data 3대 nodeSet을 따로 둡니다.',
+  'vm.max_map_count': 'vm.max_map_count: 리눅스 프로세스 하나가 가질 수 있는 메모리 매핑 영역 수의 상한입니다. 노드 커널 설정이라 컨테이너가 아니라 노드 전체에 적용됩니다. Elasticsearch는 인덱스 파일을 mmap으로 열어 이 값이 커야 하며 8.16 이후는 1048576을 요구합니다. 예: 기본값 65530이면 기동 검사에서 멈춥니다.',
+  'JVM heap': 'JVM heap(힙): Elasticsearch가 돌아가는 Java 가상 머신이 객체를 두는 메모리 영역입니다. 클러스터 상태, 집계, 캐시 등이 여기에 있고 벡터 파일은 heap이 아니라 OS page cache에서 읽습니다. 컨테이너 메모리의 절반 이하로 두는 것이 원칙입니다. 예: limits 8Gi 노드라면 heap은 4Gi 이하.',
+  'cluster health': 'cluster health(클러스터 상태): Elasticsearch 클러스터의 shard 배치 상태를 green, yellow, red로 요약한 값입니다. green은 모든 shard가 제자리, yellow는 replica 일부가 없음, red는 primary가 없는 shard가 있음을 뜻합니다. 예: red면 그 shard에 든 청크가 검색되지 않습니다.',
+  'thread pool': 'thread pool(스레드 풀): Elasticsearch 노드가 검색, 색인 같은 작업 종류별로 미리 만들어 둔 스레드 묶음과 대기열입니다. 스레드가 모두 바쁘면 작업이 대기열에 줄을 서고, 대기열도 차면 429로 거절합니다. 예: 2코어 노드의 write 풀은 스레드 2개, 대기열 10000.',
+  'slow log': 'slow log(느린 로그): 정해진 시간보다 오래 걸린 검색이나 색인을 shard 단위로 기록하는 Elasticsearch 로그입니다. 인덱스 설정으로 warn, info 같은 수준별 임계값을 정하며 기본은 꺼져 있습니다. 예: query.warn 2s면 2초 넘은 검색의 질의 본문이 남습니다.',
+  'circuit breaker': 'circuit breaker(서킷 브레이커): 요청 하나가 heap을 너무 많이 쓸 것 같으면 실행하기 전에 끊는 Elasticsearch의 안전장치입니다. 노드가 메모리 부족으로 죽는 대신 그 요청만 실패합니다. 예: 큰 집계가 circuit_breaking_exception [parent] Data too large로 429를 받습니다.',
+};

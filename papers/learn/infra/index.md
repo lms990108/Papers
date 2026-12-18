@@ -2,13 +2,15 @@
 title: Infra
 ---
 
-에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다. 쿠버네티스를 처음 쓰는 단계에서 CKA·CKAD 자격증 수준과 실무 생태계 도구까지 이어집니다.
+에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다. 쿠버네티스를 처음 쓰는 단계에서 CKA·CKAD 자격증 수준과 실무 생태계 도구까지 이어지고, RAG 데이터 파이프라인에 자주 붙는 Elasticsearch와 Kafka 운영도 다룹니다.
 
 - [쿠버네티스 기초](./kubernetes/): 컨테이너 이미지, 파드, 서비스, 설정, 볼륨, 상태 검사, 장애 확인입니다. 데이터 수신 API 하나를 클러스터에 띄우는 예제를 처음부터 끝까지 따라갑니다.
 - [워크로드 심화](./workloads/): Job, StatefulSet, 멀티 컨테이너 파드, 리소스, 오토스케일링, 스케줄링, 배포 전략, CRD입니다. CKAD의 중심 범위입니다.
 - [클러스터 운영](./cluster/): 컨트롤 플레인 구조, kubeadm 설치와 업그레이드, etcd 백업, RBAC, 파드 보안, 네트워킹, Gateway API, 스토리지, 클러스터 장애입니다. CKA의 중심 범위입니다.
 - [생태계](./ecosystem/): Helm, Kustomize, Argo CD, Argo Rollouts, Istio, Prometheus, 로그, OpenTelemetry, cert-manager, 비밀값 관리, 정책 엔진, Velero, KEDA·Karpenter, 매니지드 쿠버네티스입니다. 실무에서 쿠버네티스 위에 올려 쓰는 도구입니다.
 - [자격증](./certification/): CKA·CKAD 범위를 이 사이트 페이지에 대응시킨 지도와 kubectl을 빠르게 쓰는 법입니다.
+- [일래스틱서치](./elasticsearch/): 클러스터 구조, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
+- [카프카](./kafka/): 토픽·파티션·컨슈머 그룹, 전달 보장, 복제와 KRaft, 토픽 설계, Kafka Connect와 CDC, Strimzi, 장애 대응입니다.
 
 ## 학습 pipeline
 
@@ -57,3 +59,17 @@ title: Infra
 ### 7단계: 자격증
 
 - [CKA·CKAD 범위 지도](./certification/cka-ckad.md): 시험 도메인별로 읽을 페이지와 공부 순서
+
+### 8단계: 검색 엔진 운영
+
+- [클러스터 구조](./elasticsearch/architecture.md), [매핑과 분석기](./elasticsearch/mapping-analyzer.md): 노드·shard·요청 흐름, 한국어 형태소 분석
+- [검색 쿼리](./elasticsearch/query-dsl.md), [점수와 랭킹 튜닝](./elasticsearch/relevance-tuning.md): 쿼리를 짜고 순위를 재며 고치기
+- [색인 운영](./elasticsearch/indexing-ops.md), [샤드 설계와 클러스터 운영](./elasticsearch/shard-cluster-ops.md), [ILM과 스냅샷](./elasticsearch/lifecycle-snapshot.md): 무중단 재색인, shard 수 계산, 보관과 백업
+- [쿠버네티스에서 운영하기](./elasticsearch/eck.md), [장애 대응](./elasticsearch/es-troubleshooting.md): ECK 오퍼레이터, red 클러스터와 느린 검색
+
+### 9단계: 메시지 파이프라인
+
+- [카프카 구조](./kafka/kafka-basics.md), [프로듀서](./kafka/producer.md), [컨슈머와 컨슈머 그룹](./kafka/consumer.md): 수신과 색인을 떼어 놓는 법
+- [전달 보장](./kafka/delivery-semantics.md), [복제와 KRaft](./kafka/replication-kraft.md): 중복과 유실, 브로커 장애
+- [토픽 설계와 스키마](./kafka/topic-design.md), [Kafka Connect와 CDC](./kafka/connect-cdc.md): 파티션·보관 계산, DB 변경을 이벤트로
+- [쿠버네티스에서 운영하기](./kafka/strimzi.md), [모니터링과 장애 대응](./kafka/kafka-troubleshooting.md): Strimzi, lag과 재처리

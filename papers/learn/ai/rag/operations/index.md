@@ -9,7 +9,7 @@ import Term from '@site/src/components/Term';
 
 <Term>RAG</Term>는 모델 바깥의 저장소와 파이프라인 위에서 돌아갑니다. <Term>청크</Term> 수천 개일 때는 어떤 저장소를 써도 되지만, 수천만~수억 개가 되면 메모리가 모자라거나 디스크가 차고, 색인을 다시 만드는 데 며칠이 걸립니다. 이 섹션은 그 단계에서 생기는 문제를 "얼마나 먹는가, 왜 먹는가, 어떻게 줄이는가, 대가는 무엇인가"로 풀어 모았습니다.
 
-<Term>임베딩</Term> 검색의 개념은 [검색](../retrieval.md)과 [벡터 인덱스](../vector-index.md)에서, 키워드 검색에 쓰는 <Term>역색인</Term>("단어 → 그 단어가 든 문서 목록" 표)은 [Elasticsearch](./elasticsearch.md)에서 다룹니다. 여기서는 그 아래의 숫자와 설정을 봅니다.
+<Term>임베딩</Term> 검색의 개념은 [검색](../retrieval.md)과 [벡터 인덱스](../vector-index.md)에서, 키워드 검색에 쓰는 <Term>역색인</Term>("단어 → 그 단어가 든 문서 목록" 표)은 [Elasticsearch](./elasticsearch.md)에서 다룹니다. 여기서는 그 아래의 숫자와 설정을 봅니다. 매핑, 쿼리, shard 설계, 장애 대응 같은 ES 운영 전반은 Infra의 [일래스틱서치](../../../infra/elasticsearch/index.md) 묶음에 있습니다.
 
 ## 어떤 문제가 생겼나
 

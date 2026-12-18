@@ -29,6 +29,7 @@ RAG는 질문에 답하기 전에 관련 문서 조각을 찾아 <Term>prompt</T
 ## 이 섹션의 구성
 
 - **기초**(이 페이지와 <Term>청킹</Term>, 검색, <Term>벡터 인덱스</Term>, <Term>그라운딩</Term>, 고급 RAG): 파이프라인과 단계별 설정입니다.
+- **[임베딩 품질](./embedding-quality/index.md)**: 임베딩 검색이 놓치는 질문을 찾고, 품질을 재고, 올리고, 모델을 바꿀 때 지키는 방법입니다.
 - **[그래프 RAG](./graph/index.md)**: 관계를 따라가야 하는 질문을 위한 <Term>지식 그래프</Term>입니다.
 - **[RAG 운영](./operations/index.md)**: 규모가 커질 때 생기는 메모리, 디스크, <Term>벡터 DB</Term> 선택 문제입니다.
 

@@ -76,6 +76,7 @@ import Term from '@site/src/components/Term';
 ### 7단계: 고도화
 
 - [고급 RAG](./rag/advanced-rag.md): <Term>hybrid search</Term>, <Term>reranking</Term>, 검색 반복
+- [임베딩 품질](./rag/embedding-quality/): 검색이 놓치는 질문 찾기, 내 데이터로 품질 재기, 점수 임계값, 입력 다듬기, 한국어, 파인튜닝, 모델 교체
 - [그래프 RAG](./rag/graph/): <Term>지식 그래프</Term>, 자동 구축, <Term>GraphRAG</Term>, <Term>Text-to-Cypher</Term>. 문서 사이의 관계를 묻는 질문
 - [온톨로지 설계](./rag/graph/ontology-design.md): 클래스와 관계, 제약, 스키마를 키우는 법
 - [엔티티·관계 추출](./rag/graph/entity-extraction.md): 개체와 관계를 뽑는 방법과 도구
