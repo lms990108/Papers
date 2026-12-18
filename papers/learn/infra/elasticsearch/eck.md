@@ -121,7 +121,7 @@ ECK는 nodeSet마다 <Term>volumeClaimTemplates</Term>로 파드마다 PVC를 �
 | `rag-ingest-history` 180일 보관 | 약 9GB | 약 18GB |
 | 합계 | | 약 710GB |
 
-노드 한 대에 710 ÷ 3 ≈ 237GB입니다. 디스크 사용률이 85%(low watermark)를 넘으면 새 shard가 그 노드에 놓이지 않으므로 평소 75% 안쪽에 머물게 237 ÷ 0.75 ≈ 316GB, 그래서 320Gi로 잡았습니다. 표를 보면 문서 인덱스보다 질의 로그가 디스크를 훨씬 많이 씁니다. 디스크가 빠듯하면 질의 로그의 replica를 0으로 두거나 보관 기간을 줄이는 쪽이 효과가 큽니다. 벡터 크기 계산은 [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md)를 봅니다.
+노드 한 대에 710 ÷ 3 ≈ 237GB입니다. 디스크 사용률이 85%(low watermark)를 넘으면 새 shard가 그 노드에 놓이지 않으므로 평소 75% 안쪽에 머물게 237 ÷ 0.75 ≈ 316GB, 그래서 320Gi로 잡았습니다. 표를 보면 문서 인덱스보다 질의 로그가 디스크를 훨씬 많이 씁니다. 디스크가 빠듯하면 질의 로그의 replica를 0으로 두거나 보관 기간을 줄이는 쪽이 효과가 큽니다. 벡터 크기 계산은 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md)를 봅니다.
 
 StorageClass에서 알아 둘 점입니다(→ [스토리지 심화](../cluster/storage-deep.md)).
 
@@ -267,7 +267,7 @@ ECK를 기본으로 설치하면 operator와 그것이 관리하는 Elasticsearc
 | 역할별 PDB, Elasticsearch autoscaling, Elastic Maps Server | 안 됨 | operator의 Enterprise 기능 |
 | ILM, 스냅샷, SLM | 됨 | |
 | searchable snapshot, frozen tier | 안 됨 | Enterprise |
-| `bbq_disk`(DiskBBQ) 벡터 인덱스 | 안 됨 | Enterprise, [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md) 참고 |
+| `bbq_disk`(DiskBBQ) 벡터 인덱스 | 안 됨 | Enterprise, [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md) 참고 |
 
 지금 상태는 두 곳에서 봅니다.
 

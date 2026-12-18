@@ -1,5 +1,5 @@
 ---
-title: 일래스틱서치 (Elasticsearch)
+title: Elasticsearch
 sidebar_position: 0
 ---
 

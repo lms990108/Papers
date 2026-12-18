@@ -23,7 +23,7 @@ topic을 만들 때 정하는 값은 몇 개 되지 않습니다. partition 수,
 - **ES 인덱스를 처음부터 다시 만들어야 하는데 원본 시스템에 전체를 다시 달라고 하기 어려울 때**: compact topic에서 읽습니다.
 - **송신 쪽이 필드를 바꿨는데 컨슈머가 깨짐, 첨부가 큰 문서에서 `RecordTooLargeException`이 남**
 
-topic과 partition, key가 partition을 정하는 방식은 [카프카 구조](./kafka-basics.md), replication factor와 `min.insync.replicas`는 [복제와 KRaft](./replication-kraft.md)에 있습니다.
+topic과 partition, key가 partition을 정하는 방식은 [Kafka 구조](./kafka-basics.md), replication factor와 `min.insync.replicas`는 [복제와 KRaft](./replication-kraft.md)에 있습니다.
 
 ## 문제점
 

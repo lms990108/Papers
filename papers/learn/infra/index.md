@@ -9,8 +9,8 @@ title: Infra
 - [클러스터 운영](./cluster/): 컨트롤 플레인 구조, kubeadm 설치와 업그레이드, etcd 백업, RBAC, 파드 보안, 네트워킹, Gateway API, 스토리지, 클러스터 장애입니다. CKA의 중심 범위입니다.
 - [생태계](./ecosystem/): Helm, Kustomize, Argo CD, Argo Rollouts, Istio, Prometheus, 로그, OpenTelemetry, cert-manager, 비밀값 관리, 정책 엔진, Velero, KEDA·Karpenter, 매니지드 쿠버네티스입니다. 실무에서 쿠버네티스 위에 올려 쓰는 도구입니다.
 - [자격증](./certification/): CKA·CKAD 범위를 이 사이트 페이지에 대응시킨 지도와 kubectl을 빠르게 쓰는 법입니다.
-- [일래스틱서치](./elasticsearch/): 클러스터 구조, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
-- [카프카](./kafka/): 토픽·파티션·컨슈머 그룹, 전달 보장, 복제와 KRaft, 토픽 설계, Kafka Connect와 CDC, Strimzi, 장애 대응입니다.
+- [Elasticsearch](./elasticsearch/): 클러스터 구조, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
+- [Apache Kafka](./kafka/): 토픽·파티션·컨슈머 그룹, 전달 보장, 복제와 KRaft, 토픽 설계, Kafka Connect와 CDC, Strimzi, 장애 대응입니다.
 
 ## 학습 pipeline
 
@@ -69,7 +69,7 @@ title: Infra
 
 ### 9단계: 메시지 파이프라인
 
-- [카프카 구조](./kafka/kafka-basics.md), [프로듀서](./kafka/producer.md), [컨슈머와 컨슈머 그룹](./kafka/consumer.md): 수신과 색인을 떼어 놓는 법
+- [Kafka 구조](./kafka/kafka-basics.md), [프로듀서](./kafka/producer.md), [컨슈머와 컨슈머 그룹](./kafka/consumer.md): 수신과 색인을 떼어 놓는 법
 - [전달 보장](./kafka/delivery-semantics.md), [복제와 KRaft](./kafka/replication-kraft.md): 중복과 유실, 브로커 장애
 - [토픽 설계와 스키마](./kafka/topic-design.md), [Kafka Connect와 CDC](./kafka/connect-cdc.md): 파티션·보관 계산, DB 변경을 이벤트로
 - [쿠버네티스에서 운영하기](./kafka/strimzi.md), [모니터링과 장애 대응](./kafka/kafka-troubleshooting.md): Strimzi, lag과 재처리

@@ -12,7 +12,7 @@ import ConsumerRebalanceLoop from '@site/src/components/viz/infra/kafka/Consumer
 import ConsumerLagOffsets from '@site/src/components/viz/infra/kafka/ConsumerLagOffsets';
 import Term from '@site/src/components/Term';
 
-컨슈머는 Kafka topic에서 메시지를 읽는 클라이언트이고 같은 `group.id`를 쓰는 컨슈머들이 모여 컨슈머 그룹을 이룹니다. 그룹은 topic의 partition을 나눠 맡아 함께 읽고 partition마다 어디까지 처리했는지(offset)를 브로커에 기록합니다. 예제 시스템에서는 consumer group `indexer`가 topic `docs.ingest`(partition 6개)를 읽어 문서를 청크로 나누고 임베딩해서 Elasticsearch에 bulk 색인합니다. 실패한 이벤트는 `docs.ingest.dlq`로 보냅니다. partition과 offset이 처음이면 [카프카 구조](./kafka-basics.md)를 먼저 읽습니다.
+컨슈머는 Kafka topic에서 메시지를 읽는 클라이언트이고 같은 `group.id`를 쓰는 컨슈머들이 모여 컨슈머 그룹을 이룹니다. 그룹은 topic의 partition을 나눠 맡아 함께 읽고 partition마다 어디까지 처리했는지(offset)를 브로커에 기록합니다. 예제 시스템에서는 consumer group `indexer`가 topic `docs.ingest`(partition 6개)를 읽어 문서를 청크로 나누고 임베딩해서 Elasticsearch에 bulk 색인합니다. 실패한 이벤트는 `docs.ingest.dlq`로 보냅니다. partition과 offset이 처음이면 [Kafka 구조](./kafka-basics.md)를 먼저 읽습니다.
 
 이런 상황에서 쓰입니다.
 

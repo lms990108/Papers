@@ -1,6 +1,6 @@
 // kafka-c 묶음 용어. 키는 용어의 표준 표기, 값은 설명 상자 문장.
 export default {
-  'Kafka Connect': 'Kafka Connect(카프카 커넥트): Kafka와 DB·검색 엔진·파일 저장소 사이에서 데이터를 옮기는 일을 코드 대신 설정으로 하게 해 주는 실행 틀입니다. 커넥터 설정을 REST API로 올리면 worker들이 일을 나눠 실행하고 어디까지 옮겼는지도 기억합니다. 예: 설정 JSON 하나로 PostgreSQL 테이블 변경을 topic에 계속 쓰게 합니다.',
+  'Kafka Connect': 'Kafka Connect: Kafka와 DB·검색 엔진·파일 저장소 사이에서 데이터를 옮기는 일을 코드 대신 설정으로 하게 해 주는 실행 틀입니다. 커넥터 설정을 REST API로 올리면 worker들이 일을 나눠 실행하고 어디까지 옮겼는지도 기억합니다. 예: 설정 JSON 하나로 PostgreSQL 테이블 변경을 topic에 계속 쓰게 합니다.',
   'CDC': 'CDC(change data capture): DB 테이블에서 일어난 INSERT·UPDATE·DELETE를 하나하나 이벤트로 뽑아내는 방법입니다. 테이블을 주기적으로 조회하는 대신 DB의 변경 로그를 읽으므로 삭제와 늦게 커밋된 변경도 빠지지 않습니다. 예: 게시글 하나를 지우면 op가 d인 이벤트가 나옵니다.',
   'Debezium': 'Debezium(디비지움): Kafka Connect 위에서 도는 오픈소스 CDC 커넥터 모음입니다. PostgreSQL WAL이나 MySQL binlog를 복제본처럼 받아 읽고, 커밋된 변경마다 before·after·op가 담긴 레코드를 topic에 씁니다. 예: 테이블 public.board_posts의 변경은 topic board.public.board_posts에 쌓입니다.',
   'Connect worker': 'worker(Kafka Connect): 커넥터와 task를 실행하는 Kafka Connect의 JVM 프로세스입니다. 같은 group.id를 쓰는 worker끼리 클러스터를 이루고, 하나가 죽으면 다른 worker가 그 task를 이어받습니다. 예: Connect 파드 2개가 worker 2개입니다.',

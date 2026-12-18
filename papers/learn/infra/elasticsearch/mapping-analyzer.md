@@ -32,7 +32,7 @@ PoC에서 `indexer`는 매핑을 따로 만들지 않고 청크를 바로 `docs-
 
 아래 줄은 한국어 형태소 분석기 nori입니다. "연차휴가의"를 `연차`, `휴가`, `의`로 나누고 조사 `의`를 버립니다. 질의도 같은 규칙으로 `연차`, `휴가`, `기한`이 되므로 세 token이 모두 맞습니다.
 
-검색은 색인할 때 만든 token과 검색할 때 만든 token이 같은지 비교하는 일입니다. 어떤 필드를 자를지, 어떻게 자를지를 정하는 것이 매핑과 분석기입니다. 역색인 자체의 구조는 [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md#기초-구조)를 봅니다.
+검색은 색인할 때 만든 token과 검색할 때 만든 token이 같은지 비교하는 일입니다. 어떤 필드를 자를지, 어떻게 자를지를 정하는 것이 매핑과 분석기입니다. 역색인 자체의 구조는 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md#기초-구조)를 봅니다.
 
 ## text와 keyword
 
@@ -304,7 +304,7 @@ PUT docs-v1/_mapping
        { "add":    { "index": "docs-v2", "alias": "docs" } } ] }
 ```
 
-`_reindex`는 `docs-v1`의 `_source`를 읽어 `docs-v2`의 새 분석기로 다시 색인합니다. 그동안 `indexer`가 `docs-v1`에 쓴 변경을 어떻게 따라잡을지, Kafka offset을 되감아 다시 소비할지는 [색인 운영](./indexing-ops.md)에서 다룹니다. 재색인 전체의 단계와 품질 게이트는 [색인 파이프라인](../../ai/rag/operations/ingestion-pipeline.md#재색인)에 있습니다. 벡터 필드가 있는 인덱스를 재색인할 때 `_source`의 벡터가 어떻게 되는지는 [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md#디스크가-커지는-이유)를 봅니다.
+`_reindex`는 `docs-v1`의 `_source`를 읽어 `docs-v2`의 새 분석기로 다시 색인합니다. 그동안 `indexer`가 `docs-v1`에 쓴 변경을 어떻게 따라잡을지, Kafka offset을 되감아 다시 소비할지는 [색인 운영](./indexing-ops.md)에서 다룹니다. 재색인 전체의 단계와 품질 게이트는 [색인 파이프라인](../../ai/rag/operations/ingestion-pipeline.md#재색인)에 있습니다. 벡터 필드가 있는 인덱스를 재색인할 때 `_source`의 벡터가 어떻게 되는지는 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md#디스크가-커지는-이유)를 봅니다.
 
 ## 흔한 실수
 

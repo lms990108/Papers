@@ -275,7 +275,7 @@ GET _nodes/rag-es-es-data-1/hot_threads?threads=3&interval=500ms
 
 (줄인 예) 스레드 이름의 `[search]`, `[write]`, `[refresh]`, `[force_merge]` 등으로 무엇이 CPU를 쓰는지 알 수 있습니다. 검색 스레드가 HNSW 탐색에 몰려 있으면 kNN 비용, `[force_merge]`나 merge 스레드가 상위면 누군가 쓰기 중인 인덱스를 force merge하고 있을 수 있습니다. GC가 많으면 `other` 칸이 커집니다.
 
-kNN이 느린데 CPU가 아니라 디스크 읽기가 많다면 page cache 부족입니다. 벡터는 heap이 아니라 page cache에서 읽히므로 heap을 늘리면 오히려 나빠집니다. segment가 많아도 kNN이 느려집니다. 둘 다 [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md)에서 다룹니다.
+kNN이 느린데 CPU가 아니라 디스크 읽기가 많다면 page cache 부족입니다. 벡터는 heap이 아니라 page cache에서 읽히므로 heap을 늘리면 오히려 나빠집니다. segment가 많아도 kNN이 느려집니다. 둘 다 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md)에서 다룹니다.
 
 ## heap 부족과 GC
 
