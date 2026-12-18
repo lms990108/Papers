@@ -14,7 +14,7 @@ import Term from '@site/src/components/Term';
 
 Elasticsearch <Term k="ES 클러스터">클러스터</Term>는 서버 여러 대가 인덱스를 <Term>shard</Term>로 나눠 들고 요청 하나를 여럿이 나눠 처리한 뒤 결과를 합쳐 돌려주는 구조입니다. 서버 한 대 한 대를 <Term k="ES 노드">노드</Term>라고 부릅니다. 이 페이지는 사내 문서 검색 시스템의 ES가 노드 세 대로 어떻게 나뉘어 돌아가는지 따라갑니다. 색인 쪽에서는 consumer group `indexer`가 청크를 인덱스 `docs-v1`에 bulk로 쓰고 검색 쪽에서는 `agent-api`가 alias `docs`로 BM25와 kNN 검색을 보냅니다.
 
-역색인, segment, BM25처럼 shard 하나 안에서 일어나는 일은 [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md)에서 다뤘습니다. 여기서는 shard 바깥, 곧 노드끼리 역할을 나누고 요청을 주고받는 방식을 봅니다. 이런 상황에서 쓰입니다.
+역색인, segment, BM25처럼 shard 하나 안에서 일어나는 일은 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md)에서 다뤘습니다. 여기서는 shard 바깥, 곧 노드끼리 역할을 나누고 요청을 주고받는 방식을 봅니다. 이런 상황에서 쓰입니다.
 
 - **노드 한 대로 띄웠더니 상태가 늘 yellow**: 데이터는 멀쩡해 보이는데 `_cluster/health`가 green이 되지 않습니다.
 - **노드 하나를 재시작했더니 검색이 잠깐 실패**하거나, 반대로 아무 일도 없이 넘어갑니다. 차이는 replica가 어디 있었느냐입니다.
@@ -151,7 +151,7 @@ docs-v1 2     p      STARTED 333391 2.1gb es-2
 docs-v1 2     r      STARTED 333391 2.1gb es-0
 ```
 
-(`docs`와 `store` 값은 설명용입니다.) 노드마다 primary 하나와 다른 번호의 replica 하나를 들고 있습니다. shard 하나는 그 자체로 완결된 Lucene 인덱스이고 안에 segment 여러 개가 있습니다. 그 내부는 [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md)를 봅니다.
+(`docs`와 `store` 값은 설명용입니다.) 노드마다 primary 하나와 다른 번호의 replica 하나를 들고 있습니다. shard 하나는 그 자체로 완결된 Lucene 인덱스이고 안에 segment 여러 개가 있습니다. 그 내부는 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md)를 봅니다.
 
 ### 문서는 어느 shard로 가나
 
@@ -209,7 +209,7 @@ shard 번호 = hash(_routing) % number_of_shards
 
 이 응답은 청크의 3분의 1을 보지 못한 결과입니다. `agent-api`가 이걸 모르고 LLM에 넘기면 근거가 빠진 답이 나옵니다. `failed`가 0보다 크면 로그를 남기고 정확성이 중요하면 요청에 `allow_partial_search_results=false`를 줘서 아예 오류로 받습니다.
 
-kNN 검색도 같은 틀입니다. shard마다 `num_candidates`개를 살펴 상위 `k`개를 돌려주고 coordinating node가 합칩니다. 설정 값은 [일래스틱서치와 오픈서치](../../ai/rag/operations/elasticsearch.md#벡터-검색-설정)를 봅니다.
+kNN 검색도 같은 틀입니다. shard마다 `num_candidates`개를 살펴 상위 `k`개를 돌려주고 coordinating node가 합칩니다. 설정 값은 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md#벡터-검색-설정)를 봅니다.
 
 ## 쓰기 경로
 

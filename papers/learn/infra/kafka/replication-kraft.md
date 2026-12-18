@@ -22,7 +22,7 @@ Kafka는 partition마다 같은 데이터를 여러 브로커에 복사해 두�
 - **ZooKeeper 설정이 있는 옛 문서를 보고 클러스터를 꾸리려 할 때**: Kafka 4.0부터 ZooKeeper가 없어졌습니다.
 - **가용 영역(AZ) 셋에 브로커를 나눠 둘 때, 브로커를 늘린 뒤 데이터를 옮길 때**
 
-브로커, topic, partition이 무엇인지는 [카프카 구조](./kafka-basics.md), `acks`를 프로듀서에서 어떻게 주는지는 [프로듀서](./producer.md)에 있습니다.
+브로커, topic, partition이 무엇인지는 [Kafka 구조](./kafka-basics.md), `acks`를 프로듀서에서 어떻게 주는지는 [프로듀서](./producer.md)에 있습니다.
 
 ## 문제점
 

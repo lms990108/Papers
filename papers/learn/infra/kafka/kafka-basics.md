@@ -1,5 +1,5 @@
 ---
-title: 카프카 구조 (Kafka architecture)
+title: Kafka 구조 (architecture)
 sidebar_position: 1
 sidebar_custom_props:
   short: Kafka 구조

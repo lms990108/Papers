@@ -1,5 +1,5 @@
 ---
-title: 카프카 커넥트와 CDC (Kafka Connect, CDC)
+title: Kafka Connect와 CDC
 sidebar_position: 7
 sidebar_custom_props:
   short: Kafka Connect·CDC

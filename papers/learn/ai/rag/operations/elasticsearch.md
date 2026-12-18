@@ -1,5 +1,5 @@
 ---
-title: 일래스틱서치와 오픈서치 (Elasticsearch·OpenSearch)
+title: Elasticsearch와 OpenSearch
 sidebar_position: 4
 mdx:
   format: mdx
@@ -171,7 +171,7 @@ POST chunks/_search
 
 **segment 수가 지연을 정합니다.** shard의 segment마다 HNSW 그래프가 따로 있어 knn 검색은 모든 segment를 각각 탐색합니다. 공식 문서는 segment가 적으면 검색이 "최대 몇 배" 빨라질 수 있다고 적습니다. 대량 색인 중에는 `refresh_interval`을 `-1`(refresh 끔)로 두고 `index.merge.policy.max_merged_segment`(합쳐진 segment 크기의 상한, 기본 5GB)를 10~20GB로 올려 더 크게 합쳐지게 하라고 문서가 권합니다. 그러면 segment 수가 줄어듭니다. 색인을 마친 읽기 전용 인덱스에서만 `max_num_segments=1` force merge를 씁니다. 그때는 shard 크기의 최대 3배 여유가 필요합니다.
 
-## 오픈서치와 차이
+## OpenSearch와 차이
 
 OpenSearch 문서의 최신판(3.x) 기준입니다. 같은 이름의 개념이 다르게 노출됩니다.
 

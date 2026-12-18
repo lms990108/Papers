@@ -22,7 +22,7 @@ import Term from '@site/src/components/Term';
 - **"exactly-once 켜면 되지 않나요?"라는 질문에 답할 때**: Kafka 트랜잭션이 어디까지를 묶는지 알아야 합니다.
 - **수신 API가 DB와 Kafka에 함께 써야 할 때**: 둘 중 하나만 성공하는 경우를 outbox 패턴으로 막습니다.
 
-topic, partition, offset, consumer group이 처음이면 [카프카 구조](./kafka-basics.md)를 먼저 읽습니다. offset 커밋 방법 자체는 [컨슈머와 컨슈머 그룹](./consumer.md)에서 자세히 다룹니다.
+topic, partition, offset, consumer group이 처음이면 [Kafka 구조](./kafka-basics.md)를 먼저 읽습니다. offset 커밋 방법 자체는 [컨슈머와 컨슈머 그룹](./consumer.md)에서 자세히 다룹니다.
 
 ## 문제점
 

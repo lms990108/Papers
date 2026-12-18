@@ -55,7 +55,7 @@ export default {
   '역색인': '역색인(inverted index): "단어 → 그 단어가 든 문서 목록" 표입니다. 책 뒤의 찾아보기와 같아서, "연차 신청"을 찾을 때 두 단어의 목록을 겹쳐 문서를 바로 압니다.',
   '벡터 DB': '벡터 DB: 임베딩 벡터를 저장하고 가까운 벡터를 빨리 찾아 주는 데이터베이스입니다. 벡터를 메모리, 디스크, 오브젝트 스토리지 중 어디에 두는지가 비용과 지연의 대부분을 정합니다.',
   'Milvus': 'Milvus(밀버스): 벡터 검색 전용 분산 데이터베이스입니다. 쓰기, 인덱스 빌드, 검색 노드를 나누고 데이터는 오브젝트 스토리지에 두며, 검색 때 Query Node가 메모리에 올려 응답합니다.',
-  'Elasticsearch': 'Elasticsearch(일래스틱서치): 역색인으로 키워드 검색을 하는 검색 엔진으로, 8.x부터 같은 인덱스에서 벡터 검색(dense_vector, HNSW)도 합니다. 벡터가 디스크와 page cache를 많이 차지합니다.',
+  'Elasticsearch': 'Elasticsearch: 역색인으로 키워드 검색을 하는 검색 엔진으로, 8.x부터 같은 인덱스에서 벡터 검색(dense_vector, HNSW)도 합니다. 벡터가 디스크와 page cache를 많이 차지합니다.',
   'Tiered Storage': 'Tiered Storage(티어드 스토리지): Milvus에서 metadata만 올리고 필요한 데이터만 가져오다가, 메모리가 차면 가장 오래 안 쓴 것부터 내보내는 load 방식입니다. 오래 안 쓴 데이터를 처음 읽을 때 지연이 늘어납니다.',
   'consistency level': 'consistency level(컨시스턴시 레벨): 방금 쓴 데이터가 검색에 얼마나 빨리 보이는지 정하는 Milvus 설정입니다. 기본은 정해진 범위의 지연을 허용하는 bounded staleness입니다.',
 

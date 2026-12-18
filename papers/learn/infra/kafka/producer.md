@@ -12,7 +12,7 @@ import ProducerAsyncBuffer from '@site/src/components/viz/infra/kafka/ProducerAs
 import ProducerAcksTimeline from '@site/src/components/viz/infra/kafka/ProducerAcksTimeline';
 import Term from '@site/src/components/Term';
 
-프로듀서는 Kafka topic에 메시지를 쓰는 클라이언트입니다. 예제 시스템에서는 `ingest-api`가 EAI에게 받은 문서 변경 이벤트를 topic `docs.ingest`(partition 6개, 복제 수 3)에 쓰는 부분이 프로듀서입니다. 코드로는 `producer.produce(...)` 한 줄이지만 그 뒤에서 메시지를 모으고 보내고 실패하면 다시 보내고 결과를 알려 주는 일이 따로 돌아갑니다. 이 페이지는 그 과정을 따라가면서 "받았다"고 답한 이벤트가 정말 Kafka에 남는지를 정하는 설정들을 봅니다. topic, partition, offset이 처음이면 [카프카 구조](./kafka-basics.md)를 먼저 읽습니다.
+프로듀서는 Kafka topic에 메시지를 쓰는 클라이언트입니다. 예제 시스템에서는 `ingest-api`가 EAI에게 받은 문서 변경 이벤트를 topic `docs.ingest`(partition 6개, 복제 수 3)에 쓰는 부분이 프로듀서입니다. 코드로는 `producer.produce(...)` 한 줄이지만 그 뒤에서 메시지를 모으고 보내고 실패하면 다시 보내고 결과를 알려 주는 일이 따로 돌아갑니다. 이 페이지는 그 과정을 따라가면서 "받았다"고 답한 이벤트가 정말 Kafka에 남는지를 정하는 설정들을 봅니다. topic, partition, offset이 처음이면 [Kafka 구조](./kafka-basics.md)를 먼저 읽습니다.
 
 이런 상황에서 쓰입니다.
 
@@ -46,7 +46,7 @@ def ingest(event: Event):
 메시지 하나가 브로커에 닿기까지 프로듀서 안에서는 이런 일이 일어납니다.
 
 1. **직렬화**: key와 value를 바이트로 바꿉니다. confluent-kafka는 이미 바이트나 문자열을 받으므로 JSON 변환은 앱이 합니다.
-2. **partition 고르기**: key의 해시로 partition 번호를 정합니다(→ [카프카 구조](./kafka-basics.md#key로-partition-정하기)).
+2. **partition 고르기**: key의 해시로 partition 번호를 정합니다(→ [Kafka 구조](./kafka-basics.md#key로-partition-정하기)).
 3. **batch에 담기**: partition마다 열려 있는 batch에 메시지를 붙입니다. batch는 같은 partition으로 갈 메시지를 묶은 덩어리입니다.
 4. **보내기**: batch가 다 차거나 기다리는 시간(`linger.ms`)이 지나면 백그라운드 스레드가 그 partition의 리더 브로커에 보냅니다.
 5. **응답 받기**: 브로커가 `acks` 설정에 맞는 시점에 응답합니다. 실패면 정해진 시간 안에서 다시 보냅니다.

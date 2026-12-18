@@ -1,5 +1,5 @@
 ---
-title: 쿠버네티스에서 카프카 운영하기 (Strimzi)
+title: 쿠버네티스에서 Kafka 운영하기 (Strimzi)
 sidebar_position: 8
 sidebar_custom_props:
   short: Strimzi
