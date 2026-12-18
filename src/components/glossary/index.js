@@ -33,10 +33,20 @@ import infraN from './infra-n';
 import infraO from './infra-o';
 import infraP from './infra-p';
 import infraQ from './infra-q';
+import esA from './es-a';
+import esB from './es-b';
+import esC from './es-c';
+import kafkaA from './kafka-a';
+import kafkaB from './kafka-b';
+import kafkaC from './kafka-c';
+import embA from './emb-a';
+import embB from './emb-b';
+import embC from './emb-c';
 
 export default {
   ...ml, ...dl, ...nlp, ...inference, ...evaluation, ...agent, ...rag,
   ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
   ...infraA, ...infraB, ...infraC, ...infraD,
   ...infraE, ...infraF, ...infraG, ...infraH, ...infraI, ...infraJ, ...infraK, ...infraL, ...infraM, ...infraN, ...infraO, ...infraP, ...infraQ,
+  ...esA, ...esB, ...esC, ...kafkaA, ...kafkaB, ...kafkaC, ...embA, ...embB, ...embC,
 };

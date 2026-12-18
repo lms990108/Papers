@@ -1,0 +1,20 @@
+// kafka-a 묶음 용어. 키는 용어의 표준 표기, 값은 설명 상자 문장.
+export default {
+  '브로커': '브로커(broker): Kafka 서버 한 대입니다. topic의 partition을 디스크에 저장하고 프로듀서의 쓰기와 컨슈머의 읽기를 받습니다. 운영에서는 세 대 이상을 클러스터로 묶어 같은 데이터를 여러 대에 복사해 둡니다.',
+  'topic': 'topic: Kafka에서 메시지를 모아 두는 이름 붙은 로그입니다. 데이터베이스의 테이블처럼 용도별로 나눕니다. 예: 문서 변경 이벤트는 docs.ingest, 처리에 실패한 이벤트는 docs.ingest.dlq.',
+  'Kafka partition': 'partition(Kafka): topic을 나눈 조각으로, 끝에 덧붙이기만 하는 독립된 로그입니다. 순서는 partition 안에서만 지켜지고, 한 consumer group 안에서 partition 하나는 컨슈머 하나만 읽습니다. 예: partition 6개면 컨슈머 6개가 동시에 읽을 수 있습니다.',
+  'offset': 'offset: partition 안에서 메시지마다 붙는 일련번호입니다. partition마다 0부터 시작해 하나씩 늘어나며, 컨슈머는 "다음에 읽을 offset"을 기록해 이어 읽습니다. 예: docs.ingest 5번 partition의 offset 2.',
+  '로그 세그먼트': '로그 세그먼트(log segment): partition 로그를 일정 크기나 기간마다 잘라 둔 파일 묶음입니다. 기본값은 1GiB 또는 7일 중 먼저 닿는 쪽이고, 오래된 데이터는 세그먼트 단위로 통째로 지웁니다. 파일 이름의 숫자는 그 파일에 든 첫 메시지의 offset입니다.',
+  'retention': 'retention(보관 기간): Kafka가 메시지를 지우지 않고 남겨 두는 기간이나 크기 한도입니다. 읽었는지와 상관없이 이 한도를 넘어야 지워집니다. 기본은 7일(retention.ms 604800000)이고 크기 한도는 없습니다.',
+  '컨슈머 그룹': '컨슈머 그룹(consumer group): 같은 group.id를 쓰는 컨슈머들의 묶음입니다. 그룹 안에서 partition을 나눠 맡고, partition마다 어디까지 처리했는지(offset)를 따로 기록합니다. 그룹이 다르면 같은 메시지를 각자 읽습니다.',
+  'delivery callback': 'delivery callback: 프로듀서가 메시지 하나의 전송 결과를 알려 주려고 부르는 함수입니다. 성공이면 들어간 partition과 offset을, 최종 실패면 오류를 넘깁니다. confluent-kafka에서는 poll()이나 flush()를 불러야 실행됩니다.',
+  'ISR': 'ISR(in-sync replicas): partition의 복제본 가운데 리더를 제때 따라오고 있는 것들의 목록입니다. 리더도 들어가고, 30초(replica.lag.time.max.ms) 넘게 뒤처진 복제본은 빠집니다. acks=all은 ISR 전체가 받은 뒤에 성공을 답합니다.',
+  'min.insync.replicas': 'min.insync.replicas: acks=all 쓰기를 받아 주는 데 필요한 최소 ISR 수입니다. ISR이 이보다 적으면 리더가 쓰기를 거절합니다. 예: 복제 수 3에 이 값이 2면 브로커 한 대가 죽어도 쓰기가 되고, 두 대가 죽으면 거절됩니다.',
+  '멱등 프로듀서': '멱등 프로듀서(idempotent producer): 프로듀서 ID와 partition별 순번을 batch에 붙여, 재시도로 같은 batch가 다시 와도 브로커가 한 번만 쓰게 하는 기능입니다. 순서 뒤바뀜도 막습니다. Java 클라이언트는 3.0부터 기본으로 켜지고 confluent-kafka는 직접 켜야 합니다.',
+  'poll 루프': 'poll 루프: 컨슈머 프로그램의 뼈대로, 메시지를 가져오고(poll) 처리하고 offset을 커밋하기를 반복하는 루프입니다. poll 호출은 그룹에 "아직 일하고 있다"는 신호도 겸합니다.',
+  'offset 커밋': 'offset 커밋: consumer group이 partition마다 "다음에 읽을 offset"을 브로커에 적는 일입니다. 재시작하거나 partition이 다른 컨슈머로 넘어가면 이 값부터 읽습니다. 처리 뒤에 커밋하면 중복은 생겨도 유실은 없습니다.',
+  '리밸런스': '리밸런스(rebalance): consumer group이 partition을 컨슈머들에게 다시 나누는 과정입니다. 컨슈머가 들어오거나 나갈 때, 신호가 끊길 때, 처리가 너무 오래 걸릴 때 일어납니다. 그동안 옮겨지는 partition은 읽히지 않습니다.',
+  'max.poll.interval.ms': 'max.poll.interval.ms: 컨슈머가 poll을 부른 뒤 다음 poll을 부르기까지 허용되는 최대 시간입니다. 기본 300초이고, 넘기면 컨슈머가 그룹에서 빠지고 리밸런스가 일어납니다. 예: batch 처리에 400초가 걸리면 커밋하지 못하고 쫓겨납니다.',
+  'static membership': 'static membership: 컨슈머에게 고정 이름(group.instance.id)을 주어, 재시작 뒤 세션 제한 시간 안에 같은 이름으로 돌아오면 리밸런스 없이 원래 partition을 돌려받게 하는 기능입니다. 예: StatefulSet 파드 indexer-0이 재시작되면 같은 partition을 다시 받습니다.',
+  'auto.offset.reset': 'auto.offset.reset: consumer group에 커밋 기록이 없을 때 어디서부터 읽을지 정하는 설정입니다. 기본값 latest는 지금 끝부터 읽어 이전 메시지를 건너뛰고, earliest는 남아 있는 가장 오래된 메시지부터 읽습니다.',
+};
