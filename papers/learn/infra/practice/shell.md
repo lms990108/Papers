@@ -1,6 +1,6 @@
 ---
 title: Shell (sh)
-sidebar_position: 4
+sidebar_position: 5
 mdx:
   format: mdx
 ---
