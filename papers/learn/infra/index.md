@@ -11,7 +11,7 @@ title: Infra
 - [자격증](./certification/): CKA·CKAD 범위를 이 사이트 페이지에 대응시킨 지도와 kubectl을 빠르게 쓰는 법입니다.
 - [Elasticsearch](./elasticsearch/): 클러스터 구조, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
 - [Apache Kafka](./kafka/): 토픽·파티션·컨슈머 그룹, 전달 보장, 복제와 KRaft, 토픽 설계, Kafka Connect와 CDC, Strimzi, 장애 대응입니다.
-- [Infra 실무](./practice/): 실무에서 자주 쓰는 Docker와 Kubernetes 명령어 목록입니다. 누르면 설명과 대표 옵션, 예시가 펼쳐집니다.
+- [Infra 실무](./practice/): 실무에서 자주 쓰는 Docker, Kubernetes, Linux, sh, vim 명령어 목록입니다. 누르면 설명과 대표 옵션, 예시가 펼쳐집니다.
 
 ## 학습 pipeline
 
