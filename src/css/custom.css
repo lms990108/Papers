@@ -253,6 +253,21 @@ code {
   font-weight: 500;
 }
 
+/* 명령어 목록: 접힌 명령어를 촘촘히 쌓는다 */
+
+.markdown details.command {
+  margin-bottom: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.markdown details.command > summary code {
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow-wrap: anywhere;
+}
+
 /* 머리 막대 */
 
 .navbar {
