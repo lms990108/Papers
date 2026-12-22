@@ -7,6 +7,7 @@ sidebar_position: 0
 
 - [Docker](./docker.md): 컨테이너 보기, 로그와 접속, 이미지 빌드와 배포, docker compose, 디스크 정리
 - [Kubernetes](./kubernetes.md): 상태 보기, 파드가 안 뜰 때, 배포와 되돌리기, 설정, 네트워크, 노드, 권한
+- [containerd](./containerd.md): Docker와의 관계, 노드에서 파드 보기(crictl), 이미지 넣고 빼기(ctr), Docker처럼 쓰기(nerdctl), 사내 레지스트리 등록
 - [Linux](./linux.md): 파일과 폴더, 텍스트 다루기, 권한, 디스크, 프로세스, 서비스, 네트워크, 원격 접속
 - [Shell (sh)](./shell.md): 스크립트 시작하기, 변수와 따옴표, 조건과 반복, 입력과 출력, 실행 제어, 단축키
 - [Vim / Vi](./vim.md): 저장하고 나가기, 움직이기, 복사와 붙여넣기, 찾고 바꾸기, 여러 줄 고르기, 설정
