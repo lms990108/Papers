@@ -1,6 +1,6 @@
 ---
 title: 설정과 비밀값 (ConfigMap, Secret)
-sidebar_position: 5
+sidebar_position: 9
 sidebar_custom_props:
   short: ConfigMap·Secret
 mdx:

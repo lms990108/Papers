@@ -1,6 +1,6 @@
 ---
 title: 장애 확인 (troubleshooting)
-sidebar_position: 8
+sidebar_position: 12
 sidebar_custom_props:
   short: 장애 확인
 mdx:
@@ -118,6 +118,8 @@ deployment "ingest-api" successfully rolled out
 새 이미지로 바꿨는데 옛 코드가 돈다면 배포가 아직 끝나지 않았을 수 있습니다. 롤링 업데이트는 새 파드가 Ready가 되어야 옛 파드를 내리므로, 새 파드가 위의 어느 단계에서 멈추면 옛 파드가 계속 요청을 받습니다(→ [파드와 디플로이먼트](./pod-deployment.md)). 진행이 600초(`progressDeadlineSeconds` 기본값) 동안 없으면 Deployment는 `ProgressDeadlineExceeded`로 표시되고, `rollout status`는 0이 아닌 종료 코드로 끝납니다. 배포 스크립트 마지막에 이 명령을 두면 실패한 배포를 바로 알아챌 수 있습니다.
 
 ## 상태별 원인과 첫 확인
+
+자주 나오는 상태만 추렸습니다. 더 많은 상태는 [파드 상태로 원인 찾기](../practice/kubernetes/pod-status.md)에 있습니다.
 
 | 증상 | 먼저 볼 명령 | 흔한 원인 |
 | --- | --- | --- |

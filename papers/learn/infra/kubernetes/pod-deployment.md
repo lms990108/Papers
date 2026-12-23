@@ -1,6 +1,6 @@
 ---
 title: 파드와 디플로이먼트 (Pod, Deployment)
-sidebar_position: 3
+sidebar_position: 7
 sidebar_custom_props:
   short: 파드·디플로이먼트
 mdx:

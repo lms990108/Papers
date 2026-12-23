@@ -5,14 +5,16 @@ mdx:
   format: mdx
 ---
 
-실무에서 자주 쓰는 `kubectl` 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<POD_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 다른 namespace의 자원을 다룰 때는 어느 명령이든 `-n <NAMESPACE>`를 붙입니다. 파드 상태별로 원인을 좁히는 순서는 [장애 확인](../../kubernetes/troubleshooting.md)에 있습니다. YAML 예시는 [매니페스트](./manifest.md)에 모았습니다.
+import Term from '@site/src/components/Term';
+
+실무에서 자주 쓰는 `kubectl` 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<POD_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 다른 <Term>namespace</Term>의 자원을 다룰 때는 어느 명령이든 `-n <NAMESPACE>`를 붙입니다. <Term>파드</Term> 상태별로 원인을 좁히는 순서는 [장애 확인](../../kubernetes/troubleshooting.md)에 있습니다. YAML 예시는 [매니페스트](./manifest.md)에 모았습니다.
 
 ## 접속 대상 확인
 
 <details className="command">
 <summary>`kubectl config get-contexts`</summary>
 
-접속할 수 있는 context 목록을 보여 줍니다. context는 클러스터, 계정, 기본 namespace를 묶은 이름입니다. 별표가 붙은 것이 지금 쓰는 context이고 NAMESPACE 칸이 비어 있으면 `default`를 씁니다.
+접속할 수 있는 <Term k="kubeconfig context">context</Term> 목록을 보여 줍니다. context는 클러스터, 계정, 기본 <Term>namespace</Term>를 묶은 이름입니다. 별표가 붙은 것이 지금 쓰는 context이고 NAMESPACE 칸이 비어 있으면 `default`를 씁니다.
 
 **사용 목적**: 명령을 치기 전에 개발 클러스터인지 운영 클러스터인지 확인합니다.
 
@@ -69,7 +71,7 @@ kubectl config view --minify | grep namespace
 <details className="command">
 <summary>`kubectl cluster-info`</summary>
 
-API 서버와 클러스터 DNS의 주소를 보여 줍니다. 접속이 안 되면 여기서 바로 오류가 납니다.
+<Term>API 서버</Term>와 <Term>클러스터</Term> DNS의 주소를 보여 줍니다. 접속이 안 되면 여기서 바로 오류가 납니다.
 
 **사용 목적**: 클러스터에 접속이 되는지, VPN이 끊기지 않았는지 빠르게 확인합니다.
 
@@ -89,7 +91,7 @@ kubectl version
 <details className="command">
 <summary>`kubectl get pods`</summary>
 
-파드 목록과 상태를 보여 줍니다. READY의 `1/2`는 컨테이너 2개 가운데 1개만 준비됐다는 뜻입니다. RESTARTS가 계속 늘면 앱이 죽고 다시 뜨기를 반복하는 것입니다. `Running`이어도 READY가 모자라면 트래픽을 받지 못합니다.
+<Term>파드</Term> 목록과 상태를 보여 줍니다. READY의 `1/2`는 컨테이너 2개 가운데 1개만 준비됐다는 뜻입니다. RESTARTS가 계속 늘면 앱이 죽고 다시 뜨기를 반복하는 것입니다. `Running`이어도 READY가 모자라면 트래픽을 받지 못합니다.
 
 **사용 목적**: 가장 자주 쓰는 명령입니다. 배포가 끝났는지, 문제 있는 파드가 있는지 봅니다.
 
@@ -98,7 +100,7 @@ kubectl version
 - `-n`, `--namespace`: 대상 namespace를 정합니다. 거의 모든 `kubectl` 명령에 붙일 수 있습니다.
 - `-A`, `--all-namespaces`: 모든 namespace를 봅니다.
 - `-o wide`: 파드 IP와 떠 있는 노드를 함께 보여 줍니다.
-- `-l`, `--selector`: label이 맞는 것만 보여 줍니다.
+- `-l`, `--selector`: <Term>label</Term>이 맞는 것만 보여 줍니다.
 - `-w`, `--watch`: 상태가 바뀔 때마다 새 줄을 출력합니다.
 - `--show-labels`: 파드에 붙은 label을 보여 줍니다.
 - `--field-selector`: 상태나 노드 이름 같은 필드 값으로 추립니다.
@@ -122,13 +124,13 @@ kubectl get pods -A --field-selector spec.nodeName=<NODE_NAME>
 <details className="command">
 <summary>`kubectl get <RESOURCE>`</summary>
 
-자원의 목록을 보여 줍니다. `deploy`, `svc`, `cm`, `pvc`, `ingress`처럼 종류를 적고 쉼표로 이으면 여러 종류를 한 번에 봅니다. `get all`은 이름과 달리 ConfigMap, Secret, PVC, Ingress를 보여 주지 않습니다.
+자원의 목록을 보여 줍니다. `deploy`, `svc`, `cm`, `pvc`, `ingress`처럼 종류를 적고 쉼표로 이으면 여러 종류를 한 번에 봅니다. `get all`은 이름과 달리 <Term>ConfigMap</Term>, <Term>Secret</Term>, <Term>PVC</Term>, Ingress를 보여 주지 않습니다.
 
 **사용 목적**: namespace에 무엇이 떠 있는지 훑고 클러스터에 저장된 실제 설정을 꺼냅니다.
 
 **대표 옵션**
 
-- `-o yaml`: 저장된 매니페스트를 통째로 출력합니다.
+- `-o yaml`: 저장된 <Term>매니페스트</Term>를 통째로 출력합니다.
 - `-o name`: `종류/이름`만 출력합니다.
 - `-o jsonpath`: 값 하나를 뽑습니다.
 - `-o custom-columns`: 원하는 값으로 표를 만듭니다.
@@ -151,12 +153,13 @@ kubectl get pods -o custom-columns='NAME:.metadata.name,IMAGE:.spec.containers[*
 
 ## 파드가 안 뜰 때
 
+STATUS별 원인과 할 일은 [파드 상태로 원인 찾기](./pod-status.md)에 모았습니다.
 이미지를 못 받거나 옛 이미지가 도는 문제는 [이미지 배포 시나리오](./image-scenarios.md#안-될-때)에 상황별로 정리했습니다.
 
 <details className="command">
 <summary>`kubectl describe <RESOURCE> <NAME>`</summary>
 
-자원의 설정, 현재 상태, 이벤트를 사람이 읽기 좋게 풀어 줍니다. 파드라면 맨 아래 Events에 이미지를 못 받았거나 배치할 노드가 없다는 원인이 나옵니다. `Last State`에는 직전에 죽은 원인과 종료 코드가 있습니다.
+자원의 설정, 현재 상태, <Term k="Events">이벤트</Term>를 사람이 읽기 좋게 풀어 줍니다. <Term>파드</Term>라면 맨 아래 Events에 이미지를 못 받았거나 배치할 <Term>노드</Term>가 없다는 원인이 나옵니다. `Last State`에는 직전에 죽은 원인과 종료 코드가 있습니다.
 
 **사용 목적**: `Pending`, `ImagePullBackOff`, `CrashLoopBackOff`가 보이면 바로 칩니다. 파드 말고 노드, Service, PVC에도 씁니다.
 
@@ -176,7 +179,7 @@ kubectl describe pod <POD_NAME> -n <NAMESPACE>
 <details className="command">
 <summary>`kubectl get events --sort-by=.lastTimestamp`</summary>
 
-namespace에서 일어난 일을 시간순으로 보여 줍니다. 이미지 받기, 배치 실패, health check 실패, 강제 종료가 기록됩니다. 기본 설정에서는 1시간만 남습니다.
+<Term>namespace</Term>에서 일어난 일을 시간순으로 보여 줍니다. 이미지 받기, 배치 실패, <Term>health check</Term> 실패, 강제 종료가 기록됩니다. 기본 설정에서는 1시간만 남습니다.
 
 **사용 목적**: 파드 하나가 아니라 전체에 무슨 일이 있었는지 봅니다. 기록이 금방 사라지니 장애가 나면 먼저 확인합니다.
 
@@ -232,7 +235,7 @@ kubectl delete pod <DEBUG_POD_NAME>
 <details className="command">
 <summary>`kubectl logs <POD_NAME>`</summary>
 
-컨테이너가 표준 출력과 표준 오류로 내보낸 내용을 보여 줍니다. `deploy/<DEPLOYMENT_NAME>`을 주면 그 Deployment의 파드 하나를 골라 보여 줍니다. 컨테이너가 다시 시작되면 지금 로그에는 새로 뜬 뒤의 내용만 있습니다.
+컨테이너가 <Term>표준 출력</Term>과 <Term>표준 오류</Term>로 내보낸 내용을 보여 줍니다. `deploy/<DEPLOYMENT_NAME>`을 주면 그 <Term>Deployment</Term>의 파드 하나를 골라 보여 줍니다. 컨테이너가 다시 시작되면 지금 로그에는 새로 뜬 뒤의 내용만 있습니다.
 
 **사용 목적**: 앱 오류를 찾습니다. `CrashLoopBackOff`면 `--previous`로 죽기 직전 로그를 봅니다.
 
@@ -268,7 +271,7 @@ kubectl logs -l app=<APP_NAME> --all-containers --prefix --tail=100
 
 돌고 있는 컨테이너 안에서 명령을 실행합니다. `--` 뒤가 컨테이너에서 실행할 명령입니다. `deploy/<DEPLOYMENT_NAME>`으로도 쓸 수 있습니다.
 
-**사용 목적**: 마운트한 파일, 환경 변수, 네트워크를 직접 확인합니다.
+**사용 목적**: 마운트한 파일, <Term k="환경변수">환경 변수</Term>, 네트워크를 직접 확인합니다.
 
 **대표 옵션**
 
@@ -317,7 +320,7 @@ kubectl cp <NAMESPACE>/<POD_NAME>:<CONTAINER_PATH> <LOCAL_PATH> -c <CONTAINER_NA
 
 파일에 적힌 상태로 자원을 만들거나 고칩니다. 바뀐 부분만 반영하고 같으면 `unchanged`가 나옵니다. 폴더나 URL도 줄 수 있습니다. 파일에서 지운 자원은 클러스터에서 지워지지 않습니다.
 
-**사용 목적**: 배포의 기본 명령입니다. 매니페스트를 git에 두고 이 명령으로 반영합니다.
+**사용 목적**: 배포의 기본 명령입니다. <Term>매니페스트</Term>를 git에 두고 이 명령으로 반영합니다.
 
 **대표 옵션**
 
@@ -325,7 +328,7 @@ kubectl cp <NAMESPACE>/<POD_NAME>:<CONTAINER_PATH> <LOCAL_PATH> -c <CONTAINER_NA
 - `-R`, `--recursive`: 하위 폴더까지 적용합니다.
 - `-k`, `--kustomize`: Kustomize 폴더를 합쳐 적용합니다.
 - `--dry-run=server`: API 서버가 검사까지만 하고 저장하지 않습니다.
-- `--server-side`: 합치는 일을 API 서버가 합니다. 큰 CRD에서 annotation 길이 오류가 날 때 씁니다.
+- `--server-side`: 합치는 일을 API 서버가 합니다. 큰 <Term>CRD</Term>에서 <Term>annotation</Term> 길이 오류가 날 때 씁니다.
 
 **자주 쓰는 형태**
 
@@ -364,7 +367,7 @@ kubectl diff -f <FILE>
 <details className="command">
 <summary>`kubectl set image deploy/<DEPLOYMENT_NAME> <CONTAINER_NAME>=<IMAGE_NAME>:<TAG>`</summary>
 
-Deployment의 이미지를 바꾸고 파드를 차례로 새로 띄웁니다. `=` 앞은 Deployment 이름이 아니라 그 안의 컨테이너 이름입니다.
+<Term>Deployment</Term>의 이미지를 바꾸고 <Term>파드</Term>를 차례로 새로 띄웁니다. `=` 앞은 Deployment 이름이 아니라 그 안의 컨테이너 이름입니다.
 
 **사용 목적**: 파일을 고치지 않고 새 버전을 빠르게 배포합니다.
 
@@ -388,7 +391,7 @@ kubectl set image deploy/<DEPLOYMENT_NAME> <CONTAINER_NAME>=<IMAGE_NAME>:<TAG>
 <details className="command">
 <summary>`kubectl set env deploy/<DEPLOYMENT_NAME> <KEY>=<VALUE>`</summary>
 
-환경 변수를 바꾸고 파드를 새로 띄웁니다. 이름 뒤에 `-`를 붙이면 그 변수를 지웁니다.
+<Term k="환경변수">환경 변수</Term>를 바꾸고 파드를 새로 띄웁니다. 이름 뒤에 `-`를 붙이면 그 변수를 지웁니다.
 
 **사용 목적**: 문제를 살펴볼 때 로그 수준 같은 값을 잠깐 바꿉니다.
 
@@ -461,7 +464,7 @@ kubectl patch deploy <DEPLOYMENT_NAME> --type=json \
 <details className="command">
 <summary>`kubectl label <RESOURCE> <NAME> <KEY>=<VALUE>`</summary>
 
-자원에 label을 붙입니다. Service와 Deployment는 label로 파드를 찾으므로 label을 바꾸면 연결도 바뀝니다. 이름 뒤에 `-`를 붙이면 지웁니다.
+자원에 <Term>label</Term>을 붙입니다. <Term>Service</Term>와 Deployment는 label로 파드를 찾으므로 label을 바꾸면 연결도 바뀝니다. 이름 뒤에 `-`를 붙이면 지웁니다.
 
 **사용 목적**: 노드에 용도를 표시하거나 이상한 파드를 Service에서 떼어 냅니다. 떼어 낸 자리는 Deployment가 새 파드로 채웁니다.
 
@@ -508,7 +511,7 @@ kubectl rollout status deploy/<DEPLOYMENT_NAME> --timeout=180s
 <details className="command">
 <summary>`kubectl rollout restart deploy/<DEPLOYMENT_NAME>`</summary>
 
-매니페스트를 바꾸지 않고 파드를 차례로 새로 띄웁니다. 롤링 업데이트와 같은 방식이라 파드를 직접 지우는 것보다 중단 위험이 적습니다. StatefulSet과 DaemonSet에도 씁니다.
+매니페스트를 바꾸지 않고 파드를 차례로 새로 띄웁니다. <Term>롤링 업데이트</Term>와 같은 방식이라 파드를 직접 지우는 것보다 중단 위험이 적습니다. <Term>StatefulSet</Term>과 <Term>DaemonSet</Term>에도 씁니다.
 
 **사용 목적**: 바뀐 ConfigMap이나 Secret을 앱이 다시 읽게 합니다.
 
@@ -527,7 +530,7 @@ kubectl rollout restart deploy/<DEPLOYMENT_NAME>
 <details className="command">
 <summary>`kubectl rollout history deploy/<DEPLOYMENT_NAME>`</summary>
 
-배포 이력을 번호로 보여 줍니다. 기본으로 옛 버전 10개까지 남습니다. CHANGE-CAUSE는 `kubernetes.io/change-cause` annotation을 적어 둔 경우에만 나옵니다.
+배포 이력을 번호로 보여 줍니다. 기본으로 옛 버전 10개까지 남습니다. CHANGE-CAUSE는 `kubernetes.io/change-cause` <Term>annotation</Term>을 적어 둔 경우에만 나옵니다.
 
 **사용 목적**: 되돌릴 버전을 고릅니다.
 
@@ -562,7 +565,7 @@ kubectl rollout history deploy/<DEPLOYMENT_NAME> --revision=3
 kubectl rollout undo deploy/<DEPLOYMENT_NAME> --to-revision=3
 ```
 
-**주의**: Argo CD 같은 GitOps 도구를 쓰면 git 상태로 다시 돌아갈 수 있습니다. 그때는 git을 되돌립니다.
+**주의**: Argo CD 같은 <Term>GitOps</Term> 도구를 쓰면 git 상태로 다시 돌아갈 수 있습니다. 그때는 git을 되돌립니다.
 
 </details>
 
@@ -586,7 +589,7 @@ kubectl scale deploy/<DEPLOYMENT_NAME> --replicas=0
 kubectl scale deploy/<DEPLOYMENT_NAME> --replicas=2
 ```
 
-**주의**: HPA가 걸려 있으면 HPA가 파드 수를 다시 바꿉니다.
+**주의**: <Term>HPA</Term>가 걸려 있으면 HPA가 파드 수를 다시 바꿉니다.
 
 </details>
 
@@ -637,7 +640,7 @@ kubectl wait --for=condition=Complete job/<JOB_NAME> --timeout=10m
 <details className="command">
 <summary>`kubectl create configmap <CONFIGMAP_NAME> --from-file=<FILE>`</summary>
 
-파일이나 값으로 ConfigMap을 만듭니다. 파일로 만들면 파일 이름이 key가 되고 내용이 값이 됩니다. 이미 있으면 실패하므로 갱신할 때는 YAML로 뽑아 `apply`에 넘깁니다.
+파일이나 값으로 <Term>ConfigMap</Term>을 만듭니다. 파일로 만들면 파일 이름이 key가 되고 내용이 값이 됩니다. 이미 있으면 실패하므로 갱신할 때는 YAML로 뽑아 `apply`에 넘깁니다.
 
 **사용 목적**: 설정 파일을 YAML로 옮겨 적지 않고 그대로 올립니다.
 
@@ -665,7 +668,7 @@ kubectl create configmap <CONFIGMAP_NAME> --from-file=<FILE> \
 
 비밀번호나 토큰을 담는 Secret을 만듭니다. `generic`은 일반 값, `docker-registry`는 레지스트리 로그인 정보, `tls`는 인증서용입니다.
 
-**사용 목적**: 비밀번호를 git에 올리는 YAML에 적지 않고 클러스터에 넣습니다. 비공개 이미지를 받다가 `ImagePullBackOff`가 나면 `docker-registry` Secret이 필요합니다.
+**사용 목적**: 비밀번호를 git에 올리는 YAML에 적지 않고 클러스터에 넣습니다. 비공개 이미지를 받다가 `ImagePullBackOff`가 나면 `docker-registry` <Term>Secret</Term>이 필요합니다.
 
 **대표 옵션**
 
@@ -692,7 +695,7 @@ kubectl create secret tls <SECRET_NAME> --cert=<CERT_FILE> --key=<KEY_FILE>
 <details className="command">
 <summary>`kubectl get secret <SECRET_NAME> -o jsonpath='{.data.<KEY>}' | base64 -d`</summary>
 
-Secret에서 값 하나를 꺼내 읽을 수 있게 풉니다. base64는 암호화가 아니라서 조회 권한만 있으면 누구나 풀 수 있습니다.
+Secret에서 값 하나를 꺼내 읽을 수 있게 풉니다. <Term>base64</Term>는 암호화가 아니라서 조회 권한만 있으면 누구나 풀 수 있습니다.
 
 **사용 목적**: 앱에 들어간 값이 맞는지 확인합니다.
 
@@ -714,7 +717,7 @@ kubectl get secret <SECRET_NAME> -o jsonpath='{.data.tls\.crt}' | base64 -d
 
 ### 시나리오: 아이디와 비밀번호를 Secret으로 넣기
 
-앱이 환경 변수 `ID`와 `PW`를 읽어 로그인한다고 합시다. 값은 `ID=testid`, `PW=testpw`입니다. 이 값을 Secret에 담고 Deployment에서 `secretRef`로 불러오는 과정을 순서대로 적었습니다. 매니페스트의 각 칸을 자세히 알고 싶으면 [설정과 비밀값](../../kubernetes/configmap-secret.md)과 [파드와 디플로이먼트](../../kubernetes/pod-deployment.md)를 봅니다.
+앱이 환경 변수 `ID`와 `PW`를 읽어 로그인한다고 합시다. 값은 `ID=testid`, `PW=testpw`입니다. 이 값을 Secret에 담고 <Term>Deployment</Term>에서 `secretRef`로 불러오는 과정을 순서대로 적었습니다. <Term>매니페스트</Term>의 각 칸을 자세히 알고 싶으면 [설정과 비밀값](../../kubernetes/configmap-secret.md)과 [파드와 디플로이먼트](../../kubernetes/pod-deployment.md)를 봅니다.
 
 <details className="command">
 <summary>1. Secret 만들기</summary>
@@ -867,7 +870,7 @@ Secret의 key는 `ID`, `PW`인데 앱은 `DB_USERNAME`, `DB_PASSWORD`를 읽는 
 <details className="command">
 <summary>`kubectl port-forward svc/<SERVICE_NAME> <LOCAL_PORT>:<SERVICE_PORT>`</summary>
 
-내 PC의 포트를 클러스터 안 Service나 파드에 잇습니다. 명령이 도는 동안만 연결되고 `Ctrl+C`를 누르면 끊깁니다. Service를 줘도 실제로는 파드 하나에만 연결됩니다.
+내 PC의 포트를 클러스터 안 <Term>Service</Term>나 파드에 잇습니다. 명령이 도는 동안만 연결되고 `Ctrl+C`를 누르면 끊깁니다. Service를 줘도 실제로는 파드 하나에만 연결됩니다.
 
 **사용 목적**: 밖으로 열지 않은 API, DB, 관리 화면에 내 PC에서 접속합니다.
 
@@ -890,7 +893,7 @@ curl http://localhost:8080/health
 <details className="command">
 <summary>`kubectl get endpointslices -l kubernetes.io/service-name=<SERVICE_NAME>`</summary>
 
-Service 뒤에 실제로 연결된 파드 IP와 포트를 보여 줍니다. 비어 있으면 Service의 selector와 파드의 label이 다른 것입니다.
+Service 뒤에 실제로 연결된 <Term>파드</Term> IP와 포트를 보여 줍니다. 비어 있으면 Service의 <Term>selector</Term>와 파드의 label이 다른 것입니다.
 
 **사용 목적**: Service로 접속이 안 될 때 Service와 파드가 이어져 있는지 확인합니다.
 
@@ -914,7 +917,7 @@ kubectl get pods --show-labels
 
 파드 하나를 바로 띄웁니다. `--rm -it --restart=Never`를 함께 쓰면 명령이 끝난 뒤 파드가 지워지는 일회용이 됩니다.
 
-**사용 목적**: 클러스터 안에서 요청을 보내 봅니다. 안에서는 되는데 밖에서 안 되면 앱이 아니라 Ingress 같은 바깥 경로가 문제입니다.
+**사용 목적**: 클러스터 안에서 요청을 보내 봅니다. 안에서는 되는데 밖에서 안 되면 앱이 아니라 <Term>Ingress</Term> 같은 바깥 경로가 문제입니다.
 
 **대표 옵션**
 
@@ -963,7 +966,7 @@ kubectl describe ingress <INGRESS_NAME>
 <details className="command">
 <summary>`kubectl get cronjobs,jobs`</summary>
 
-CronJob의 일정, 멈춤 여부, 마지막 실행 시각과 Job의 완료 여부를 보여 줍니다. COMPLETIONS가 `0/1`이면 아직 돌고 있거나 실패한 것입니다.
+<Term>CronJob</Term>의 일정, 멈춤 여부, 마지막 실행 시각과 <Term>Job</Term>의 완료 여부를 보여 줍니다. COMPLETIONS가 `0/1`이면 아직 돌고 있거나 실패한 것입니다.
 
 **사용 목적**: 밤에 돌아야 할 배치가 실제로 돌았는지 확인합니다.
 
@@ -1020,9 +1023,9 @@ kubectl patch cronjob <CRONJOB_NAME> -p '{"spec":{"suspend":false}}'
 <details className="command">
 <summary>`kubectl top pods`</summary>
 
-파드의 CPU와 메모리 현재 사용량을 보여 줍니다. CPU `250m`은 코어의 4분의 1입니다. 클러스터에 metrics-server가 있어야 합니다.
+파드의 CPU와 메모리 현재 사용량을 보여 줍니다. CPU `250m`은 코어의 4분의 1입니다. 클러스터에 <Term>metrics-server</Term>가 있어야 합니다.
 
-**사용 목적**: 메모리를 많이 쓰는 파드를 찾고 requests와 limits를 정할 때 참고합니다.
+**사용 목적**: 메모리를 많이 쓰는 파드를 찾고 <Term>requests</Term>와 <Term>limits</Term>를 정할 때 참고합니다.
 
 **대표 옵션**
 
@@ -1046,7 +1049,7 @@ kubectl top nodes
 <details className="command">
 <summary>`kubectl get nodes`</summary>
 
-노드의 상태, 역할, 버전을 보여 줍니다. `NotReady`는 노드와 연락이 안 되거나 이상이 있는 것이고 `SchedulingDisabled`는 새 파드를 받지 않게 막아 둔 것입니다.
+<Term>노드</Term>의 상태, 역할, 버전을 보여 줍니다. `NotReady`는 노드와 연락이 안 되거나 이상이 있는 것이고 `SchedulingDisabled`는 새 파드를 받지 않게 막아 둔 것입니다.
 
 **사용 목적**: 파드 여러 개가 한꺼번에 이상할 때 노드 문제인지 봅니다.
 
@@ -1067,7 +1070,7 @@ kubectl get nodes -o wide
 <details className="command">
 <summary>`kubectl describe node <NODE_NAME>`</summary>
 
-노드의 상태 조건, taint, 떠 있는 파드, 예약된 자원 합계를 보여 줍니다. `Allocated resources`는 실제 사용량이 아니라 파드들이 적어 낸 requests의 합계입니다.
+노드의 상태 조건, <Term>taint</Term>, 떠 있는 파드, 예약된 자원 합계를 보여 줍니다. `Allocated resources`는 실제 사용량이 아니라 파드들이 적어 낸 requests의 합계입니다.
 
 **사용 목적**: `Insufficient cpu`로 파드가 못 뜰 때 자리가 얼마나 남았는지 봅니다. 실제로는 한가해도 requests가 꽉 차면 배치되지 않습니다.
 
@@ -1105,13 +1108,13 @@ kubectl uncordon <NODE_NAME>
 <details className="command">
 <summary>`kubectl drain <NODE_NAME>`</summary>
 
-노드를 막고 떠 있던 파드를 내보냅니다. Deployment처럼 관리하는 주체가 있는 파드는 다른 노드에 다시 뜹니다. PodDisruptionBudget이 있으면 그 한도를 지키며 기다립니다.
+노드를 막고 떠 있던 파드를 내보냅니다. Deployment처럼 관리하는 주체가 있는 파드는 다른 노드에 다시 뜹니다. <Term>PodDisruptionBudget</Term>이 있으면 그 한도를 지키며 기다립니다.
 
 **사용 목적**: 노드를 재부팅하거나 업그레이드하기 전에 비웁니다.
 
 **대표 옵션**
 
-- `--ignore-daemonsets`: DaemonSet 파드는 두고 진행합니다. 대부분의 클러스터에서 필요합니다.
+- `--ignore-daemonsets`: <Term>DaemonSet</Term> 파드는 두고 진행합니다. 대부분의 클러스터에서 필요합니다.
 - `--delete-emptydir-data`: `emptyDir`을 쓰는 파드도 내보냅니다. 그 안의 데이터는 지워집니다.
 - `--force`: 관리하는 주체가 없는 파드도 지웁니다. 이런 파드는 다시 뜨지 않습니다.
 - `--timeout`: 기다릴 시간을 정합니다.
@@ -1130,7 +1133,7 @@ kubectl uncordon <NODE_NAME>
 <details className="command">
 <summary>`kubectl get pvc`</summary>
 
-볼륨 요청(PVC)의 상태, 용량, 접근 방식, StorageClass를 보여 줍니다. `Bound`면 실제 볼륨과 연결된 것이고 `Pending`이면 맞는 볼륨을 찾지 못했거나 파드가 뜨기를 기다리는 것입니다.
+볼륨 요청(<Term>PVC</Term>)의 상태, 용량, 접근 방식, <Term>StorageClass</Term>를 보여 줍니다. `Bound`면 실제 볼륨과 연결된 것이고 `Pending`이면 맞는 볼륨을 찾지 못했거나 파드가 뜨기를 기다리는 것입니다.
 
 **사용 목적**: 파드가 `Pending`일 때 볼륨 때문인지 확인합니다.
 
@@ -1152,7 +1155,7 @@ kubectl describe pvc <PVC_NAME>
 <details className="command">
 <summary>`kubectl delete <RESOURCE> <NAME>`</summary>
 
-자원을 지웁니다. 파드는 정상 종료할 시간을 기본 30초 줍니다. Deployment가 관리하는 파드를 지우면 새 파드가 바로 뜨므로 앱을 내리려면 Deployment를 지우거나 0개로 줄입니다.
+자원을 지웁니다. <Term>파드</Term>는 정상 종료할 시간을 기본 30초 줍니다. Deployment가 관리하는 파드를 지우면 새 파드가 바로 뜨므로 앱을 내리려면 Deployment를 지우거나 0개로 줄입니다.
 
 **사용 목적**: 멎은 파드를 새로 띄우거나 `apply`로 올린 자원을 걷어 냅니다.
 
@@ -1179,7 +1182,7 @@ kubectl delete pods --field-selector=status.phase=Failed
 kubectl delete pod <POD_NAME> --grace-period=0 --force
 ```
 
-**주의**: Namespace를 지우면 안의 자원이 모두 사라지고 PVC를 지우면 데이터도 함께 지워질 수 있습니다. 강제 삭제는 노드에서 프로세스가 계속 돌 수 있어 StatefulSet에는 특히 조심합니다.
+**주의**: Namespace를 지우면 안의 자원이 모두 사라지고 <Term>PVC</Term>를 지우면 데이터도 함께 지워질 수 있습니다. 강제 삭제는 노드에서 프로세스가 계속 돌 수 있어 StatefulSet에는 특히 조심합니다.
 
 </details>
 
@@ -1190,7 +1193,7 @@ kubectl delete pod <POD_NAME> --grace-period=0 --force
 
 지금 계정으로 그 일을 할 수 있는지 `yes`나 `no`로 답합니다. 동작은 `get`, `list`, `create`, `delete`처럼 적습니다.
 
-**사용 목적**: `Forbidden` 오류가 날 때 권한부터 확인합니다. 앱이 쓰는 ServiceAccount의 권한도 볼 수 있습니다.
+**사용 목적**: `Forbidden` 오류가 날 때 권한부터 확인합니다. 앱이 쓰는 <Term>ServiceAccount</Term>의 권한도 볼 수 있습니다.
 
 **대표 옵션**
 
@@ -1212,7 +1215,7 @@ kubectl auth can-i get secrets --as=system:serviceaccount:<NAMESPACE>:<SERVICE_A
 <details className="command">
 <summary>`kubectl explain <RESOURCE>.<FIELD>`</summary>
 
-매니페스트 필드의 뜻과 자료형을 보여 줍니다. 접속한 클러스터의 버전에 맞는 설명이 나옵니다. 설치한 CRD에도 쓸 수 있습니다.
+매니페스트 필드의 뜻과 자료형을 보여 줍니다. 접속한 클러스터의 버전에 맞는 설명이 나옵니다. 설치한 <Term>CRD</Term>에도 쓸 수 있습니다.
 
 **사용 목적**: YAML을 쓰다가 필드 이름이나 위치가 헷갈릴 때 찾습니다.
 
@@ -1235,7 +1238,7 @@ kubectl explain pod.spec.containers.livenessProbe --recursive
 <details className="command">
 <summary>`kubectl api-resources`</summary>
 
-클러스터가 아는 자원 종류와 줄임말, API 버전을 보여 줍니다. NAMESPACED가 `false`면 namespace에 속하지 않는 자원입니다.
+클러스터가 아는 자원 종류와 줄임말, API 버전을 보여 줍니다. NAMESPACED가 `false`면 <Term>namespace</Term>에 속하지 않는 자원입니다.
 
 **사용 목적**: `deploy`, `svc`, `cm` 같은 줄임말을 찾거나 Argo CD 같은 도구가 추가한 자원을 확인합니다.
 

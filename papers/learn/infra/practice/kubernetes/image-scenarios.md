@@ -1,9 +1,11 @@
 ---
 title: 이미지 배포 시나리오
-sidebar_position: 3
+sidebar_position: 4
 mdx:
   format: mdx
 ---
+
+import Term from '@site/src/components/Term';
 
 만든 이미지를 클러스터에 올리고, 안 될 때 원인을 찾는 과정을 상황별로 정리했습니다. 상황을 누르면 순서대로 칠 명령이 펼쳐집니다. `<IMAGE_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다.
 
@@ -32,7 +34,7 @@ mdx:
 <details className="command">
 <summary>레지스트리를 거쳐 배포하기</summary>
 
-가장 일반적인 방법입니다. 노드가 레지스트리에서 이미지를 직접 받으므로 노드에 접속할 일이 없습니다.
+가장 일반적인 방법입니다. 노드가 <Term>레지스트리</Term>에서 이미지를 직접 받으므로 노드에 접속할 일이 없습니다.
 
 ```bash
 # 1. 개발 PC: 서버 CPU에 맞춰 빌드하고 올린다
@@ -57,7 +59,7 @@ kubectl rollout undo deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
 <details className="command">
 <summary>폐쇄망 노드에 파일로 넣기</summary>
 
-노드가 레지스트리에 닿지 않을 때 이미지를 tar 파일로 옮깁니다. 이미지는 넣은 노드에만 생기므로 파드가 뜰 수 있는 모든 노드에 넣습니다.
+<Term>노드</Term>가 레지스트리에 닿지 않을 때 이미지를 tar 파일로 옮깁니다. 이미지는 넣은 노드에만 생기므로 <Term>파드</Term>가 뜰 수 있는 모든 노드에 넣습니다.
 
 ```bash
 # 1. 개발 PC: 노드의 CPU를 확인하고 맞춰 빌드한다
@@ -89,8 +91,8 @@ sudo crictl images | grep <IMAGE_NAME>
 **주의**
 
 - `docker save`에는 이미지 ID가 아니라 이름과 tag를 줍니다. ID로 저장하면 이름이 빠져 매니페스트에서 가리킬 수 없습니다.
-- 노드 디스크가 차면 kubelet이 쓰지 않는 이미지를 지웁니다. 파일로 넣은 이미지는 다시 받을 곳이 없으니 tar 파일을 보관합니다.
-- 노드가 늘 때마다 다시 넣어야 합니다. 노드가 많거나 자주 배포한다면 폐쇄망 안에 레지스트리를 두는 편이 낫습니다.
+- 노드 디스크가 차면 <Term>kubelet</Term>이 쓰지 않는 이미지를 지웁니다. 파일로 넣은 이미지는 다시 받을 곳이 없으니 tar 파일을 보관합니다.
+- 노드가 늘 때마다 다시 넣어야 합니다. 노드가 많거나 자주 배포한다면 <Term>폐쇄망</Term> 안에 레지스트리를 두는 편이 낫습니다.
 
 </details>
 
@@ -176,7 +178,7 @@ sudo ctr images ls -q | grep <IMAGE_NAME>
 <details className="command">
 <summary>새 이미지를 올렸는데 옛 코드가 돌 때</summary>
 
-같은 tag로 다시 빌드했을 때 자주 생깁니다. 매니페스트가 그대로면 파드가 새로 뜨지 않습니다. 파드를 다시 띄워도 `IfNotPresent`면 노드에 있던 옛 이미지를 씁니다.
+같은 tag로 다시 빌드했을 때 자주 생깁니다. <Term>매니페스트</Term>가 그대로면 파드가 새로 뜨지 않습니다. 파드를 다시 띄워도 `IfNotPresent`면 노드에 있던 옛 이미지를 씁니다.
 
 ```bash
 # 지금 파드가 쓰는 이미지의 실제 ID 보기
@@ -215,7 +217,7 @@ docker build --platform linux/amd64 -t <REGISTRY>/<IMAGE_NAME>:<TAG> .
 <details className="command">
 <summary>`kubectl`이 응답하지 않아 노드에서 봐야 할 때</summary>
 
-`kubectl`은 API 서버를 거치므로 API 서버가 멈추면 쓸 수 없습니다. 이때는 노드에 접속해 `crictl`로 봅니다.
+`kubectl`은 <Term>API 서버</Term>를 거치므로 API 서버가 멈추면 쓸 수 없습니다. 이때는 노드에 접속해 `crictl`로 봅니다.
 
 ```bash
 # 1. 런타임과 kubelet이 살아 있는지 본다
@@ -231,7 +233,7 @@ sudo crictl logs --tail 100 <CONTAINER_ID>
 sudo journalctl -u kubelet --since "10 min ago" --no-pager
 ```
 
-control plane 노드라면 2번에서 `kube-apiserver`와 `etcd`를 먼저 찾습니다. 이어서 볼 것은 [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md#컨트롤-플레인-구성-요소가-멈췄을-때)에 있습니다.
+<Term k="컨트롤 플레인">control plane</Term> 노드라면 2번에서 `kube-apiserver`와 `etcd`를 먼저 찾습니다. 이어서 볼 것은 [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md#컨트롤-플레인-구성-요소가-멈췄을-때)에 있습니다.
 
 </details>
 
@@ -252,7 +254,7 @@ docker load -i <FILE>.tar
 docker push <REGISTRY>/<IMAGE_NAME>:<TAG>
 ```
 
-**주의**: 노드의 이미지는 언제든 정리될 수 있으니 찾으면 바로 꺼냅니다. containerd 설정에 따라 원본 layer를 지워 둔 노드에서는 `export`가 실패합니다. 이때는 다른 노드에서 해 봅니다.
+**주의**: 노드의 이미지는 언제든 정리될 수 있으니 찾으면 바로 꺼냅니다. <Term>containerd</Term> 설정에 따라 원본 <Term k="레이어">layer</Term>를 지워 둔 노드에서는 `export`가 실패합니다. 이때는 다른 노드에서 해 봅니다.
 
 </details>
 

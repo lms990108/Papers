@@ -5,6 +5,8 @@ mdx:
   format: mdx
 ---
 
+import Term from '@site/src/components/Term';
+
 서버에서 자주 쓰는 Linux 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<FILE>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. Ubuntu와 RHEL 같은 서버를 기준으로 적었고 Mac에서는 옵션이 다른 명령이 있습니다. 명령을 묶어 스크립트로 만드는 방법은 [Shell](./shell.md)에 있습니다.
 
 ## 파일과 폴더
@@ -12,7 +14,7 @@ mdx:
 <details className="command">
 <summary>`ls <PATH>`</summary>
 
-폴더 안의 파일 목록을 보여 줍니다. `-l`을 붙이면 권한, 소유자, 크기, 수정 시각이 나옵니다. 맨 앞 글자가 `d`면 폴더, `-`면 파일, `l`이면 심볼릭 링크입니다.
+폴더 안의 파일 목록을 보여 줍니다. `-l`을 붙이면 권한, 소유자, 크기, 수정 시각이 나옵니다. 맨 앞 글자가 `d`면 폴더, `-`면 파일, `l`이면 <Term>심볼릭 링크</Term>입니다.
 
 **사용 목적**: 파일이 있는지, 누구 소유인지, 언제 바뀌었는지 확인합니다.
 
@@ -161,7 +163,7 @@ rm -r <DIRECTORY>
 
 **대표 옵션**
 
-- `-s`: 심볼릭 링크를 만듭니다. 빼면 하드 링크가 됩니다.
+- `-s`: 심볼릭 링크를 만듭니다. 빼면 <Term>하드 링크</Term>가 됩니다.
 - `-f`: 같은 이름의 링크가 있으면 바꿉니다.
 - `-n`: 링크가 폴더를 가리킬 때 그 폴더 안에 만들지 않고 링크 자체를 바꿉니다.
 
@@ -271,7 +273,7 @@ less -NS <FILE>
 
 - `-n`: 줄 수를 정합니다. `-n +2`는 두 번째 줄부터 끝까지입니다.
 - `-f`: 새 줄을 계속 따라갑니다.
-- `-F`: 로그 파일이 새 파일로 바뀌어도(log rotation) 이어서 따라갑니다.
+- `-F`: 로그 파일이 새 파일로 바뀌어도(<Term k="로그 회전">log rotation</Term>) 이어서 따라갑니다.
 
 **자주 쓰는 형태**
 
@@ -291,7 +293,7 @@ head -n 20 <FILE>
 <details className="command">
 <summary>`grep <PATTERN> <FILE>`</summary>
 
-패턴이 든 줄을 찾아 보여 줍니다. 패턴은 정규식입니다. 찾으면 종료 코드가 0, 못 찾으면 1이라 스크립트의 조건으로도 씁니다.
+패턴이 든 줄을 찾아 보여 줍니다. 패턴은 <Term>정규식</Term>입니다. 찾으면 <Term>종료 코드</Term>가 0, 못 찾으면 1이라 스크립트의 조건으로도 씁니다.
 
 **사용 목적**: 로그에서 오류를 찾고 설정값이 어느 파일에 있는지 찾습니다.
 
@@ -410,7 +412,7 @@ sort -t, -k3,3n <FILE>
 **대표 옵션**
 
 - `-F`: 칸을 나누는 글자를 정합니다. 기본은 공백입니다.
-- `-v`: 셸 변수의 값을 awk 안으로 넘깁니다.
+- `-v`: <Term>셸</Term> 변수의 값을 awk 안으로 넘깁니다.
 
 **자주 쓰는 형태**
 
@@ -511,7 +513,7 @@ jq '.items[] | select(.status == "FAILED")' <FILE>
 <details className="command">
 <summary>`xargs <COMMAND>`</summary>
 
-앞 명령의 출력을 다음 명령의 인자로 바꿔 넣습니다. `rm`이나 `kill`처럼 표준 입력을 읽지 않는 명령에 목록을 넘길 때 필요합니다.
+앞 명령의 출력을 다음 명령의 인자로 바꿔 넣습니다. `rm`이나 `kill`처럼 <Term>표준 입력</Term>을 읽지 않는 명령에 목록을 넘길 때 필요합니다.
 
 **사용 목적**: 찾은 파일이나 프로세스에 같은 명령을 한꺼번에 실행합니다.
 
@@ -571,7 +573,7 @@ chmod -R u=rwX,g=rX,o= <DIRECTORY>
 
 파일의 소유자와 그룹을 바꿉니다. 대개 `sudo`가 필요합니다. 이름 대신 숫자 UID와 GID를 줄 수 있습니다.
 
-**사용 목적**: 컨테이너에 마운트한 폴더에서 `Permission denied`가 날 때 컨테이너 안의 사용자 번호에 맞춥니다.
+**사용 목적**: 컨테이너에 <Term>마운트</Term>한 폴더에서 `Permission denied`가 날 때 컨테이너 안의 사용자 번호에 맞춥니다.
 
 **대표 옵션**
 
@@ -592,7 +594,7 @@ ls -ln <DIRECTORY>
 <details className="command">
 <summary>`sudo <COMMAND>`</summary>
 
-명령을 root나 다른 사용자의 권한으로 실행합니다. 비밀번호는 내 계정의 것을 넣습니다.
+명령을 <Term>root</Term>나 다른 사용자의 권한으로 실행합니다. 비밀번호는 내 계정의 것을 넣습니다.
 
 **사용 목적**: 시스템 설정을 고치거나 서비스를 다시 시작합니다.
 
@@ -601,7 +603,7 @@ ls -ln <DIRECTORY>
 - `-u`: root 대신 다른 사용자로 실행합니다.
 - `-i`: 그 사용자로 로그인한 것처럼 셸을 엽니다.
 - `-l`: 내가 쓸 수 있는 권한을 보여 줍니다.
-- `-E`: 지금 환경 변수를 유지합니다.
+- `-E`: 지금 <Term k="환경변수">환경 변수</Term>를 유지합니다.
 
 **자주 쓰는 형태**
 
@@ -613,14 +615,14 @@ sudo -u <USER> cat <FILE>
 echo '<LINE>' | sudo tee -a <FILE>
 ```
 
-**주의**: `sudo echo ... > <FILE>`은 실패합니다. 파일을 여는 일은 `sudo`가 아니라 내 셸이 하기 때문입니다. 위 예처럼 `tee`를 씁니다.
+**주의**: `sudo echo ... > <FILE>`은 실패합니다. 파일을 여는 일은 `sudo`가 아니라 내 <Term>셸</Term>이 하기 때문입니다. 위 예처럼 `tee`를 씁니다.
 
 </details>
 
 <details className="command">
 <summary>`id [USER]`</summary>
 
-사용자의 UID, GID, 속한 그룹을 보여 줍니다. 이름을 빼면 내 정보가 나옵니다.
+사용자의 <Term k="UID와 GID">UID, GID</Term>, 속한 그룹을 보여 줍니다. 이름을 빼면 내 정보가 나옵니다.
 
 **사용 목적**: 파일 권한 문제가 소유자나 그룹 때문인지 확인합니다. 그룹에 추가한 뒤에는 다시 로그인해야 반영됩니다.
 
@@ -648,15 +650,15 @@ sudo usermod -aG docker <USER>
 <details className="command">
 <summary>`df -h`</summary>
 
-파일 시스템마다 전체, 사용, 남은 용량과 마운트 위치를 보여 줍니다.
+<Term>파일 시스템</Term>마다 전체, 사용, 남은 용량과 <Term>마운트</Term> 위치를 보여 줍니다.
 
 **사용 목적**: `No space left on device` 오류가 날 때 어느 디스크가 찼는지 봅니다.
 
 **대표 옵션**
 
 - `-h`: GB, MB 단위로 보여 줍니다.
-- `-i`: 용량이 아니라 inode 수를 봅니다. 용량이 남았는데 파일이 안 만들어질 때 확인합니다.
-- `-T`: 파일 시스템 종류를 함께 보여 줍니다. NFS인지 확인할 때 씁니다.
+- `-i`: 용량이 아니라 <Term>inode</Term> 수를 봅니다. 용량이 남았는데 파일이 안 만들어질 때 확인합니다.
+- `-T`: 파일 시스템 종류를 함께 보여 줍니다. <Term>NFS</Term>인지 확인할 때 씁니다.
 
 **자주 쓰는 형태**
 
@@ -694,7 +696,7 @@ sudo du -xh -d 1 <PATH> | sort -rh | head
 <details className="command">
 <summary>`lsof`</summary>
 
-프로세스가 열고 있는 파일과 네트워크 연결을 보여 줍니다. 다른 사용자의 프로세스까지 보려면 `sudo`가 필요합니다.
+<Term>프로세스</Term>가 열고 있는 파일과 네트워크 연결을 보여 줍니다. 다른 사용자의 프로세스까지 보려면 `sudo`가 필요합니다.
 
 **사용 목적**: 포트나 파일을 누가 쓰는지 찾습니다. 큰 파일을 지웠는데 용량이 안 줄 때도 씁니다.
 
@@ -724,7 +726,7 @@ sudo lsof +L1
 <details className="command">
 <summary>`ps aux`</summary>
 
-실행 중인 모든 프로세스를 보여 줍니다. RSS는 실제로 쓰는 메모리(KB)이고 STAT의 `D`는 디스크 응답을 기다리는 상태, `Z`는 끝났지만 정리되지 않은 상태입니다.
+실행 중인 모든 <Term>프로세스</Term>를 보여 줍니다. RSS는 실제로 쓰는 메모리(KB)이고 STAT의 `D`는 디스크 응답을 기다리는 상태, `Z`는 끝났지만 정리되지 않은 상태입니다.
 
 **사용 목적**: 앱이 떠 있는지, 어떤 옵션으로 실행됐는지, 메모리를 얼마나 쓰는지 봅니다.
 
@@ -773,7 +775,7 @@ top -b -n 1 | head -n 20
 <details className="command">
 <summary>`free -h`</summary>
 
-메모리와 swap 사용량을 보여 줍니다. 앱이 더 쓸 수 있는 양은 `free`가 아니라 `available` 칸입니다. `buff/cache`는 필요하면 돌려받는 메모리입니다.
+메모리와 <Term k="swap(실무)">swap</Term> 사용량을 보여 줍니다. 앱이 더 쓸 수 있는 양은 `free`가 아니라 `available` 칸입니다. `buff/cache`는 필요하면 돌려받는 메모리입니다.
 
 **사용 목적**: 메모리가 부족한지 확인합니다.
 
@@ -797,7 +799,7 @@ uptime
 <details className="command">
 <summary>`kill <PID>`</summary>
 
-프로세스에 신호를 보냅니다. 기본은 정상 종료를 부탁하는 SIGTERM(15)입니다. SIGKILL(9)은 바로 죽여서 앱이 정리할 틈이 없습니다.
+프로세스에 <Term k="시그널">신호</Term>를 보냅니다. 기본은 정상 종료를 부탁하는 <Term>SIGTERM</Term>(15)입니다. <Term>SIGKILL</Term>(9)은 바로 죽여서 앱이 정리할 틈이 없습니다.
 
 **사용 목적**: 멎은 프로세스를 끝내거나 설정을 다시 읽게 합니다.
 
@@ -823,7 +825,7 @@ kill -9 <PID>
 
 이름이나 실행 명령으로 프로세스를 찾아 번호를 보여 줍니다. `ps aux | grep`과 달리 찾는 명령 자신은 나오지 않습니다. `pkill`은 같은 방법으로 찾아 신호를 보냅니다.
 
-**사용 목적**: PID를 빠르게 알아냅니다.
+**사용 목적**: <Term>PID</Term>를 빠르게 알아냅니다.
 
 **대표 옵션**
 
@@ -844,9 +846,9 @@ pkill -f '<PATTERN>'
 <details className="command">
 <summary>`dmesg -T`</summary>
 
-커널이 남긴 기록을 보여 줍니다. 디스크 오류, 네트워크 장치 문제, 메모리 부족으로 프로세스를 죽인 기록이 나옵니다.
+<Term>커널</Term>이 남긴 기록을 보여 줍니다. 디스크 오류, 네트워크 장치 문제, 메모리 부족으로 프로세스를 죽인 기록이 나옵니다.
 
-**사용 목적**: 앱 로그에 아무것도 없이 프로세스가 사라졌을 때 메모리 부족(OOM) 때문인지 확인합니다.
+**사용 목적**: 앱 로그에 아무것도 없이 프로세스가 사라졌을 때 <Term k="OOM(실무)">메모리 부족(OOM)</Term> 때문인지 확인합니다.
 
 **대표 옵션**
 
@@ -867,7 +869,7 @@ sudo dmesg -T | grep -i -E 'out of memory|killed process'
 <details className="command">
 <summary>`systemctl status <SERVICE_NAME>`</summary>
 
-systemd가 관리하는 서비스의 상태와 최근 로그를 보여 줍니다. `status` 자리에 다른 동작을 넣어 서비스를 켜고 끕니다. `enable`은 부팅할 때 자동으로 뜨게 하는 설정이고 지금 켜지는 것은 `start`입니다.
+<Term>systemd</Term>가 관리하는 서비스의 상태와 최근 로그를 보여 줍니다. `status` 자리에 다른 동작을 넣어 서비스를 켜고 끕니다. `enable`은 부팅할 때 자동으로 뜨게 하는 설정이고 지금 켜지는 것은 `start`입니다.
 
 **사용 목적**: nginx, docker 같은 서비스가 살아 있는지 보고 다시 시작합니다.
 
@@ -898,7 +900,7 @@ systemctl --failed
 <details className="command">
 <summary>`journalctl -u <SERVICE_NAME>`</summary>
 
-systemd가 모은 로그를 보여 줍니다. 서비스가 표준 출력으로 내보낸 내용도 들어 있습니다.
+systemd가 모은 로그를 보여 줍니다. 서비스가 <Term>표준 출력</Term>으로 내보낸 내용도 들어 있습니다.
 
 **사용 목적**: `systemctl status`에 나온 몇 줄로 원인을 알 수 없을 때 전체 로그를 봅니다.
 
@@ -951,7 +953,7 @@ journalctl --disk-usage
 */10 * * * * <SCRIPT_PATH>
 ```
 
-**주의**: cron은 내 셸 설정을 읽지 않아 `PATH`가 짧습니다. 명령과 파일은 절대 경로로 적습니다. `-r`은 묻지 않고 전부 지우니 옆 글쇠인 `-e`와 헷갈리지 않게 합니다.
+**주의**: <Term>cron</Term>은 내 셸 설정을 읽지 않아 `PATH`가 짧습니다. 명령과 파일은 절대 경로로 적습니다. `-r`은 묻지 않고 전부 지우니 옆 글쇠인 `-e`와 헷갈리지 않게 합니다.
 
 </details>
 
@@ -1027,7 +1029,7 @@ ss -nt state established '( sport = :<PORT> )'
 <details className="command">
 <summary>`nc -zv <HOST> <PORT>`</summary>
 
-상대 포트에 연결되는지만 확인하고 끊습니다. `succeeded`나 `open`이면 연결됩니다. `refused`면 서버에는 닿았지만 포트가 닫혀 있는 것이고 응답이 없으면 방화벽을 의심합니다.
+상대 포트에 연결되는지만 확인하고 끊습니다. `succeeded`나 `open`이면 연결됩니다. `refused`면 서버에는 닿았지만 포트가 닫혀 있는 것이고 응답이 없으면 <Term>방화벽</Term>을 의심합니다.
 
 **사용 목적**: DB, Kafka, 다른 서버까지 네트워크가 열려 있는지 앱 없이 확인합니다.
 
@@ -1052,7 +1054,7 @@ timeout 3 bash -c '</dev/tcp/<HOST>/<PORT>' && echo open
 <details className="command">
 <summary>`dig <DOMAIN>`</summary>
 
-DNS 서버에 도메인의 IP를 물어봅니다. `ANSWER SECTION`이 결과입니다. `/etc/hosts`에 적은 내용은 반영되지 않습니다.
+<Term>DNS</Term> 서버에 도메인의 IP를 물어봅니다. `ANSWER SECTION`이 결과입니다. `/etc/hosts`에 적은 내용은 반영되지 않습니다.
 
 **사용 목적**: 도메인이 옳은 IP로 연결되는지, DNS 변경이 퍼졌는지 확인합니다.
 
@@ -1124,14 +1126,14 @@ ip route get <IP>
 
 다른 서버에 암호화된 연결로 접속합니다. 뒤에 명령을 적으면 그 명령만 실행하고 돌아옵니다. 자주 쓰는 서버는 `~/.ssh/config`에 별명으로 적어 둡니다.
 
-**사용 목적**: 서버에 접속해 작업하고 밖에서 직접 닿지 않는 DB에 터널로 접속합니다.
+**사용 목적**: 서버에 접속해 작업하고 밖에서 직접 닿지 않는 DB에 <Term k="터널(SSH)">터널</Term>로 접속합니다.
 
 **대표 옵션**
 
 - `-i`: 비밀 키 파일을 정합니다.
 - `-p`: 포트를 정합니다. 기본은 22입니다.
 - `-L`: 내 PC의 포트를 서버 너머의 주소에 잇습니다.
-- `-J`: 중간 서버(bastion)를 거쳐 접속합니다.
+- `-J`: 중간 서버(<Term>bastion</Term>)를 거쳐 접속합니다.
 - `-N`: 명령을 실행하지 않고 터널만 엽니다.
 - `-v`: 접속 과정을 보여 줍니다. 인증이 안 될 때 씁니다.
 
@@ -1152,7 +1154,7 @@ ssh -J <USER>@<BASTION_HOST> <USER>@<HOST>
 <details className="command">
 <summary>`ssh-keygen -t ed25519`</summary>
 
-접속에 쓸 키 한 쌍을 만듭니다. `.pub`이 붙은 공개 키는 서버에 등록하고 붙지 않은 비밀 키는 내 PC에만 둡니다.
+접속에 쓸 키 한 쌍을 만듭니다. `.pub`이 붙은 <Term>공개 키</Term>는 서버에 등록하고 붙지 않은 비밀 키는 내 PC에만 둡니다.
 
 **사용 목적**: 비밀번호 대신 키로 서버와 GitHub에 접속합니다.
 
@@ -1175,7 +1177,7 @@ ssh-copy-id -i <KEY_FILE>.pub <USER>@<HOST>
 ssh-keygen -R <HOST>
 ```
 
-**주의**: host key 경고는 엉뚱한 서버에 접속할 때도 납니다. 서버가 실제로 바뀐 것을 확인한 뒤에 기록을 지웁니다.
+**주의**: <Term>host key</Term> 경고는 엉뚱한 서버에 접속할 때도 납니다. 서버가 실제로 바뀐 것을 확인한 뒤에 기록을 지웁니다.
 
 </details>
 
@@ -1305,7 +1307,7 @@ sudo dnf install -y <PACKAGE_NAME>
 <details className="command">
 <summary>`uname -a`</summary>
 
-커널 버전과 CPU 구조를 보여 줍니다. `x86_64`는 amd64, `aarch64`는 arm64입니다. 배포판 이름은 `/etc/os-release`에 있습니다.
+<Term>커널</Term> 버전과 CPU 구조를 보여 줍니다. `x86_64`는 amd64, `aarch64`는 arm64입니다. 배포판 이름은 `/etc/os-release`에 있습니다.
 
 **사용 목적**: 프로그램이나 이미지를 받기 전에 서버의 CPU 구조와 운영체제를 확인합니다.
 

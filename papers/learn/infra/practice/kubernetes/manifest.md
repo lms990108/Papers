@@ -5,7 +5,9 @@ mdx:
   format: mdx
 ---
 
-실무에서 자주 쓰는 Kubernetes 매니페스트입니다. 매니페스트는 클러스터에 무엇을 띄울지 적은 YAML 파일입니다. 항목을 누르면 설명, 사용 목적, 복사해서 쓸 YAML, 자주 고치는 칸이 펼쳐집니다. `<APP_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 명령어는 [kubectl 명령어](./kubectl.md) 페이지에 따로 모았습니다.
+import Term from '@site/src/components/Term';
+
+실무에서 자주 쓰는 Kubernetes <Term>매니페스트</Term>입니다. 매니페스트는 클러스터에 무엇을 띄울지 적은 YAML 파일입니다. 항목을 누르면 설명, 사용 목적, 복사해서 쓸 YAML, 자주 고치는 칸이 펼쳐집니다. `<APP_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 명령어는 [kubectl 명령어](./kubectl.md) 페이지에 따로 모았습니다.
 
 ## 쓰기 전에
 
@@ -18,7 +20,7 @@ mdx:
 | `metadata` | 이름, namespace, label |
 | `spec` | 원하는 상태. 종류마다 칸이 다름 |
 
-매니페스트끼리는 이름이나 label로 서로를 찾습니다. 적용은 됐는데 연결이 안 되면 대개 아래 중 하나가 어긋난 것입니다.
+매니페스트끼리는 이름이나 <Term>label</Term>로 서로를 찾습니다. 적용은 됐는데 연결이 안 되면 대개 아래 중 하나가 어긋난 것입니다.
 
 | 적는 곳 | 같아야 하는 곳 |
 | --- | --- |
@@ -48,7 +50,7 @@ kubectl apply -f <FILE>
 <details className="command">
 <summary>`Deployment`: API 서버처럼 계속 떠 있는 앱</summary>
 
-같은 파드를 정한 개수만큼 유지합니다. 이미지를 바꿔 적용하면 새 파드가 준비되는 대로 옛 파드를 내립니다.
+같은 <Term>파드</Term>를 정한 개수만큼 유지합니다. 이미지를 바꿔 적용하면 새 파드가 준비되는 대로 옛 파드를 내립니다.
 
 **사용 목적**: 웹 서버, API, 큐에서 일을 꺼내 처리하는 worker처럼 파드끼리 구분할 필요가 없는 앱을 띄웁니다.
 
@@ -105,7 +107,7 @@ spec:
 **자주 고치는 칸**
 
 - `replicas`: 파드 개수입니다. HPA를 쓰면 이 줄을 지웁니다. 남겨 두면 적용할 때마다 이 숫자로 돌아갑니다.
-- `envFrom`: ConfigMap이나 Secret을 쓰지 않으면 지웁니다. 가리키는 대상이 없으면 파드가 `CreateContainerConfigError`로 멈춥니다.
+- `envFrom`: <Term>ConfigMap</Term>이나 Secret을 쓰지 않으면 지웁니다. 가리키는 대상이 없으면 파드가 `CreateContainerConfigError`로 멈춥니다.
 - `resources`: 처음에는 어림값을 적고 `kubectl top pods`로 실제 사용량을 보며 맞춥니다.
 - `path`: 앱이 200을 돌려주는 주소로 바꿉니다. 없으면 `httpGet` 대신 `tcpSocket`으로 포트만 확인합니다.
 
@@ -118,7 +120,7 @@ spec:
 <details className="command">
 <summary>`StatefulSet`: DB처럼 파드마다 저장 공간이 따로 필요한 앱</summary>
 
-파드 이름이 `<APP_NAME>-0`, `<APP_NAME>-1`처럼 고정되고 파드마다 PVC가 하나씩 생깁니다. 파드가 다시 떠도 같은 이름과 같은 저장 공간을 이어서 씁니다.
+파드 이름이 `<APP_NAME>-0`, `<APP_NAME>-1`처럼 고정되고 파드마다 <Term>PVC</Term>가 하나씩 생깁니다. 파드가 다시 떠도 같은 이름과 같은 저장 공간을 이어서 씁니다.
 
 **사용 목적**: DB, Elasticsearch, Kafka처럼 데이터를 직접 저장하는 앱을 띄웁니다.
 
@@ -177,7 +179,7 @@ spec:
 
 **주의**
 
-- `replicas`를 늘린다고 DB가 저절로 복제되지는 않습니다. 복제는 DB 설정이나 operator가 맡습니다.
+- `replicas`를 늘린다고 DB가 저절로 복제되지는 않습니다. 복제는 DB 설정이나 <Term k="Operator">operator</Term>가 맡습니다.
 - StatefulSet을 지워도 PVC는 기본 설정에서 남습니다. 데이터까지 지우려면 PVC를 따로 지웁니다.
 
 자세한 설명: [DaemonSet과 StatefulSet](../../workloads/daemonset-statefulset.md)
@@ -187,7 +189,7 @@ spec:
 <details className="command">
 <summary>`DaemonSet`: 노드마다 하나씩 띄우는 앱</summary>
 
-노드마다 파드를 하나씩 띄웁니다. 노드가 늘면 새 노드에도 자동으로 뜨므로 `replicas`를 적지 않습니다.
+<Term>노드</Term>마다 파드를 하나씩 띄웁니다. 노드가 늘면 새 노드에도 자동으로 뜨므로 `replicas`를 적지 않습니다.
 
 **사용 목적**: 로그 수집기, 모니터링 에이전트처럼 모든 노드에 있어야 하는 프로그램을 띄웁니다.
 
@@ -266,7 +268,7 @@ data:
                 name: <CONFIGMAP_NAME>
 ```
 
-설정 파일은 ConfigMap을 따로 만들어 볼륨으로 붙입니다.
+설정 파일은 ConfigMap을 따로 만들어 <Term>볼륨</Term>으로 붙입니다.
 
 ```yaml
 apiVersion: v1
@@ -294,7 +296,7 @@ data:
             name: <FILE_CONFIGMAP_NAME>
 ```
 
-**주의**: 환경 변수와 `subPath` 파일은 ConfigMap을 고쳐도 떠 있는 파드에 반영되지 않습니다. `kubectl rollout restart`로 파드를 다시 띄웁니다.
+**주의**: 환경 변수와 `subPath` 파일은 ConfigMap을 고쳐도 떠 있는 <Term>파드</Term>에 반영되지 않습니다. `kubectl rollout restart`로 파드를 다시 띄웁니다.
 
 자세한 설명: [설정과 비밀값](../../kubernetes/configmap-secret.md)
 
@@ -327,7 +329,7 @@ stringData:                         # 값을 그대로 적으면 저장할 때 b
                 name: <SECRET_NAME>
 ```
 
-**주의**: 실제 비밀번호를 적은 파일은 git에 올리지 않습니다. base64는 누구나 풀 수 있습니다.
+**주의**: 실제 비밀번호를 적은 파일은 git에 올리지 않습니다. <Term>base64</Term>는 누구나 풀 수 있습니다.
 
 만들고, 확인하고, 비밀번호를 바꾸는 순서는 [Secret 시나리오](./kubectl.md#시나리오-아이디와-비밀번호를-secret으로-넣기)에 있습니다.
 
@@ -338,9 +340,9 @@ stringData:                         # 값을 그대로 적으면 저장할 때 b
 
 레지스트리 로그인 정보를 담은 Secret을 파드에 알려 줍니다. 독립된 자원이 아니라 파드 `spec`에 적는 칸입니다.
 
-**사용 목적**: 사내 레지스트리 이미지를 받다가 인증 오류로 `ImagePullBackOff`가 나는 문제를 풉니다.
+**사용 목적**: 사내 <Term>레지스트리</Term> 이미지를 받다가 인증 오류로 `ImagePullBackOff`가 나는 문제를 풉니다.
 
-Secret은 명령으로 만드는 편이 간단합니다.
+<Term>Secret</Term>은 명령으로 만드는 편이 간단합니다.
 
 ```bash
 kubectl create secret docker-registry <SECRET_NAME> -n <NAMESPACE> \
@@ -367,7 +369,7 @@ kubectl create secret docker-registry <SECRET_NAME> -n <NAMESPACE> \
 <details className="command">
 <summary>`Service`: 파드 앞에 두는 고정 주소</summary>
 
-파드는 다시 뜰 때마다 IP가 바뀝니다. Service는 바뀌지 않는 이름과 주소를 주고 준비된 파드로 요청을 나눠 보냅니다.
+<Term>파드</Term>는 다시 뜰 때마다 IP가 바뀝니다. <Term>Service</Term>는 바뀌지 않는 이름과 주소를 주고 준비된 파드로 요청을 나눠 보냅니다.
 
 **사용 목적**: 클러스터 안의 다른 앱이 `http://<SERVICE_NAME>:<SERVICE_PORT>`로 부를 수 있게 합니다. 다른 namespace에서는 `<SERVICE_NAME>.<NAMESPACE>`로 부릅니다.
 
@@ -414,7 +416,7 @@ spec:
 <details className="command">
 <summary>`Ingress`: 도메인과 경로로 밖에서 접속하기</summary>
 
-밖에서 들어온 HTTP 요청을 도메인과 경로에 따라 Service로 보냅니다. 실제로 요청을 받는 것은 Ingress controller이므로 클러스터에 먼저 설치되어 있어야 합니다.
+밖에서 들어온 HTTP 요청을 도메인과 경로에 따라 Service로 보냅니다. 실제로 요청을 받는 것은 <Term>Ingress controller</Term>이므로 클러스터에 먼저 설치되어 있어야 합니다.
 
 **사용 목적**: `https://<HOST>`로 들어온 요청을 앱에 연결하고 HTTPS 인증서를 붙입니다.
 
@@ -446,9 +448,9 @@ spec:
 **자주 고치는 칸**
 
 - `path`: `/api`처럼 나눠 여러 Service로 보낼 수 있습니다. `paths` 아래에 항목을 더합니다.
-- `secretName`: 인증서 Secret입니다. `kubectl create secret tls`로 만들거나 cert-manager에 맡깁니다.
+- `secretName`: 인증서 Secret입니다. `kubectl create secret tls`로 만들거나 <Term>cert-manager</Term>에 맡깁니다.
 
-**주의**: 업로드 크기나 timeout은 표준 칸이 없어 controller마다 다른 annotation으로 정합니다. 쓰는 controller의 문서를 봅니다.
+**주의**: 업로드 크기나 timeout은 표준 칸이 없어 controller마다 다른 <Term>annotation</Term>으로 정합니다. 쓰는 controller의 문서를 봅니다.
 
 자세한 설명: [Ingress와 Gateway API](../../cluster/ingress-gateway.md)
 
@@ -482,7 +484,7 @@ spec:
           port: <DB_PORT>
 ```
 
-**주의**: 클러스터의 네트워크 플러그인(CNI)이 NetworkPolicy를 지원해야 동작합니다. 지원하지 않으면 오류 없이 적용되고 아무것도 막지 않으므로, 적용한 뒤 다른 파드에서 접속이 막히는지 확인합니다.
+**주의**: 클러스터의 네트워크 플러그인(<Term>CNI</Term>)이 NetworkPolicy를 지원해야 동작합니다. 지원하지 않으면 오류 없이 적용되고 아무것도 막지 않으므로, 적용한 뒤 다른 파드에서 접속이 막히는지 확인합니다.
 
 자세한 설명: [NetworkPolicy](../../cluster/network-policy.md)
 
@@ -493,7 +495,7 @@ spec:
 <details className="command">
 <summary>`PersistentVolumeClaim`: 파드가 다시 떠도 남는 저장 공간</summary>
 
-필요한 크기와 방식을 적어 저장 공간을 요청합니다. StorageClass가 있으면 실제 볼륨은 자동으로 만들어집니다.
+필요한 크기와 방식을 적어 저장 공간을 요청합니다. <Term>StorageClass</Term>가 있으면 실제 볼륨은 자동으로 만들어집니다.
 
 **사용 목적**: 업로드한 파일이나 처리 결과를 파드가 바뀌어도 남깁니다.
 
@@ -528,7 +530,7 @@ Deployment의 파드에는 이렇게 붙입니다.
 
 **자주 고치는 칸**
 
-- `accessModes`: `ReadWriteOnce`는 노드 하나에서만, `ReadWriteMany`는 여러 노드에서 함께 읽고 씁니다. 파드를 여러 개 띄워 같은 폴더를 쓰려면 NFS처럼 `ReadWriteMany`를 지원하는 저장소가 필요합니다.
+- `accessModes`: `ReadWriteOnce`는 노드 하나에서만, `ReadWriteMany`는 여러 노드에서 함께 읽고 씁니다. 파드를 여러 개 띄워 같은 폴더를 쓰려면 <Term>NFS</Term>처럼 `ReadWriteMany`를 지원하는 저장소가 필요합니다.
 - `storageClassName`: 줄을 지우면 기본 StorageClass를 씁니다.
 
 **주의**: 자동으로 만들어진 볼륨은 대개 PVC를 지우면 데이터까지 지워집니다. StorageClass의 `reclaimPolicy`가 `Delete`인지 `Retain`인지 먼저 봅니다.
@@ -540,7 +542,7 @@ Deployment의 파드에는 이렇게 붙입니다.
 <details className="command">
 <summary>`PersistentVolume` (NFS): 이미 있는 NAS 폴더 붙이기</summary>
 
-NAS에 있는 폴더를 PersistentVolume으로 등록하고 PVC로 가져다 씁니다. PV는 namespace에 속하지 않습니다.
+NAS에 있는 폴더를 <Term k="PV">PersistentVolume</Term>으로 등록하고 <Term>PVC</Term>로 가져다 씁니다. PV는 namespace에 속하지 않습니다.
 
 **사용 목적**: 이미 문서가 쌓여 있는 NAS 폴더를 파드에서 읽습니다.
 
@@ -632,7 +634,7 @@ spec:
 <details className="command">
 <summary>`CronJob`: 정해진 시각마다 돌리는 작업</summary>
 
-cron 형식으로 적은 시각마다 Job을 만듭니다.
+<Term>cron</Term> 형식으로 적은 시각마다 <Term>Job</Term>을 만듭니다.
 
 **사용 목적**: 매일 새벽 문서 동기화, 주기적인 백업과 정리를 돌립니다.
 
@@ -750,7 +752,7 @@ spec:
 <details className="command">
 <summary>`Namespace`, `ResourceQuota`, `LimitRange`: 공간 나누고 사용량 제한하기</summary>
 
-Namespace는 자원을 묶는 공간입니다. ResourceQuota는 그 안에서 쓸 수 있는 전체 양을, LimitRange는 양을 적지 않은 컨테이너에 넣을 기본값을 정합니다.
+<Term k="namespace">Namespace</Term>는 자원을 묶는 공간입니다. <Term>ResourceQuota</Term>는 그 안에서 쓸 수 있는 전체 양을, <Term>LimitRange</Term>는 양을 적지 않은 컨테이너에 넣을 기본값을 정합니다.
 
 **사용 목적**: 팀이나 환경별로 공간을 나누고 한쪽이 클러스터를 다 쓰지 못하게 합니다.
 
@@ -799,7 +801,7 @@ spec:
 <details className="command">
 <summary>`ServiceAccount`, `Role`, `RoleBinding`: 앱에 필요한 권한만 주기</summary>
 
-ServiceAccount는 파드가 쓰는 계정, Role은 할 수 있는 일의 목록입니다. RoleBinding이 둘을 잇습니다.
+<Term>ServiceAccount</Term>는 파드가 쓰는 계정, <Term>Role</Term>은 할 수 있는 일의 목록입니다. <Term>RoleBinding</Term>이 둘을 잇습니다.
 
 **사용 목적**: 앱이나 CI가 Kubernetes API를 부를 때 필요한 권한만 줍니다. API를 부르지 않는 앱에는 필요 없습니다.
 
@@ -855,7 +857,7 @@ kubectl auth can-i create jobs -n <NAMESPACE> \
   --as=system:serviceaccount:<NAMESPACE>:<SERVICE_ACCOUNT_NAME>
 ```
 
-**주의**: Job을 만들 수 있는 계정은 같은 namespace의 Secret을 붙인 파드도 띄울 수 있습니다. `create` 권한은 꼭 필요할 때만 줍니다.
+**주의**: Job을 만들 수 있는 계정은 같은 namespace의 <Term>Secret</Term>을 붙인 파드도 띄울 수 있습니다. `create` 권한은 꼭 필요할 때만 줍니다.
 
 자세한 설명: [RBAC](../../cluster/rbac.md)
 

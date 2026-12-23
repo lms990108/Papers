@@ -1,15 +1,17 @@
 ---
 title: containerd
-sidebar_position: 4
+sidebar_position: 5
 mdx:
   format: mdx
 ---
 
-containerd는 이미지를 받고 컨테이너를 실제로 돌리는 프로그램입니다. Docker도 안에서 containerd를 쓰고, 쿠버네티스는 Docker를 거치지 않고 containerd를 바로 부릅니다. 쿠버네티스 1.24에서 Docker를 이어 주던 부분(dockershim)이 빠졌기 때문입니다. 그래서 요즘 노드에 접속하면 `docker` 명령이 없거나, 있어도 `docker ps`에 파드가 나오지 않습니다. Docker로 만든 이미지는 규격이 같아 containerd에서도 그대로 돕니다.
+import Term from '@site/src/components/Term';
 
-이 페이지는 노드에서 쓰는 도구들의 차이를 먼저 설명하고 이어서 명령어를 정리합니다. 이미지를 폐쇄망에 넣거나 파드가 이미지를 못 찾는 상황별 순서는 [이미지 배포 시나리오](./image-scenarios.md)에 있습니다.
+containerd는 이미지를 받고 <Term>컨테이너</Term>를 실제로 돌리는 프로그램입니다. Docker도 안에서 containerd를 쓰고, <Term>쿠버네티스</Term>는 Docker를 거치지 않고 containerd를 바로 부릅니다. 쿠버네티스 1.24에서 Docker를 이어 주던 부분(<Term>dockershim</Term>)이 빠졌기 때문입니다. 그래서 요즘 노드에 접속하면 `docker` 명령이 없거나, 있어도 `docker ps`에 파드가 나오지 않습니다. Docker로 만든 이미지는 규격이 같아 containerd에서도 그대로 돕니다.
 
-아래 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_ID>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 대부분 root 권한이 필요해 예시에 `sudo`를 붙였습니다. 설치는 [kubeadm](../../cluster/kubeadm.md), 노드가 고장 났을 때 보는 순서는 [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md)에 있습니다.
+이 페이지는 노드에서 쓰는 도구들의 차이를 먼저 설명하고 이어서 명령어를 정리합니다. 이미지를 <Term>폐쇄망</Term>에 넣거나 파드가 이미지를 못 찾는 상황별 순서는 [이미지 배포 시나리오](./image-scenarios.md)에 있습니다.
+
+아래 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_ID>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 대부분 <Term>root</Term> 권한이 필요해 예시에 `sudo`를 붙였습니다. 설치는 [kubeadm](../../cluster/kubeadm.md), 노드가 고장 났을 때 보는 순서는 [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md)에 있습니다.
 
 ## 도구 고르기
 
@@ -17,7 +19,7 @@ containerd는 이미지를 받고 컨테이너를 실제로 돌리는 프로그�
 
 | 도구 | 상대 | 언제 쓰나 |
 |---|---|---|
-| `kubectl` | 쿠버네티스 API 서버 | 배포, 파드 상태, 로그. 평소에는 이것만 씁니다. |
+| `kubectl` | 쿠버네티스 <Term>API 서버</Term> | 배포, 파드 상태, 로그. 평소에는 이것만 씁니다. |
 | `crictl` | 노드의 컨테이너 런타임 | 노드에서 파드, 컨테이너, 로그, 이미지를 볼 때. `kubectl`이 안 될 때 씁니다. |
 | `ctr` | 노드의 containerd | 이미지를 파일로 넣고 뺄 때. containerd와 함께 설치됩니다. |
 | `nerdctl` | 노드의 containerd | Docker처럼 띄우고 빌드할 때. 따로 설치합니다. |
@@ -27,7 +29,7 @@ containerd는 이미지를 받고 컨테이너를 실제로 돌리는 프로그�
 
 - `podman`: 상주 프로그램 없이 컨테이너를 띄웁니다. 명령이 Docker와 거의 같고 Red Hat 계열 서버에서 많이 씁니다.
 - `buildah`: 이미지 빌드만 합니다. Docker가 없는 CI에서 씁니다.
-- `skopeo`: 이미지를 PC에 받지 않고 레지스트리에서 레지스트리로 복사합니다.
+- `skopeo`: 이미지를 PC에 받지 않고 <Term>레지스트리</Term>에서 레지스트리로 복사합니다.
 
 ## load와 import의 차이
 
@@ -60,9 +62,9 @@ Docker와 쿠버네티스가 같은 서버에 있어도 `docker load`로 넣은 
 <details className="command">
 <summary>`systemctl status containerd`</summary>
 
-containerd가 살아 있는지 보여 줍니다. containerd는 파드가 아니라 노드의 systemd 서비스로 돌기 때문에 `kubectl`이 아니라 `systemctl`과 `journalctl`로 봅니다. containerd를 재시작해도 이미 떠 있던 컨테이너는 보통 계속 돕니다. 컨테이너마다 붙어 있는 shim이라는 작은 프로세스가 따로 돌기 때문입니다.
+containerd가 살아 있는지 보여 줍니다. containerd는 파드가 아니라 노드의 <Term>systemd</Term> 서비스로 돌기 때문에 `kubectl`이 아니라 `systemctl`과 `journalctl`로 봅니다. containerd를 재시작해도 이미 떠 있던 컨테이너는 보통 계속 돕니다. 컨테이너마다 붙어 있는 <Term>shim</Term>이라는 작은 프로세스가 따로 돌기 때문입니다.
 
-**사용 목적**: 노드가 `NotReady`이거나 파드가 `ContainerCreating`에서 멈췄을 때 런타임부터 확인합니다.
+**사용 목적**: 노드가 `NotReady`이거나 <Term>파드</Term>가 `ContainerCreating`에서 멈췄을 때 런타임부터 확인합니다.
 
 **대표 옵션**
 
@@ -89,7 +91,7 @@ sudo systemctl restart containerd
 
 containerd가 읽는 설정을 합쳐서 보여 줍니다. 설정 파일은 `/etc/containerd/config.toml`이고 여기에 적지 않은 항목은 기본값으로 채워져 나옵니다. 1.x와 2.x는 설정 항목의 경로가 다르므로 인터넷에서 찾은 설정을 붙이기 전에 `containerd --version`부터 확인합니다.
 
-**사용 목적**: 사내 레지스트리 경로나 cgroup 드라이버 같은 설정을 제대로 적었는지 확인합니다.
+**사용 목적**: 사내 레지스트리 경로나 <Term>cgroup 드라이버</Term> 같은 설정을 제대로 적었는지 확인합니다.
 
 **대표 옵션**
 
@@ -117,7 +119,7 @@ containerd config default | sudo tee /etc/containerd/config.toml > /dev/null
 <details className="command">
 <summary>`crictl config --set runtime-endpoint=unix:///run/containerd/containerd.sock`</summary>
 
-`crictl`이 어느 런타임에 붙을지 정해 `/etc/crictl.yaml`에 저장합니다. 정해 두지 않으면 알려진 소켓을 차례로 시도하느라 경고가 나오고 느려질 수 있습니다.
+`crictl`이 어느 런타임에 붙을지 정해 `/etc/crictl.yaml`에 저장합니다. 정해 두지 않으면 알려진 <Term k="소켓(실무)">소켓</Term>을 차례로 시도하느라 경고가 나오고 느려질 수 있습니다.
 
 **사용 목적**: 노드에서 `crictl`을 처음 쓸 때 한 번 해 둡니다.
 
@@ -140,7 +142,7 @@ sudo crictl config --list
 <details className="command">
 <summary>`crictl info`</summary>
 
-런타임의 상태와 설정을 JSON으로 보여 줍니다. `RuntimeReady`와 `NetworkReady` 두 값을 먼저 봅니다. `NetworkReady`가 `false`이면 대개 CNI 플러그인이 설치되지 않았거나 `/etc/cni/net.d`에 설정이 없는 것입니다.
+런타임의 상태와 설정을 JSON으로 보여 줍니다. `RuntimeReady`와 `NetworkReady` 두 값을 먼저 봅니다. `NetworkReady`가 `false`이면 대개 <Term>CNI</Term> 플러그인이 설치되지 않았거나 `/etc/cni/net.d`에 설정이 없는 것입니다.
 
 **사용 목적**: 노드가 `NotReady`일 때 런타임 문제인지 네트워크 플러그인 문제인지 가릅니다.
 
@@ -163,9 +165,9 @@ sudo crictl version
 <details className="command">
 <summary>`crictl pods`</summary>
 
-이 노드에 있는 파드 샌드박스 목록을 보여 줍니다. 샌드박스는 파드마다 하나씩 만드는 실행 공간이고, 파드의 컨테이너들이 그 안에서 네트워크를 함께 씁니다. 여기 나오는 POD ID를 다른 명령의 `-p`에 넘깁니다.
+이 노드에 있는 <Term>파드 샌드박스</Term> 목록을 보여 줍니다. 샌드박스는 파드마다 하나씩 만드는 실행 공간이고, 파드의 컨테이너들이 그 안에서 네트워크를 함께 씁니다. 여기 나오는 POD ID를 다른 명령의 `-p`에 넘깁니다.
 
-**사용 목적**: API 서버가 죽어 `kubectl`을 못 쓸 때 노드에 어떤 파드가 있는지 봅니다.
+**사용 목적**: <Term>API 서버</Term>가 죽어 `kubectl`을 못 쓸 때 노드에 어떤 파드가 있는지 봅니다.
 
 **대표 옵션**
 
@@ -190,7 +192,7 @@ sudo crictl ps -a -p "$(sudo crictl pods --name <POD_NAME> --latest -q)"
 
 이 노드의 컨테이너 목록을 보여 줍니다. `docker ps`와 비슷하지만 쿠버네티스가 띄운 컨테이너만 나옵니다. ATTEMPT 칸은 몇 번째로 다시 만든 컨테이너인지를 나타내며 이 숫자가 크면 계속 죽고 있는 것입니다.
 
-**사용 목적**: 컨테이너가 떠 있는지, 죽었다면 언제 죽었는지 확인합니다. 컨트롤 플레인 노드에서 kube-apiserver나 etcd가 죽었는지 볼 때 특히 많이 씁니다.
+**사용 목적**: 컨테이너가 떠 있는지, 죽었다면 언제 죽었는지 확인합니다. <Term>컨트롤 플레인</Term> 노드에서 kube-apiserver나 etcd가 죽었는지 볼 때 특히 많이 씁니다.
 
 **대표 옵션**
 
@@ -243,7 +245,7 @@ sudo crictl logs --tail 50 "$(sudo crictl ps -a --name kube-apiserver --latest -
 <details className="command">
 <summary>`crictl inspect <CONTAINER_ID>`</summary>
 
-컨테이너의 상태와 설정을 JSON으로 보여 줍니다. 종료 코드, 끝난 이유, 마운트, 호스트에서 본 프로세스 번호(pid)가 들어 있습니다. 파드는 `crictl inspectp`, 이미지는 `crictl inspecti`로 봅니다.
+컨테이너의 상태와 설정을 JSON으로 보여 줍니다. <Term>종료 코드</Term>, 끝난 이유, <Term>마운트</Term>, 호스트에서 본 프로세스 번호(pid)가 들어 있습니다. 파드는 `crictl inspectp`, 이미지는 `crictl inspecti`로 봅니다.
 
 **사용 목적**: 컨테이너가 왜 끝났는지, 어떤 경로가 마운트됐는지 확인합니다.
 
@@ -315,7 +317,7 @@ sudo crictl stats -p <POD_ID>
 <details className="command">
 <summary>`crictl stopp <POD_ID>`</summary>
 
-파드 샌드박스와 그 안의 컨테이너를 멈춥니다. 끝의 `p`는 파드를 뜻하고, 컨테이너 하나만 멈출 때는 `crictl stop`을 씁니다. 지울 때는 각각 `rmp`와 `rm`입니다. API 서버에 파드가 남아 있으면 kubelet이 곧 다시 만듭니다.
+파드 샌드박스와 그 안의 컨테이너를 멈춥니다. 끝의 `p`는 파드를 뜻하고, 컨테이너 하나만 멈출 때는 `crictl stop`을 씁니다. 지울 때는 각각 `rmp`와 `rm`입니다. API 서버에 파드가 남아 있으면 <Term>kubelet</Term>이 곧 다시 만듭니다.
 
 **사용 목적**: API 서버에서는 지워졌는데 노드에 찌꺼기로 남은 파드를 치웁니다.
 
@@ -340,13 +342,13 @@ sudo crictl rmp <POD_ID>
 <details className="command">
 <summary>`crictl images`</summary>
 
-이 노드에 받아 둔 이미지 목록을 보여 줍니다. kubelet이 보는 것과 같은 목록이라 여기에 없으면 파드를 띄울 때 새로 받아야 합니다.
+이 노드에 받아 둔 이미지 목록을 보여 줍니다. <Term>kubelet</Term>이 보는 것과 같은 목록이라 여기에 없으면 파드를 띄울 때 새로 받아야 합니다.
 
 **사용 목적**: 노드에 이미지가 있는지, 어떤 tag가 들어와 있는지, 용량을 얼마나 쓰는지 봅니다.
 
 **대표 옵션**
 
-- `--digests`: 이미지의 digest도 보여 줍니다. 같은 tag인데 내용이 다른지 비교할 때 씁니다.
+- `--digests`: 이미지의 <Term>digest</Term>도 보여 줍니다. 같은 tag인데 내용이 다른지 비교할 때 씁니다.
 - `-f`, `--filter`: `dangling=true`나 `reference=<정규식>`으로 거릅니다.
 - `-q`, `--quiet`: ID만 출력합니다.
 - `--no-trunc`: ID를 자르지 않고 보여 줍니다.
@@ -467,7 +469,7 @@ sudo ctr -n k8s.io images rm <REGISTRY_HOST>/<IMAGE_NAME>:<TAG>
 
 tar 파일에 든 이미지를 containerd에 넣습니다. `docker save`나 `ctr images export`로 만든 파일을 받습니다. 이 노드에만 들어가므로 파드가 뜰 수 있는 노드마다 넣어야 합니다.
 
-**사용 목적**: 인터넷이나 레지스트리에 연결할 수 없는 폐쇄망 노드에 이미지를 옮깁니다.
+**사용 목적**: 인터넷이나 레지스트리에 연결할 수 없는 <Term>폐쇄망</Term> 노드에 이미지를 옮깁니다.
 
 **대표 옵션**
 
@@ -522,7 +524,7 @@ ssh -t <USER>@<HOST> 'sudo ctr -n k8s.io images import /tmp/<FILE>.tar'
 
 이미 있는 이미지에 이름을 하나 더 붙입니다. 내용을 복사하지 않으므로 용량은 늘지 않습니다.
 
-**사용 목적**: 파일로 넣은 이미지의 이름이 매니페스트의 `image` 값과 다를 때 맞춥니다.
+**사용 목적**: 파일로 넣은 이미지의 이름이 <Term>매니페스트</Term>의 `image` 값과 다를 때 맞춥니다.
 
 **대표 옵션**
 
@@ -621,7 +623,7 @@ sudo nerdctl run --rm -it <IMAGE_NAME>:<TAG> sh
 <details className="command">
 <summary>`nerdctl build -t <IMAGE_NAME>:<TAG> .`</summary>
 
-Dockerfile로 이미지를 빌드합니다. containerd에는 빌드 기능이 없어 BuildKit의 `buildkitd`가 따로 떠 있어야 합니다. `nerdctl-full` 묶음으로 설치하면 BuildKit이 함께 들어 있습니다.
+Dockerfile로 이미지를 빌드합니다. containerd에는 빌드 기능이 없어 <Term>BuildKit</Term>의 `buildkitd`가 따로 떠 있어야 합니다. `nerdctl-full` 묶음으로 설치하면 BuildKit이 함께 들어 있습니다.
 
 **사용 목적**: Docker 없이 이미지를 만듭니다. 노드 한 대짜리 시험 클러스터라면 `k8s.io` 칸에 바로 빌드해 레지스트리 없이 파드로 띄울 수 있습니다.
 
@@ -701,7 +703,7 @@ sudo nerdctl compose -f <COMPOSE_FILE> down
 <details className="command">
 <summary>`/etc/containerd/certs.d/<REGISTRY_HOST>/hosts.toml`</summary>
 
-레지스트리마다 접속 방법을 적는 파일입니다. Docker의 `daemon.json`에 적던 `insecure-registries`와 `registry-mirrors`가 여기로 옵니다. 폴더 이름은 이미지 주소의 앞부분과 같아야 하고 포트가 있으면 포트까지 적습니다. 이 파일은 고친 뒤 containerd를 재시작하지 않아도 적용됩니다.
+<Term>레지스트리</Term>마다 접속 방법을 적는 파일입니다. Docker의 `daemon.json`에 적던 `insecure-registries`와 `registry-mirrors`가 여기로 옵니다. 폴더 이름은 이미지 주소의 앞부분과 같아야 하고 포트가 있으면 포트까지 적습니다. 이 파일은 고친 뒤 containerd를 재시작하지 않아도 적용됩니다.
 
 **사용 목적**: 사설 인증서를 쓰거나 HTTP만 되는 사내 레지스트리에서 이미지를 받게 하고 Docker Hub 대신 사내 미러를 쓰게 합니다.
 
@@ -710,7 +712,7 @@ sudo nerdctl compose -f <COMPOSE_FILE> down
 - `server`: 원래 레지스트리의 주소입니다. 아래 `host`가 모두 실패하면 여기로 갑니다.
 - `[host."<URL>"]`: 먼저 시도할 주소입니다. `http://`로 적으면 HTTP로 접속합니다.
 - `capabilities`: 이 주소로 할 수 있는 일입니다. `pull`은 받기, `resolve`는 tag 찾기, `push`는 올리기입니다.
-- `ca`: 사설 인증서를 발급한 CA 파일의 경로입니다.
+- `ca`: 사설 인증서를 발급한 <Term k="인증 기관">CA</Term> 파일의 경로입니다.
 - `skip_verify`: 인증서를 검사하지 않습니다. 원인을 찾을 때 잠깐만 씁니다.
 
 **자주 쓰는 형태**
