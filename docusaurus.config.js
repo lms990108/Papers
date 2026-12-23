@@ -1,6 +1,7 @@
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import {themes as prismThemes} from 'prism-react-renderer';
+import sidebarItemsGenerator from './src/infra-sidebar.js';
 
 function baseUrlFrom(value) {
   if (!value || value === '/') return '/';
@@ -38,6 +39,7 @@ const config = {
           path: 'papers',
           routeBasePath: '/',
           sidebarPath: './sidebars.js',
+          sidebarItemsGenerator,
           remarkPlugins: [remarkMath],
           rehypePlugins: [[rehypeKatex, {strict: 'ignore', throwOnError: false}]],
         },

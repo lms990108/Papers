@@ -4,21 +4,33 @@ title: Infra
 
 에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다. 쿠버네티스를 처음 쓰는 단계에서 CKA·CKAD 자격증 수준과 실무 생태계 도구까지 이어지고, RAG 데이터 파이프라인에 자주 붙는 Elasticsearch와 Kafka 운영, 데이터를 파일로 보관하는 Parquet도 다룹니다.
 
-- [쿠버네티스 기초](./kubernetes/): 컨테이너 이미지, 노드, 파드, 매니페스트 읽는 법, 서비스, 설정, 볼륨, 상태 검사, 장애 확인입니다. 내 PC에서 직접 띄워 보는 실습과 데이터 수신 API 하나를 배포하는 예제를 따라갑니다.
-- [워크로드 심화](./workloads/): Job, StatefulSet, 멀티 컨테이너 파드, 리소스, 오토스케일링, 스케줄링, 배포 전략, CRD입니다. CKAD의 중심 범위입니다.
+## 구성
+
+### 쿠버네티스
+
+- [기초](./kubernetes/): 컨테이너 이미지, 노드, 파드, 매니페스트 읽는 법, 서비스, 설정, 볼륨, 상태 검사, 장애 확인입니다. 내 PC에서 직접 띄워 보는 실습과 데이터 수신 API 하나를 배포하는 예제를 따라갑니다.
+- [워크로드](./workloads/): Job, StatefulSet, 멀티 컨테이너 파드, 리소스, 오토스케일링, 스케줄링, 배포 전략, CRD입니다. CKAD의 중심 범위입니다.
 - [클러스터 운영](./cluster/): 컨트롤 플레인 구조, kubeadm 설치와 업그레이드, etcd 백업, RBAC, 파드 보안, 네트워킹, Gateway API, 스토리지, 클러스터 장애입니다. CKA의 중심 범위입니다.
-- [생태계](./ecosystem/): Helm, Kustomize, Argo CD, Argo Rollouts, Istio, Prometheus, 로그, OpenTelemetry, cert-manager, 비밀값 관리, 정책 엔진, Velero, KEDA·Karpenter, 매니지드 쿠버네티스입니다. 실무에서 쿠버네티스 위에 올려 쓰는 도구입니다.
+- [생태계 도구](./ecosystem/): Helm, Kustomize, Argo CD, Argo Rollouts, Istio, Prometheus, 로그, OpenTelemetry, cert-manager, 비밀값 관리, 정책 엔진, Velero, KEDA·Karpenter, 매니지드 쿠버네티스입니다. 실무에서 쿠버네티스 위에 올려 쓰는 도구입니다.
 - [자격증](./certification/): CKA·CKAD 범위를 이 사이트 페이지에 대응시킨 지도와 kubectl을 빠르게 쓰는 법입니다.
+
+### 데이터 인프라
+
 - [Elasticsearch](./elasticsearch/): 클러스터 구조, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
 - [Apache Kafka](./kafka/): 토픽·파티션·컨슈머 그룹, 전달 보장, 복제와 KRaft, 토픽 설계, Kafka Connect와 CDC, Strimzi, 장애 대응입니다.
 - [Apache Parquet](./parquet.md): 표 데이터를 작게 저장하고 필요한 열만 읽는 파일 형식입니다. CSV와의 차이, 파일 구조, Python과 SQL로 다루는 법입니다.
-- [Infra 실무](./practice/): 실무에서 자주 쓰는 Docker, Kubernetes, containerd, Linux, sh, vim 명령어와 Kubernetes 매니페스트, 이미지 배포 시나리오입니다. 누르면 설명과 대표 옵션, 예시가 펼쳐집니다.
+
+### 실무
+
+- [명령어와 시나리오](./practice/): 실무에서 자주 쓰는 Docker, Kubernetes, containerd, Linux, sh, vim 명령어와 Kubernetes 매니페스트, 배포와 트러블슈팅 시나리오입니다. 누르면 설명과 대표 옵션, 예시가 펼쳐집니다.
 
 ## 학습 pipeline
 
 ### 1단계: 띄워 보기
 
 - [컨테이너와 이미지](./kubernetes/container-image.md), [쿠버네티스 개요](./kubernetes/kubernetes-basics.md): 이미지와 클러스터, 원하는 상태를 맞추는 조정 루프
+- [클러스터와 노드](./kubernetes/node.md), [파드](./kubernetes/pod.md): 서버와 파드의 관계, 상태 읽기
+- [매니페스트 읽는 법](./kubernetes/read-manifest.md), [처음부터 띄워 보기](./kubernetes/first-deploy.md): YAML을 읽고 내 PC에서 직접 띄우기
 - [파드와 디플로이먼트](./kubernetes/pod-deployment.md), [서비스](./kubernetes/service.md): 앱을 띄우고 이름으로 부르기
 - [설정과 비밀값](./kubernetes/configmap-secret.md), [볼륨과 PVC](./kubernetes/volume-pvc.md): 설정을 밖으로 빼고 파일을 남기기
 - [상태 검사](./kubernetes/probes.md), [장애 확인](./kubernetes/troubleshooting.md): 살아 있는지 보고, 안 될 때 원인 찾기

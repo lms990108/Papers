@@ -30,6 +30,7 @@ import Term from '@site/src/components/Term';
 | | `Error` | 앱이 오류로 끝남 | `logs`, 종료 코드 |
 | | `OOMKilled` | 메모리 한도를 넘어 강제로 종료됨 | `describe`의 Last State |
 | | `Running`인데 `0/1` | <Term k="readinessProbe">readiness probe</Term>가 실패함 | `describe`의 Events |
+| | DaemonSet이 일부 노드에 없음 | 노드의 taint나 label, 자리 부족 | `get ds`, `describe node` |
 | 끝 | `Completed` | 할 일을 마치고 정상 종료 | Job이면 정상 |
 | | `Evicted` | 노드에 메모리나 디스크가 모자라 쫓겨남 | `describe`의 Message |
 | | `Terminating` | 지워지는 중. 오래가면 막힌 것 | 노드 상태, finalizer |
@@ -320,6 +321,54 @@ kubectl describe ingress <INGRESS_NAME> -n <NAMESPACE>
 ```
 
 앱이 `127.0.0.1`에서만 듣고 있으면 1번은 되는데 Service로는 안 됩니다. 앱이 `0.0.0.0`에서 듣도록 바꿉니다.
+
+</details>
+
+## 일부 노드에만 안 뜸
+
+<details className="command">
+<summary>DaemonSet이 특정 노드에 없음</summary>
+
+로그 수집기나 모니터링 에이전트처럼 노드마다 하나씩 있어야 할 파드가 몇몇 노드에만 없는 경우입니다. 먼저 숫자를 비교합니다.
+
+```bash
+kubectl get ds <DAEMONSET_NAME> -n <NAMESPACE>
+kubectl get nodes
+```
+
+| 보이는 것 | 뜻 | 볼 곳 |
+| --- | --- | --- |
+| DESIRED가 노드 수보다 작음 | 그 노드는 처음부터 대상이 아님 | 노드의 taint, `nodeSelector` |
+| CURRENT가 DESIRED보다 작음 | 파드를 만들지 못함 | `kubectl describe ds`의 Events |
+| READY가 CURRENT보다 작음 | 파드는 있는데 준비되지 않음 | 그 파드의 STATUS |
+
+어느 노드에 없는지는 전체 노드에서 파드가 뜬 노드를 빼서 찾습니다. bash나 zsh에서 칩니다.
+
+```bash
+comm -23 \
+  <(kubectl get nodes -o name | cut -d/ -f2 | sort) \
+  <(kubectl get pods -n <NAMESPACE> -l <LABEL_KEY>=<LABEL_VALUE> \
+      -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort)
+```
+
+찾은 노드를 봅니다.
+
+```bash
+kubectl describe node <NODE_NAME> | grep -A 3 Taints
+kubectl get node <NODE_NAME> --show-labels
+```
+
+| 원인 | 할 일 |
+| --- | --- |
+| 노드에 taint가 있음. 컨트롤 플레인이나 GPU 노드가 흔함 | 그 노드에도 띄워야 하면 DaemonSet에 `tolerations` 추가 |
+| `nodeSelector`의 label이 노드에 없음 | 노드에 label을 붙이거나 조건 수정 |
+| 파드가 `Pending`이고 `Insufficient cpu`, `Insufficient memory` | 노드가 이미 꽉 참. `requests`를 줄이거나 `priorityClassName`을 높여 먼저 자리를 잡게 함 |
+| 파드가 `Pending`이고 `didn't have free ports` | 같은 `hostPort`를 쓰는 파드가 이미 있음 |
+| 노드가 `NotReady` | 노드부터 복구 |
+
+새로 추가한 노드에만 없다면 taint와 label부터 봅니다. 기존 노드에 붙어 있던 label을 새 노드에 빠뜨린 경우가 많습니다.
+
+자세한 설명: [DaemonSet과 StatefulSet](../../workloads/daemonset-statefulset.md)
 
 </details>
 
