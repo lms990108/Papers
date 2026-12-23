@@ -7,7 +7,332 @@ mdx:
 
 import Term from '@site/src/components/Term';
 
-실무에서 자주 쓰는 Docker 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꾸고 `[ ]`로 감싼 부분은 생략해도 됩니다. 이미지와 tag의 개념은 [컨테이너와 이미지](../kubernetes/container-image.md)에 있습니다.
+이미지에 태그를 붙여 올리고, 서버에서 교체하고, 안 될 때 원인을 찾는 실무 시나리오를 앞에 두고 자주 쓰는 명령어를 뒤에 모았습니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꾸고 `[ ]`로 감싼 부분은 생략해도 됩니다. 이미지와 tag의 개념은 [컨테이너와 이미지](../kubernetes/container-image.md)에 있습니다.
+
+## 실무 시나리오
+
+일하는 순서대로 명령을 이어 놓았습니다. 상황을 누르면 펼쳐집니다. 명령 하나하나의 옵션은 아래 [컨테이너 보기](#컨테이너-보기)부터 찾아보면 됩니다.
+
+| 상황 | 하는 일 |
+| --- | --- |
+| 고친 코드를 서버에 올린다 | 빌드 → 태그 → push → 서버에서 교체 → 확인 → 되돌리기 |
+| 서버에서 레지스트리에 접근할 수 없다 | 이미지를 파일로 옮기기 |
+| `push`나 `pull`이 실패한다 | 오류 문구로 원인 찾기 |
+| 컨테이너가 뜨자마자 죽는다 | 로그 → 종료 코드 → 안에 들어가 보기 |
+| 떠 있는데 접속이 안 된다 | 포트 → 앱이 듣는 주소 → 컨테이너끼리의 주소 |
+| 빌드가 느리고 이미지가 크다 | Dockerfile 순서 바꾸기, 단계 나누기 |
+| 서버 디스크가 찼다 | 무엇이 차지하는지 보고 안전한 것부터 지우기 |
+
+<details className="command" open>
+<summary>고친 코드를 서버에 배포하기: 태그 붙여 올리고 교체하고 되돌리기</summary>
+
+**1. 태그를 정합니다.** 배포할 때마다 새 태그를 씁니다. `latest` 하나만 덮어쓰면 서버에 어떤 버전이 떠 있는지 알 수 없고, 되돌릴 이전 버전도 가리킬 수 없습니다.
+
+| 태그 | 예 | 쓰는 때 |
+| --- | --- | --- |
+| 날짜와 시각 | `20260115.093000` | 손으로 배포할 때. 순서가 바로 보임 |
+| git commit | `a1b2c3d` | 자동 배포. 어떤 코드인지 바로 찾음 |
+| 버전 | `1.4.2` | 고객사에 전달하거나 버전을 매겨 관리할 때 |
+
+**2. 개발 PC에서 빌드하고 올립니다.** `push`는 이름 앞에 적힌 주소로 올리므로, 처음부터 레지스트리 주소를 넣어 이름을 붙이면 `docker tag`를 따로 하지 않아도 됩니다.
+
+```bash
+# 태그를 변수에 담아 두면 아래 명령에서 오타가 나지 않는다
+TAG=$(date +%Y%m%d.%H%M%S)          # commit으로 하려면 TAG=$(git rev-parse --short HEAD)
+
+docker login <REGISTRY>
+docker build --platform linux/amd64 -t <REGISTRY>/<IMAGE_NAME>:$TAG .
+
+# 올리기 전에 내 PC에서 한 번 띄워 본다. 확인했으면 Ctrl+C로 끈다
+docker run --rm -p 8080:<CONTAINER_PORT> --env-file .env <REGISTRY>/<IMAGE_NAME>:$TAG
+
+docker push <REGISTRY>/<IMAGE_NAME>:$TAG
+echo $TAG                            # 서버에서 쓸 태그
+```
+
+이미 `<IMAGE_NAME>:<TAG>`로 만들어 둔 이미지라면 이름만 하나 더 붙여 올립니다.
+
+```bash
+docker tag <IMAGE_NAME>:<TAG> <REGISTRY>/<IMAGE_NAME>:<TAG>
+docker push <REGISTRY>/<IMAGE_NAME>:<TAG>
+```
+
+**3. 서버에서 교체합니다.** 컨테이너 하나를 `docker run`으로 띄운 서버라면 옛 컨테이너를 지우지 말고 이름만 바꿔 둡니다. 문제가 생기면 그대로 다시 켤 수 있습니다.
+
+```bash
+# 멈추기 전에 먼저 받아 두면 서비스가 멈추는 시간이 짧다
+docker pull <REGISTRY>/<IMAGE_NAME>:<TAG>
+
+docker stop <CONTAINER_NAME>
+docker rename <CONTAINER_NAME> <CONTAINER_NAME>-old
+
+docker run -d --name <CONTAINER_NAME> \
+  -p <HOST_PORT>:<CONTAINER_PORT> \
+  --env-file <ENV_FILE> \
+  --restart unless-stopped \
+  <REGISTRY>/<IMAGE_NAME>:<TAG>
+```
+
+옛 컨테이너를 어떤 옵션으로 띄웠는지 모르면 멈추기 전에 `docker inspect <CONTAINER_NAME>`으로 포트, 환경 변수, 볼륨을 확인합니다. <Term>볼륨</Term>을 빠뜨리면 데이터가 없는 상태로 뜹니다.
+
+**4. 확인합니다.**
+
+```bash
+docker ps --filter name=<CONTAINER_NAME>        # Up인지, 이미지 태그가 맞는지
+docker logs --tail 50 <CONTAINER_NAME>          # 시작 오류가 없는지
+curl -i http://localhost:<HOST_PORT>/<PATH>     # 실제로 응답하는지
+```
+
+**5. 문제가 있으면 되돌립니다.** 새 컨테이너를 지우고 옛 컨테이너의 이름을 되돌려 켭니다.
+
+```bash
+docker rm -f <CONTAINER_NAME>
+docker rename <CONTAINER_NAME>-old <CONTAINER_NAME>
+docker start <CONTAINER_NAME>
+```
+
+며칠 지켜본 뒤 문제가 없으면 `docker rm <CONTAINER_NAME>-old`로 정리합니다.
+
+**compose로 띄운 서버라면** 태그를 `.env`에 빼 두는 방법이 편합니다. 배포와 되돌리기가 모두 태그 한 줄을 바꾸는 일이 됩니다.
+
+```yaml
+# docker-compose.yml
+services:
+  app:
+    image: <REGISTRY>/<IMAGE_NAME>:${TAG}
+    ports:
+      - "<HOST_PORT>:<CONTAINER_PORT>"
+    env_file: app.env
+    restart: unless-stopped
+```
+
+```bash
+# .env의 TAG를 새 태그로 바꾼 뒤
+docker compose pull app
+docker compose up -d app       # 이미지가 바뀐 서비스만 새로 만든다
+docker compose ps
+
+# 되돌리기: .env의 TAG를 이전 태그로 바꾸고 같은 명령을 다시 친다
+```
+
+쿠버네티스에 올린다면 2번까지 같고, 그 뒤는 [배포 예시 시나리오](./kubernetes/index.md#배포-예시-시나리오-example-scenario)를 따라갑니다.
+
+</details>
+
+<details className="command">
+<summary>레지스트리 없이 서버로 이미지 옮기기</summary>
+
+서버에서 <Term>레지스트리</Term>에 접근할 수 없으면 이미지를 파일로 만들어 옮깁니다.
+
+```bash
+# 1. 개발 PC: 서버 CPU에 맞춰 빌드하고 파일로 저장한다
+docker build --platform linux/amd64 -t <IMAGE_NAME>:<TAG> .
+docker save <IMAGE_NAME>:<TAG> | gzip > <IMAGE_NAME>_<TAG>.tar.gz
+
+# 2. 서버로 옮긴다
+scp <IMAGE_NAME>_<TAG>.tar.gz <USER>@<SERVER>:/tmp/
+
+# 3. 서버: 이미지로 되돌리고 확인한다
+docker load -i /tmp/<IMAGE_NAME>_<TAG>.tar.gz
+docker images <IMAGE_NAME>
+```
+
+개발 PC에서 서버로 SSH 접속이 되면 파일을 만들지 않고 한 줄로 보낼 수도 있습니다.
+
+```bash
+docker save <IMAGE_NAME>:<TAG> | gzip | ssh <USER>@<SERVER> docker load
+```
+
+그다음은 위 시나리오의 3번부터 같습니다. `docker pull`은 건너뜁니다.
+
+`docker export`와 헷갈리지 않게 주의합니다. `export`는 컨테이너의 파일만 꺼내므로 시작 명령과 환경 변수 설정이 사라집니다. 이미지를 옮길 때는 `save`를 씁니다.
+
+</details>
+
+<details className="command">
+<summary>`push`나 `pull`이 실패할 때</summary>
+
+| 오류 문구 | 원인 | 할 일 |
+| --- | --- | --- |
+| `denied`, `unauthorized` | 로그인하지 않았거나 권한이 없음. 이름에 레지스트리 주소를 빠뜨려 Docker Hub로 올리려는 경우도 많음 | 이름 앞의 주소를 확인하고 `docker login <REGISTRY>` |
+| `tag does not exist`, `An image does not exist locally` | 그 이름의 이미지가 내 PC에 없음 | `docker images`로 이름과 태그를 확인하고 `docker tag` |
+| `manifest unknown`, `not found` | 그 태그가 레지스트리에 없음 | 태그 오타, `push`를 했는지 확인 |
+| `no matching manifest for linux/amd64` | 서버 CPU용 이미지가 없음 | `--platform linux/amd64`로 다시 빌드 |
+| `server gave HTTP response to HTTPS client` | 사내 레지스트리가 HTTP만 지원 | 아래처럼 등록 |
+| `x509: certificate signed by unknown authority` | 사설 인증서를 믿지 않음 | 인증서를 `/etc/docker/certs.d/<REGISTRY>/ca.crt`에 둠 |
+
+HTTP 레지스트리는 접속하는 쪽 서버의 `/etc/docker/daemon.json`에 등록합니다. 이미 있는 파일이면 항목만 더합니다.
+
+```json
+{
+  "insecure-registries": ["<REGISTRY>"]
+}
+```
+
+```bash
+sudo systemctl restart docker
+```
+
+**주의**: Docker를 재시작하면 돌던 컨테이너도 함께 멈춥니다. <Term>재시작 정책</Term>이 없는 컨테이너는 다시 뜨지 않으니 `docker ps`를 먼저 적어 둡니다. 통신이 암호화되지 않으므로 HTTP 등록은 사내망에서만 씁니다.
+
+</details>
+
+<details className="command">
+<summary>컨테이너가 뜨자마자 죽을 때</summary>
+
+`docker ps`에 안 보이면 멈춘 것까지 봅니다. 로그와 <Term>종료 코드</Term>에 원인이 거의 다 있습니다.
+
+```bash
+# 1. 죽었는지, 종료 코드가 무엇인지
+docker ps -a --filter name=<CONTAINER_NAME>
+
+# 2. 마지막 로그
+docker logs --tail 100 <CONTAINER_NAME>
+
+# 3. 메모리 부족이었는지
+docker inspect -f '{{.State.ExitCode}} OOM={{.State.OOMKilled}} {{.State.Error}}' <CONTAINER_NAME>
+```
+
+| 종료 코드 | 뜻 | 볼 곳 |
+| --- | --- | --- |
+| 0 | 할 일을 마치고 끝남 | 시작 명령이 서버를 계속 띄우는 명령인지 |
+| 1 | 앱 오류 | 로그. 빠진 환경 변수나 DB 접속 실패가 많음 |
+| 126 | 실행 권한이 없음 | 스크립트에 `chmod +x` |
+| 127 | 명령을 찾지 못함 | 시작 명령의 경로와 이름 |
+| 137 | 강제 종료 | `OOM=true`면 메모리 부족. 아니면 누가 `kill`했거나 `stop`에 제때 끝나지 않음 |
+
+로그로 모르겠으면 앱 대신 셸을 띄워 안에서 직접 실행해 봅니다.
+
+```bash
+docker run --rm -it --env-file <ENV_FILE> --entrypoint sh <IMAGE_NAME>:<TAG>
+```
+
+들어가서 `env`로 환경 변수를, `ls`로 파일을 확인하고 원래 시작 명령을 손으로 쳐 봅니다. 원래 명령은 이렇게 찾습니다.
+
+```bash
+docker inspect -f '{{.Config.Entrypoint}} {{.Config.Cmd}}' <IMAGE_NAME>:<TAG>
+```
+
+</details>
+
+<details className="command">
+<summary>떠 있는데 접속이 안 될 때</summary>
+
+바깥에서 안쪽으로 하나씩 확인합니다.
+
+```bash
+# 1. 포트를 열었는지. PORTS가 비어 있으면 -p를 빠뜨린 것
+docker ps --filter name=<CONTAINER_NAME> --format '{{.Names}}  {{.Ports}}'
+
+# 2. 서버 안에서는 되는지. 여기서 되면 방화벽 문제
+curl -i http://localhost:<HOST_PORT>/<PATH>
+
+# 3. 앱이 어느 주소로 듣고 있는지
+docker logs <CONTAINER_NAME> 2>&1 | grep -iE 'listen|running on|started'
+```
+
+| 증상 | 원인 | 할 일 |
+| --- | --- | --- |
+| PORTS가 비어 있거나 `8000/tcp`만 있음 | 포트를 밖으로 열지 않음 | `-p <HOST_PORT>:<CONTAINER_PORT>`로 다시 띄움 |
+| 로그에 `127.0.0.1`에서 듣는다고 나옴 | 컨테이너 안에서만 접속됨 | 앱이 `0.0.0.0`에서 듣도록 바꿈 |
+| 서버 안에서는 되고 밖에서는 안 됨 | <Term>방화벽</Term>이나 클라우드 보안 그룹 | 그 포트를 허용 |
+| `port is already allocated` | 다른 프로그램이 그 포트를 씀 | `docker ps`나 `sudo ss -ltnp`로 찾음 |
+
+**컨테이너에서 다른 컨테이너를 부를 때**는 `localhost`를 쓰면 안 됩니다. 컨테이너 안의 `localhost`는 그 컨테이너 자신입니다. 같은 네트워크에 넣고 컨테이너 이름과 컨테이너 쪽 포트로 부릅니다.
+
+```bash
+docker network create <NETWORK_NAME>
+docker run -d --name db --network <NETWORK_NAME> -e POSTGRES_PASSWORD=<PASSWORD> postgres:17
+docker run -d --name app --network <NETWORK_NAME> -e DB_HOST=db -e DB_PORT=5432 <IMAGE_NAME>:<TAG>
+```
+
+compose는 네트워크를 저절로 만들어 주므로 서비스 이름(`db`)으로 바로 부르면 됩니다. 컨테이너에서 서버 자체에 떠 있는 프로그램을 부를 때는 `host.docker.internal`을 씁니다. 리눅스 서버에서는 `--add-host=host.docker.internal:host-gateway`를 붙여야 이 이름을 알아듣습니다.
+
+</details>
+
+<details className="command">
+<summary>빌드가 느리고 이미지가 클 때</summary>
+
+Docker는 Dockerfile을 위에서부터 실행하고, 바뀌지 않은 줄까지는 지난 결과를 다시 씁니다. 한 줄이 바뀌면 그 아래는 모두 다시 실행합니다. 코드를 먼저 복사하고 패키지를 설치하면 코드 한 글자만 고쳐도 설치를 처음부터 다시 합니다. 자주 바뀌는 것을 아래에 둡니다.
+
+```dockerfile
+# 1단계: 패키지를 설치한다. 빌드 도구는 여기에만 남는다
+FROM python:3.12-slim AS build
+WORKDIR /app
+RUN python -m venv /venv
+COPY requirements.txt .
+RUN /venv/bin/pip install --no-cache-dir -r requirements.txt
+
+# 2단계: 실행에 필요한 것만 가져온다
+FROM python:3.12-slim
+WORKDIR /app
+COPY --from=build /venv /venv
+COPY . .
+RUN useradd --uid 1000 app
+USER app
+CMD ["/venv/bin/python", "main.py"]
+```
+
+- `requirements.txt`만 먼저 복사해 설치하므로 코드만 고치면 설치 단계는 건너뜁니다.
+- 단계를 나누면 컴파일러 같은 빌드 도구가 최종 이미지에 들어가지 않습니다.
+- `USER app`으로 root가 아닌 계정에서 돌립니다.
+
+`COPY . .`에 필요 없는 파일이 딸려 들어가지 않게 `.dockerignore`를 둡니다. `.env`를 빼지 않으면 비밀번호가 이미지에 담겨 레지스트리까지 올라갑니다.
+
+```text
+.git
+.venv
+__pycache__
+node_modules
+.env
+```
+
+무엇이 용량을 차지하는지는 단계별 크기로 찾습니다.
+
+```bash
+docker history --format '{{.Size}}\t{{.CreatedBy}}' <IMAGE_NAME>:<TAG>
+```
+
+</details>
+
+<details className="command">
+<summary>서버 디스크가 찼을 때</summary>
+
+배포할 때마다 옛 이미지가 쌓이고, 로그 파일도 기본 설정에서는 끝없이 커집니다. 지우기 전에 무엇이 차지하는지부터 봅니다.
+
+```bash
+# 1. 이미지, 컨테이너, 볼륨, 빌드 캐시 가운데 무엇이 큰지
+docker system df
+
+# 2. 컨테이너별 로그 파일 크기
+sudo sh -c 'du -h /var/lib/docker/containers/*/*-json.log | sort -h | tail'
+```
+
+되돌리기 어려운 것은 뒤로 미루고 안전한 것부터 지웁니다.
+
+```bash
+# 3. 빌드 캐시. 다음 빌드가 느려질 뿐이다
+docker builder prune
+
+# 4. 빌드한 지 7일이 지났고 어떤 컨테이너도 쓰지 않는 이미지
+docker image prune -a --filter "until=168h"
+
+# 5. 로그 파일 비우기. 필요한 로그는 먼저 옮겨 둔다
+sudo truncate -s 0 "$(docker inspect -f '{{.LogPath}}' <CONTAINER_NAME>)"
+```
+
+**주의**: 4번은 되돌릴 때 쓸 이전 버전도 지울 수 있습니다. 레지스트리에 그 태그가 남아 있는지 먼저 확인합니다. `docker volume prune`과 `docker system prune --volumes`는 DB 데이터까지 지울 수 있으니 급하다고 치지 않습니다.
+
+다시 차지 않게 로그 크기에 상한을 둡니다. `/etc/docker/daemon.json`에 적으면 Docker를 재시작한 뒤 **새로 만드는 컨테이너부터** 적용됩니다.
+
+```json
+{
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "50m", "max-file": "3" }
+}
+```
+
+</details>
 
 ## 컨테이너 보기
 
