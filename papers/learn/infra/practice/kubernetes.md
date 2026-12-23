@@ -5,7 +5,7 @@ mdx:
   format: mdx
 ---
 
-실무에서 자주 쓰는 `kubectl` 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<POD_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 다른 namespace의 자원을 다룰 때는 어느 명령이든 `-n <NAMESPACE>`를 붙입니다. 파드 상태별로 원인을 좁히는 순서는 [장애 확인](../kubernetes/troubleshooting.md)에 있습니다.
+실무에서 자주 쓰는 `kubectl` 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<POD_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 다른 namespace의 자원을 다룰 때는 어느 명령이든 `-n <NAMESPACE>`를 붙입니다. 파드 상태별로 원인을 좁히는 순서는 [장애 확인](../kubernetes/troubleshooting.md)에 있습니다. YAML 예시는 [Kubernetes 매니페스트](./manifest.md)에 모았습니다.
 
 ## 접속 대상 확인
 
