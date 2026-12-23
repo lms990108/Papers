@@ -2,7 +2,7 @@
 title: Infra
 ---
 
-에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다. 쿠버네티스를 처음 쓰는 단계에서 CKA·CKAD 자격증 수준과 실무 생태계 도구까지 이어지고, RAG 데이터 파이프라인에 자주 붙는 Elasticsearch와 Kafka 운영도 다룹니다.
+에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다. 쿠버네티스를 처음 쓰는 단계에서 CKA·CKAD 자격증 수준과 실무 생태계 도구까지 이어지고, RAG 데이터 파이프라인에 자주 붙는 Elasticsearch와 Kafka 운영, 데이터를 파일로 보관하는 Parquet도 다룹니다.
 
 - [쿠버네티스 기초](./kubernetes/): 컨테이너 이미지, 노드, 파드, 매니페스트 읽는 법, 서비스, 설정, 볼륨, 상태 검사, 장애 확인입니다. 내 PC에서 직접 띄워 보는 실습과 데이터 수신 API 하나를 배포하는 예제를 따라갑니다.
 - [워크로드 심화](./workloads/): Job, StatefulSet, 멀티 컨테이너 파드, 리소스, 오토스케일링, 스케줄링, 배포 전략, CRD입니다. CKAD의 중심 범위입니다.
@@ -11,6 +11,7 @@ title: Infra
 - [자격증](./certification/): CKA·CKAD 범위를 이 사이트 페이지에 대응시킨 지도와 kubectl을 빠르게 쓰는 법입니다.
 - [Elasticsearch](./elasticsearch/): 클러스터 구조, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
 - [Apache Kafka](./kafka/): 토픽·파티션·컨슈머 그룹, 전달 보장, 복제와 KRaft, 토픽 설계, Kafka Connect와 CDC, Strimzi, 장애 대응입니다.
+- [Apache Parquet](./parquet.md): 표 데이터를 작게 저장하고 필요한 열만 읽는 파일 형식입니다. CSV와의 차이, 파일 구조, Python과 SQL로 다루는 법입니다.
 - [Infra 실무](./practice/): 실무에서 자주 쓰는 Docker, Kubernetes, containerd, Linux, sh, vim 명령어와 Kubernetes 매니페스트, 이미지 배포 시나리오입니다. 누르면 설명과 대표 옵션, 예시가 펼쳐집니다.
 
 ## 학습 pipeline
@@ -74,3 +75,7 @@ title: Infra
 - [전달 보장](./kafka/delivery-semantics.md), [복제와 KRaft](./kafka/replication-kraft.md): 중복과 유실, 브로커 장애
 - [토픽 설계와 스키마](./kafka/topic-design.md), [Kafka Connect와 CDC](./kafka/connect-cdc.md): 파티션·보관 계산, DB 변경을 이벤트로
 - [쿠버네티스에서 운영하기](./kafka/strimzi.md), [모니터링과 장애 대응](./kafka/kafka-troubleshooting.md): Strimzi, lag과 재처리
+
+### 10단계: 데이터 보관
+
+- [Apache Parquet](./parquet.md): 쌓인 이력과 임베딩을 작게 보관하고 필요한 열만 읽기
