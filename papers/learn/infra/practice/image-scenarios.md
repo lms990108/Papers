@@ -1,0 +1,264 @@
+---
+title: 이미지 배포 시나리오
+sidebar_position: 5
+mdx:
+  format: mdx
+---
+
+만든 이미지를 클러스터에 올리고, 안 될 때 원인을 찾는 과정을 상황별로 정리했습니다. 상황을 누르면 순서대로 칠 명령이 펼쳐집니다. `<IMAGE_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다.
+
+`kubectl`, `ctr`, `nerdctl`이 어떻게 다른지, `-n k8s.io`가 무엇인지는 [containerd](./containerd.md#도구-고르기)에 먼저 적어 두었습니다. 이미지와 tag가 처음이라면 [컨테이너와 이미지](../kubernetes/container-image.md)를 봅니다.
+
+## 명령어 한눈에 보기
+
+같은 일도 어디서 하느냐에 따라 명령이 다릅니다. 먼저 어느 컴퓨터에서 치는 명령인지 확인합니다.
+
+| 하려는 일 | 치는 곳 | 명령 |
+| --- | --- | --- |
+| 이미지 만들기 | 개발 PC | `docker build` |
+| 레지스트리에 올리기 | 개발 PC | `docker push` |
+| 파일로 저장하기 | 개발 PC | `docker save` |
+| 파일을 Docker에 넣기 | Docker가 도는 서버 | `docker load` |
+| 파일을 쿠버네티스 노드에 넣기 | 노드 | `ctr -n k8s.io images import` |
+| 노드에 있는 이미지 보기 | 노드 | `crictl images` |
+| 노드의 이미지를 파일로 꺼내기 | 노드 | `ctr -n k8s.io images export` |
+| 레지스트리끼리 복사하기 | 두 곳에 닿는 PC | `skopeo copy` |
+| 새 이미지로 배포하기 | `kubectl`이 되는 PC | `kubectl set image` |
+
+옵션은 [Docker](./docker.md#이미지-빌드와-배포), [containerd](./containerd.md#이미지-직접-넣고-빼기-ctr), [Kubernetes](./kubernetes.md#적용과-수정)에서 명령별로 볼 수 있습니다.
+
+## 이미지 배포하기
+
+<details className="command">
+<summary>레지스트리를 거쳐 배포하기</summary>
+
+가장 일반적인 방법입니다. 노드가 레지스트리에서 이미지를 직접 받으므로 노드에 접속할 일이 없습니다.
+
+```bash
+# 1. 개발 PC: 서버 CPU에 맞춰 빌드하고 올린다
+docker login <REGISTRY>
+docker build --platform linux/amd64 -t <REGISTRY>/<IMAGE_NAME>:<TAG> .
+docker push <REGISTRY>/<IMAGE_NAME>:<TAG>
+
+# 2. 새 이미지로 바꾸고 다 뜰 때까지 기다린다
+kubectl set image deploy/<DEPLOYMENT_NAME> <CONTAINER_NAME>=<REGISTRY>/<IMAGE_NAME>:<TAG> -n <NAMESPACE>
+kubectl rollout status deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
+
+# 3. 문제가 있으면 되돌린다
+kubectl rollout undo deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
+```
+
+- 비공개 레지스트리라면 파드에 로그인 정보가 필요합니다. [매니페스트의 `imagePullSecrets`](./manifest.md#설정과-비밀값)를 봅니다.
+- 사설 인증서나 HTTP를 쓰는 레지스트리는 노드에도 등록해야 합니다. [사내 레지스트리 등록](./containerd.md#사내-레지스트리-등록)을 봅니다.
+- 매니페스트를 git으로 관리한다면 `set image` 대신 YAML의 `image`를 고쳐 `apply`합니다. 그러지 않으면 다음에 적용할 때 옛 이미지로 돌아갑니다.
+
+</details>
+
+<details className="command">
+<summary>폐쇄망 노드에 파일로 넣기</summary>
+
+노드가 레지스트리에 닿지 않을 때 이미지를 tar 파일로 옮깁니다. 이미지는 넣은 노드에만 생기므로 파드가 뜰 수 있는 모든 노드에 넣습니다.
+
+```bash
+# 1. 개발 PC: 노드의 CPU를 확인하고 맞춰 빌드한다
+kubectl get nodes -L kubernetes.io/arch
+docker build --platform linux/amd64 -t <REGISTRY>/<IMAGE_NAME>:<TAG> .
+
+# 2. 개발 PC: 파일로 저장한다
+docker save -o <FILE>.tar <REGISTRY>/<IMAGE_NAME>:<TAG>
+
+# 3. 노드마다 옮겨 넣는다
+for node in <NODE_1> <NODE_2>; do
+  scp <FILE>.tar <USER>@"$node":/tmp/
+  ssh -t <USER>@"$node" 'sudo ctr -n k8s.io images import /tmp/<FILE>.tar'
+done
+
+# 4. 노드에서: 쿠버네티스가 보는 목록에 있는지 확인한다
+sudo crictl images | grep <IMAGE_NAME>
+```
+
+매니페스트에는 넣은 이름을 그대로 적고, 노드에 있으면 받지 않게 합니다.
+
+```yaml
+      containers:
+        - name: <CONTAINER_NAME>
+          image: <REGISTRY>/<IMAGE_NAME>:<TAG>
+          imagePullPolicy: IfNotPresent   # 노드에 있으면 레지스트리에 묻지 않는다
+```
+
+**주의**
+
+- `docker save`에는 이미지 ID가 아니라 이름과 tag를 줍니다. ID로 저장하면 이름이 빠져 매니페스트에서 가리킬 수 없습니다.
+- 노드 디스크가 차면 kubelet이 쓰지 않는 이미지를 지웁니다. 파일로 넣은 이미지는 다시 받을 곳이 없으니 tar 파일을 보관합니다.
+- 노드가 늘 때마다 다시 넣어야 합니다. 노드가 많거나 자주 배포한다면 폐쇄망 안에 레지스트리를 두는 편이 낫습니다.
+
+</details>
+
+<details className="command">
+<summary>사내 레지스트리로 이미지 옮기기</summary>
+
+외부 이미지를 사내 레지스트리에 복사해 두고 클러스터는 사내 것만 받게 합니다. Docker로 할 때는 받아서 이름을 바꿔 올립니다.
+
+```bash
+docker pull --platform linux/amd64 <SOURCE_REGISTRY>/<IMAGE_NAME>:<TAG>
+docker tag <SOURCE_REGISTRY>/<IMAGE_NAME>:<TAG> <TARGET_REGISTRY>/<IMAGE_NAME>:<TAG>
+docker push <TARGET_REGISTRY>/<IMAGE_NAME>:<TAG>
+```
+
+`skopeo`가 있으면 PC에 받아 두지 않고 바로 복사할 수 있습니다. Docker가 돌고 있지 않아도 됩니다.
+
+```bash
+skopeo login <TARGET_REGISTRY>
+
+# --all은 여러 CPU용 이미지를 모두 복사한다
+skopeo copy --all \
+  docker://<SOURCE_REGISTRY>/<IMAGE_NAME>:<TAG> \
+  docker://<TARGET_REGISTRY>/<IMAGE_NAME>:<TAG>
+
+# 반입한 tar 파일을 레지스트리에 바로 올린다
+skopeo copy docker-archive:<FILE>.tar docker://<TARGET_REGISTRY>/<IMAGE_NAME>:<TAG>
+```
+
+</details>
+
+<details className="command">
+<summary>내 PC의 시험 클러스터에 넣기 (kind, minikube, k3s)</summary>
+
+방금 빌드한 이미지를 레지스트리 없이 시험할 때 씁니다. `docker build`로 만든 이미지는 Docker에만 있어서 클러스터로 따로 넣어 줘야 합니다. 명령은 클러스터를 만든 도구마다 다릅니다.
+
+```bash
+# kind
+kind load docker-image <IMAGE_NAME>:<TAG> --name <CLUSTER_NAME>
+kind load image-archive <FILE>.tar --name <CLUSTER_NAME>
+
+# minikube
+minikube image load <IMAGE_NAME>:<TAG>
+
+# k3s. k8s.io 칸이 기본이라 -n을 붙이지 않아도 된다
+docker save -o <FILE>.tar <IMAGE_NAME>:<TAG>
+sudo k3s ctr images import <FILE>.tar
+```
+
+**주의**: tag를 `latest`로 두면 넣어 둔 이미지가 있어도 레지스트리에 물어보다 실패합니다. `dev-1`처럼 다른 tag를 붙입니다.
+
+</details>
+
+## 안 될 때
+
+<details className="command">
+<summary>이미지를 넣었는데 파드가 못 찾을 때</summary>
+
+`ImagePullBackOff`나 `ErrImagePull`이 나면 파드가 뜬 노드에서 이미지를 확인합니다.
+
+```bash
+# 1. 파드가 어느 노드에 떴고 무슨 오류인지 본다
+kubectl get pod <POD_NAME> -n <NAMESPACE> -o wide
+kubectl describe pod <POD_NAME> -n <NAMESPACE>
+
+# 2. 그 노드에서 쿠버네티스가 보는 목록을 확인한다
+sudo crictl images | grep <IMAGE_NAME>
+
+# 3. 없으면 다른 칸에 들어갔는지 본다
+sudo ctr images ls -q | grep <IMAGE_NAME>
+```
+
+| 확인한 결과 | 원인 | 할 일 |
+| --- | --- | --- |
+| 2번에 없고 3번에 있음 | `-n k8s.io`를 빼고 넣음 | `-n k8s.io`를 붙여 다시 `import` |
+| 둘 다 없음 | 다른 노드에만 넣었거나 지워짐 | 그 노드에도 `import` |
+| 2번에 있는데 이름이나 tag가 다름 | 매니페스트의 `image`와 어긋남 | `ctr -n k8s.io images tag`로 이름을 더하거나 매니페스트 수정 |
+| 이름까지 같은데 받으려고 함 | `imagePullPolicy`가 `Always`이거나 tag가 `latest` | `IfNotPresent`로 바꾸고 tag를 따로 붙임 |
+
+레지스트리에서 받는 이미지라면 주소, 로그인 정보, 인증서를 봅니다. 순서는 [장애 확인](../kubernetes/troubleshooting.md#상태별-원인과-첫-확인)에 있습니다.
+
+</details>
+
+<details className="command">
+<summary>새 이미지를 올렸는데 옛 코드가 돌 때</summary>
+
+같은 tag로 다시 빌드했을 때 자주 생깁니다. 매니페스트가 그대로면 파드가 새로 뜨지 않습니다. 파드를 다시 띄워도 `IfNotPresent`면 노드에 있던 옛 이미지를 씁니다.
+
+```bash
+# 지금 파드가 쓰는 이미지의 실제 ID 보기
+kubectl get pods -l app=<APP_NAME> -n <NAMESPACE> \
+  -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName,IMAGE_ID:.status.containerStatuses[0].imageID
+```
+
+파드마다 `IMAGE_ID`가 다르면 노드마다 다른 이미지가 들어 있는 것입니다. tag를 새로 붙여 배포하면 풀립니다. 빌드할 때마다 날짜나 commit 번호를 tag에 넣으면 이런 일이 생기지 않습니다.
+
+```bash
+docker build --platform linux/amd64 -t <REGISTRY>/<IMAGE_NAME>:$(git rev-parse --short HEAD) .
+```
+
+자세한 설명: [tag는 바뀔 수 있는 이름표](../kubernetes/container-image.md#tag는-바뀔-수-있는-이름표)
+
+</details>
+
+<details className="command">
+<summary>`exec format error`로 바로 죽을 때</summary>
+
+이미지와 노드의 CPU 종류가 다릅니다. Apple Silicon Mac에서 그냥 빌드하면 `arm64` 이미지가 나와 `amd64` 서버에서 돌지 않습니다.
+
+```bash
+# 이미지의 CPU 종류
+docker image inspect <IMAGE_NAME>:<TAG> --format '{{.Os}}/{{.Architecture}}'
+
+# 노드의 CPU 종류
+kubectl get nodes -L kubernetes.io/arch
+
+# 서버에 맞춰 다시 빌드
+docker build --platform linux/amd64 -t <REGISTRY>/<IMAGE_NAME>:<TAG> .
+```
+
+</details>
+
+<details className="command">
+<summary>`kubectl`이 응답하지 않아 노드에서 봐야 할 때</summary>
+
+`kubectl`은 API 서버를 거치므로 API 서버가 멈추면 쓸 수 없습니다. 이때는 노드에 접속해 `crictl`로 봅니다.
+
+```bash
+# 1. 런타임과 kubelet이 살아 있는지 본다
+sudo systemctl status containerd kubelet
+
+# 2. 멈춘 컨테이너까지 모두 보고 ID를 찾는다
+sudo crictl ps -a
+
+# 3. 그 컨테이너의 로그를 본다
+sudo crictl logs --tail 100 <CONTAINER_ID>
+
+# 4. kubelet이 남긴 오류를 본다
+sudo journalctl -u kubelet --since "10 min ago" --no-pager
+```
+
+control plane 노드라면 2번에서 `kube-apiserver`와 `etcd`를 먼저 찾습니다. 이어서 볼 것은 [클러스터 장애 확인](../cluster/cluster-troubleshooting.md#컨트롤-플레인-구성-요소가-멈췄을-때)에 있습니다.
+
+</details>
+
+<details className="command">
+<summary>레지스트리에서 사라진 이미지를 노드에서 건질 때</summary>
+
+이미지를 쓰던 노드에는 아직 남아 있을 수 있습니다. 파일로 꺼내 레지스트리에 다시 올립니다.
+
+```bash
+# 1. 노드에서: 정확한 이름을 찾아 파일로 꺼낸다
+sudo ctr -n k8s.io images ls -q | grep <IMAGE_NAME>
+sudo ctr -n k8s.io images export --platform linux/amd64 /tmp/<FILE>.tar <REGISTRY>/<IMAGE_NAME>:<TAG>
+sudo chown "$USER" /tmp/<FILE>.tar
+
+# 2. 개발 PC에서: 가져와서 다시 올린다
+scp <USER>@<HOST>:/tmp/<FILE>.tar .
+docker load -i <FILE>.tar
+docker push <REGISTRY>/<IMAGE_NAME>:<TAG>
+```
+
+**주의**: 노드의 이미지는 언제든 정리될 수 있으니 찾으면 바로 꺼냅니다. containerd 설정에 따라 원본 layer를 지워 둔 노드에서는 `export`가 실패합니다. 이때는 다른 노드에서 해 봅니다.
+
+</details>
+
+## 같이 보면 좋은 문서
+
+- 명령어: [Docker](./docker.md), [Kubernetes](./kubernetes.md), [containerd](./containerd.md)
+- YAML: [Kubernetes 매니페스트](./manifest.md), [Secret 시나리오](./kubernetes.md#시나리오-아이디와-비밀번호를-secret으로-넣기)
+- 개념: [컨테이너와 이미지](../kubernetes/container-image.md), [파드와 디플로이먼트](../kubernetes/pod-deployment.md)
+- 장애: [파드 장애 확인](../kubernetes/troubleshooting.md), [클러스터 장애 확인](../cluster/cluster-troubleshooting.md)
