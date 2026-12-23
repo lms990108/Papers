@@ -710,6 +710,156 @@ kubectl get secret <SECRET_NAME> -o jsonpath='{.data.tls\.crt}' | base64 -d
 
 </details>
 
+### 시나리오: 아이디와 비밀번호를 Secret으로 넣기
+
+앱이 환경 변수 `ID`와 `PW`를 읽어 로그인한다고 합시다. 값은 `ID=testid`, `PW=testpw`입니다. 이 값을 Secret에 담고 Deployment에서 `secretRef`로 불러오는 과정을 순서대로 적었습니다. 매니페스트의 각 칸을 자세히 알고 싶으면 [설정과 비밀값](../kubernetes/configmap-secret.md)과 [파드와 디플로이먼트](../kubernetes/pod-deployment.md)를 봅니다.
+
+<details className="command">
+<summary>1. Secret 만들기</summary>
+
+명령으로 만드는 방법과 매니페스트로 만드는 방법이 있고 결과는 같습니다. 하나만 고르면 됩니다.
+
+**명령으로 만들기**: 비밀번호가 적힌 YAML이 남지 않아 보통 이쪽을 씁니다.
+
+```bash
+kubectl create secret generic <SECRET_NAME> -n <NAMESPACE> \
+  --from-literal=ID=testid \
+  --from-literal=PW=testpw
+```
+
+**매니페스트로 만들기**: `stringData`에는 값을 그대로 적습니다. 저장될 때 base64로 바뀝니다.
+
+```yaml
+# secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: <SECRET_NAME>
+  namespace: <NAMESPACE>
+type: Opaque
+stringData:
+  ID: testid
+  PW: testpw
+```
+
+```bash
+kubectl apply -f secret.yaml
+```
+
+`stringData` 대신 `data`를 쓰면 base64로 바꾼 값을 직접 적어야 합니다.
+
+```yaml
+data:
+  ID: dGVzdGlk    # testid
+  PW: dGVzdHB3    # testpw
+```
+
+**주의**
+
+- base64 값을 직접 만들 때는 `printf 'testid' | base64`를 씁니다. `echo testid | base64`는 줄바꿈까지 들어가 `dGVzdGlkCg==`가 되고, 값이 맞아 보이는데도 로그인에 실패합니다.
+- 실제 비밀번호가 적힌 `secret.yaml`은 git에 올리지 않습니다. base64도 누구나 풀 수 있습니다.
+
+</details>
+
+<details className="command">
+<summary>2. Deployment에서 `secretRef`로 불러오기</summary>
+
+컨테이너의 `envFrom`에 Secret 이름을 적습니다. Secret에 있는 key가 모두 같은 이름의 환경 변수로 들어갑니다.
+
+```yaml
+# deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: <DEPLOYMENT_NAME>
+  namespace: <NAMESPACE>        # Secret과 같은 namespace여야 한다
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: <APP_NAME>
+  template:
+    metadata:
+      labels:
+        app: <APP_NAME>         # 위 matchLabels와 같아야 한다
+    spec:
+      containers:
+        - name: <CONTAINER_NAME>
+          image: <IMAGE_NAME>:<TAG>
+          envFrom:
+            - secretRef:
+                name: <SECRET_NAME>   # 1번에서 만든 Secret
+```
+
+```bash
+kubectl apply -f deployment.yaml
+kubectl rollout status deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
+```
+
+앱에서는 평소처럼 환경 변수로 읽습니다. Python이면 `os.environ["ID"]`가 `testid`입니다.
+
+</details>
+
+<details className="command">
+<summary>3. 값이 들어갔는지 확인하기</summary>
+
+파드 안에서 환경 변수를 출력해 봅니다.
+
+```bash
+kubectl exec deploy/<DEPLOYMENT_NAME> -n <NAMESPACE> -- printenv ID PW
+# testid
+# testpw
+```
+
+원하는 결과가 아니면 아래에서 찾습니다.
+
+| 증상 | 원인 | 확인할 것 |
+| --- | --- | --- |
+| 파드가 `CreateContainerConfigError`에 멈춤 | Secret이 없거나 이름이 틀렸거나 다른 namespace에 있음 | `kubectl get secret -n <NAMESPACE>` |
+| 파드는 떴는데 환경 변수가 없음 | Secret의 key 이름이 다름 (`PW` 대신 `PASSWORD` 등) | `kubectl describe secret <SECRET_NAME> -n <NAMESPACE>` |
+| 환경 변수는 있는데 옛 값임 | Secret을 바꾼 뒤 파드를 다시 띄우지 않음 | 4번의 `rollout restart` |
+
+</details>
+
+<details className="command">
+<summary>4. 비밀번호 바꾸기</summary>
+
+`PW`를 `testpw2`로 바꾸는 예입니다. `create`는 이미 있는 Secret에 쓰면 실패하므로 YAML로 뽑아 `apply`에 넘깁니다. 이때 바꾸지 않는 `ID`도 함께 적습니다. 환경 변수는 컨테이너가 시작할 때 한 번만 들어가므로 파드도 다시 띄웁니다.
+
+```bash
+kubectl create secret generic <SECRET_NAME> -n <NAMESPACE> \
+  --from-literal=ID=testid \
+  --from-literal=PW=testpw2 \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl rollout restart deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
+```
+
+</details>
+
+<details className="command">
+<summary>앱이 읽는 이름이 다를 때: `secretKeyRef`</summary>
+
+Secret의 key는 `ID`, `PW`인데 앱은 `DB_USERNAME`, `DB_PASSWORD`를 읽는 경우입니다. `envFrom` 대신 `env`에 하나씩 적으면 이름을 바꿔 넣을 수 있습니다. Secret에서 일부 값만 넣고 싶을 때도 씁니다.
+
+```yaml
+          env:
+            - name: DB_USERNAME         # 앱이 읽는 이름
+              valueFrom:
+                secretKeyRef:
+                  name: <SECRET_NAME>
+                  key: ID               # Secret 안의 key
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: <SECRET_NAME>
+                  key: PW
+```
+
+`secretRef`와 달리 적어 둔 key가 Secret에 없으면 파드가 `CreateContainerConfigError`로 멈춥니다. key 이름을 잘못 적은 것을 바로 알 수 있습니다.
+
+</details>
+
 ## 네트워크 확인
 
 <details className="command">
