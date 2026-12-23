@@ -6,7 +6,7 @@ sidebar_position: 0
 실무에서 자주 쓰는 명령어와 매니페스트를 상황별로 모았습니다. 목록에는 이름만 보이고 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다.
 
 - [Docker](./docker.md): 컨테이너 보기, 로그와 접속, 이미지 빌드와 배포, docker compose, 디스크 정리
-- [Kubernetes](./kubernetes/)
+- [Kubernetes](./kubernetes/): 앱 하나를 빌드해 배포하기까지의 예시 시나리오
   - [kubectl 명령어](./kubernetes/kubectl.md): 상태 보기, 파드가 안 뜰 때, 배포와 되돌리기, 설정, 네트워크, 노드, 권한
   - [매니페스트](./kubernetes/manifest.md): 복사해서 쓰는 YAML 모음. 앱 띄우기, 설정과 비밀값, 네트워크, 저장 공간, Job과 CronJob, HPA, 권한
   - [트러블슈팅](./kubernetes/troubleshooting.md): ImagePullBackOff, CrashLoopBackOff 등 STATUS별 원인과 할 일, 종료 코드
