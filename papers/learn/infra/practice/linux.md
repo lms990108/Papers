@@ -620,6 +620,34 @@ echo '<LINE>' | sudo tee -a <FILE>
 </details>
 
 <details className="command">
+<summary>`su - <USER>`</summary>
+
+다른 사용자로 바꿔 새 <Term>셸</Term>을 엽니다. 그 사용자의 비밀번호를 묻습니다. 비밀번호를 모르고 내 계정에 `sudo` 권한이 있으면 `sudo su - <USER>`로 바꿉니다. `exit`를 치면 원래 계정으로 돌아옵니다.
+
+**사용 목적**: 앱을 설치하고 운영하는 전용 계정으로 바꿔 작업합니다.
+
+**대표 옵션**
+
+- `-`: 그 사용자로 새로 로그인한 것처럼 홈 폴더와 <Term k="환경변수">환경 변수</Term>까지 바꿉니다. 빼면 지금 있던 폴더와 설정이 남아 `Permission denied`가 나거나 명령을 못 찾기도 합니다.
+- `-c`: 명령 하나만 실행하고 돌아옵니다.
+
+**자주 쓰는 형태**
+
+```bash
+sudo su - <USER>
+
+# 지금 누구인지 확인
+whoami
+
+# 원래 계정으로 돌아가기
+exit
+```
+
+**주의**: `-`와 `~`를 헷갈리기 쉽습니다. 사용자 이름 앞에는 `-`를 쓰고 양쪽을 띄웁니다.
+
+</details>
+
+<details className="command">
 <summary>`id [USER]`</summary>
 
 사용자의 <Term k="UID와 GID">UID, GID</Term>, 속한 그룹을 보여 줍니다. 이름을 빼면 내 정보가 나옵니다.
@@ -1236,6 +1264,37 @@ rsync -avzP --exclude '.git' <SOURCE_DIR>/ <USER>@<HOST>:<TARGET_DIR>/
 ```
 
 **주의**: `--delete`는 원본과 대상을 거꾸로 적으면 필요한 파일을 지웁니다. 먼저 `-n`으로 봅니다.
+
+</details>
+
+## 시나리오: 서버의 설치 폴더로 파일 옮기기
+
+서버에 접속하는 계정과 앱을 운영하는 계정이 다른 경우가 많습니다. 접속 계정은 설치 폴더에 쓸 권한이 없어 `scp`로 바로 보내면 `Permission denied`가 납니다. 이때는 접속 계정의 홈 폴더로 보낸 뒤, 서버 안에서 옮기고 소유자를 바꿉니다.
+
+<details className="command">
+<summary>홈 폴더로 보내고, 옮기고, 소유자 바꾸기</summary>
+
+```bash
+# 1. 내 PC: 접속 계정의 홈 폴더로 보낸다. 폴더째 보내려면 -r을 붙인다
+scp <FILE> <LOGIN_USER>@<HOST>:~/
+
+# 2. 서버에 접속한다
+ssh <LOGIN_USER>@<HOST>
+
+# 3. 설치 폴더로 옮기고 소유자를 운영 계정으로 바꾼다
+ls -ld <INSTALL_DIR>                                # 폴더의 소유자와 그룹 확인
+sudo mv ~/<FILE> <INSTALL_DIR>/
+sudo chown <APP_USER>:<APP_GROUP> <INSTALL_DIR>/<FILE>
+
+# 4. 운영 계정으로 바꿔 확인한다
+sudo su - <APP_USER>
+ls -l <INSTALL_DIR>
+```
+
+- `~`는 지금 계정의 홈 폴더입니다. 1번의 `~/`는 서버에 있는 접속 계정의 홈이고, root로 바꾼 뒤의 `~`는 root의 홈입니다. root로 작업한다면 `/home/<LOGIN_USER>/<FILE>`처럼 전체 경로를 적습니다.
+- `mv`는 소유자를 바꾸지 않습니다. 3번에서 `chown`을 빼면 파일의 주인이 여전히 접속 계정이라 운영 계정이 고치지 못할 수 있습니다.
+- 운영 계정으로 바로 `scp`하려면 그 계정으로 SSH 접속이 되어야 합니다. 내 키가 접속 계정에만 등록돼 있으면 안 됩니다.
+- 폴더를 옮겼다면 `chown -R`로 안쪽까지 바꿉니다. 경로를 잘못 적으면 다른 파일의 주인까지 바뀌니 치기 전에 다시 확인합니다.
 
 </details>
 

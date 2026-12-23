@@ -47,9 +47,21 @@ docker tag <IMAGE_NAME>:<TAG> <REGISTRY>/<IMAGE_NAME>:<TAG>
 docker push <REGISTRY>/<IMAGE_NAME>:<TAG>
 ```
 
+`push` 명령에는 목적지를 따로 적지 않습니다. **이미지 이름이 곧 주소**이기 때문입니다.
+
+| 이름의 부분 | 예 | 뜻 |
+| --- | --- | --- |
+| 첫 번째 `/` 앞 | `registry.example.com` | 접속할 서버. 점(`.`)이나 포트(`:5000`)가 없으면 서버로 보지 않고 Docker Hub로 보냄 |
+| 그 뒤부터 `:` 앞 | `team/myapp` | 서버 안에서의 위치 |
+| `:` 뒤 | `release-20260115.093000` | 버전 |
+
+2번에서 이름을 붙이는 일은 주소를 적는 것이고, 실제로 보내는 것은 3번입니다. 가운데 부분의 `/`는 폴더처럼 보이지만 이름에 들어간 글자입니다. 대개 맨 앞의 프로젝트나 저장소만 미리 만들어 두면 되고, 나머지 이름은 `push`할 때 저절로 생깁니다. 그래서 이름에 오타가 나도 오류 없이 새 이름으로 올라가고, 나중에 파드가 원래 이름을 찾다가 `ImagePullBackOff`가 납니다.
+
+`push`가 로그인 문제로 거절되면 [클라우드 레지스트리에 로그인하기](./image-scenarios.md#레지스트리-로그인)를 봅니다.
+
 `--provenance=false --sbom=false`는 빌드 이력 같은 부가 정보를 이미지에 붙이지 않는 옵션입니다. 이 정보가 붙은 이미지를 제대로 읽지 못하는 오래된 레지스트리나 도구가 있어서 뺍니다.
 
-그다음 `deployment.yaml`의 `image`를 `<REGISTRY>/<IMAGE_NAME>:<TAG>`로 고치고 [설치·교체](#설치교체)로 넘어갑니다. 이미지는 적용할 때 <Term>노드</Term>가 알아서 받습니다.
+그다음 `deployment.yaml`의 `image`를 `<REGISTRY>/<IMAGE_NAME>:<TAG>`로 고치고 [설치·교체](#설치교체)로 넘어갑니다. 이미지는 적용할 때 <Term>노드</Term>가 알아서 받으므로 서버에서 `pull`이나 `import`를 하지 않습니다. 다만 비공개 레지스트리라면 `deployment.yaml`에 [`imagePullSecrets`](./manifest.md#설정과-비밀값)가 있어야 합니다. 내 PC에서 한 로그인은 노드에 적용되지 않습니다.
 
 ### B. 접근이 불가능할 때 (파일 반입)
 
@@ -63,7 +75,7 @@ docker save <IMAGE_NAME>:<TAG> | gzip > <IMAGE_NAME>_<TAG>.tar.gz
 shasum -a 256 <IMAGE_NAME>_<TAG>.tar.gz > <IMAGE_NAME>_<TAG>.tar.gz.sha256
 ```
 
-두 파일을 USB나 SFTP로 서버에 옮깁니다. 처음 설치한다면 YAML 파일도 함께 옮깁니다. 서버에서는 root로 다음을 실행합니다.
+두 파일을 USB나 SFTP로 서버에 옮깁니다. 처음 설치한다면 YAML 파일도 함께 옮깁니다. 접속 계정과 설치 폴더의 주인이 다르면 [서버의 설치 폴더로 옮기기](../linux.md#시나리오-서버의-설치-폴더로-파일-옮기기)를 따라 합니다. 서버에서는 root로 다음을 실행합니다.
 
 ```bash
 # 3. 파일이 온전한지 확인한다. OK가 나와야 한다
@@ -110,12 +122,42 @@ kubectl apply -f configmap.yaml
 kubectl rollout restart deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
 ```
 
+**이미지와 설정을 함께 변경**: ConfigMap을 먼저 적용합니다. 새 파드가 뜨면서 바뀐 설정까지 읽으므로 재시작이 필요 없습니다. 순서가 반대면 새 파드가 옛 설정을 읽고 뜰 수 있습니다.
+
+```bash
+# 적은 순서대로 적용된다
+kubectl apply -f configmap.yaml -f deployment.yaml
+```
+
 ### 확인하고 되돌리기
+
+`apply`는 요청만 넣고 바로 끝납니다. 파드를 바꾸는 일은 그 뒤에 쿠버네티스가 이어서 합니다. 먼저 `apply`가 출력한 말을 봅니다.
+
+| `deployment.yaml`을 적용한 결과 | 뜻 | 할 일 |
+| --- | --- | --- |
+| `created` | 새로 만듦 | 파드가 떴는지 확인 |
+| `configured` | 바뀐 내용을 받아들임 | 새 파드가 떴는지 확인 |
+| `unchanged` | 클러스터의 내용과 같아 할 일이 없음 | 이미지를 바꾼 것이라면 파일을 저장했는지, 태그를 고쳤는지 확인 |
+
+이미지를 바꾸려다 `unchanged`가 나왔을 때 `rollout restart`를 하면 옛 이미지로 다시 뜰 뿐입니다. 태그부터 고칩니다.
+
+이름이 비슷한 두 명령은 하는 일이 다릅니다.
+
+| 명령 | 하는 일 | 쓰는 때 |
+| --- | --- | --- |
+| `kubectl rollout status` | 교체가 끝났는지 **보기만** 함. `Ctrl+C`로 나와도 교체는 계속됨 | `apply`한 뒤 |
+| `kubectl rollout restart` | 파드를 **새로 띄움** | ConfigMap이나 Secret만 바꿨을 때, 앱을 그냥 다시 띄우고 싶을 때 |
 
 ```bash
 # 새 파드가 다 뜰 때까지 기다린다
 kubectl rollout status deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
 ```
+
+| 출력 | 뜻 |
+| --- | --- |
+| `... new replicas have been updated` | 새 파드를 만드는 중. 오래 멈춰 있으면 파드의 상태를 봄 |
+| `1 old replicas are pending termination` | 새 파드는 준비됐고 옛 파드가 꺼지기를 기다리는 중. 보통 30초 안에 끝남 |
+| `successfully rolled out` | 교체 완료 |
 
 파드가 떴다고 끝은 아닙니다. 테스트 데이터를 하나 보내 처리 건수가 늘었는지, 실패가 0건인지, 결과 파일이나 DB에 제대로 남았는지까지 봅니다.
 
