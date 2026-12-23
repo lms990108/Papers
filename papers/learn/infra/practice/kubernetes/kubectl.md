@@ -151,6 +151,31 @@ kubectl get pods -o custom-columns='NAME:.metadata.name,IMAGE:.spec.containers[*
 
 </details>
 
+<details className="command">
+<summary>`kubectl get daemonset -A`</summary>
+
+노드마다 하나씩 띄우는 <Term>DaemonSet</Term>을 모두 보여 줍니다. 줄여서 `ds`라고 씁니다. 로그 수집기, 노드 모니터링, 네트워크 플러그인이 대부분 이 방식이라 `kube-system`에 많이 보입니다. DESIRED는 떠야 할 노드 수, CURRENT는 만들어진 파드 수, READY는 준비된 파드 수, UP-TO-DATE는 새 버전으로 바뀐 노드 수입니다.
+
+**사용 목적**: 노드마다 있어야 할 프로그램이 빠진 노드가 없는지 봅니다. READY가 DESIRED보다 작으면 어느 노드인지 찾아야 합니다.
+
+**대표 옵션**
+
+- `-o wide`: 이미지와 selector까지 보여 줍니다.
+- `-n <NAMESPACE>`: 한 namespace만 봅니다.
+
+**자주 쓰는 형태**
+
+```bash
+kubectl get ds -A
+
+# 어느 노드에 떠 있는지 노드 이름과 함께 보기
+kubectl get pods -n <NAMESPACE> -l <LABEL_KEY>=<LABEL_VALUE> -o wide
+```
+
+빠진 노드를 찾는 법은 [트러블슈팅](./troubleshooting.md#일부-노드에만-안-뜸)에 있습니다.
+
+</details>
+
 ## 파드가 안 뜰 때
 
 STATUS별 원인과 할 일은 [트러블슈팅](./troubleshooting.md)에 모았습니다.
@@ -632,6 +657,31 @@ kubectl describe hpa <HPA_NAME>
 kubectl wait --for=condition=Available deploy/<DEPLOYMENT_NAME> --timeout=120s
 kubectl wait --for=condition=Complete job/<JOB_NAME> --timeout=10m
 ```
+
+</details>
+
+<details className="command">
+<summary>`kubectl rollout restart ds/<DAEMONSET_NAME>`</summary>
+
+DaemonSet의 파드를 노드마다 차례로 새로 띄웁니다. 기본값은 한 번에 노드 하나씩입니다. `rollout`의 `status`, `history`, `undo`도 Deployment와 똑같이 씁니다.
+
+**사용 목적**: 로그 수집기나 모니터링 에이전트의 설정(<Term>ConfigMap</Term>)을 바꾼 뒤 반영합니다.
+
+**자주 쓰는 형태**
+
+```bash
+kubectl rollout restart ds/<DAEMONSET_NAME> -n <NAMESPACE>
+kubectl rollout status ds/<DAEMONSET_NAME> -n <NAMESPACE>
+
+# 한 노드만 다시 띄우기. 지우면 그 노드에 새로 뜬다
+kubectl delete pod <POD_NAME> -n <NAMESPACE>
+```
+
+**주의**
+
+- `kubectl scale`은 쓸 수 없습니다. 개수는 노드 수가 정합니다.
+- 네트워크 플러그인(`calico-node`, `cilium` 등)을 재시작하면 그 노드의 통신이 잠시 끊길 수 있습니다. 운영 중이면 한가한 시간에 합니다.
+- 업데이트 방식이 `OnDelete`면 재시작 명령을 쳐도 바뀌지 않습니다. 파드를 직접 지워야 합니다.
 
 </details>
 
