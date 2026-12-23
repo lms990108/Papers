@@ -153,7 +153,7 @@ kubectl get pods -o custom-columns='NAME:.metadata.name,IMAGE:.spec.containers[*
 
 ## 파드가 안 뜰 때
 
-STATUS별 원인과 할 일은 [파드 상태로 원인 찾기](./pod-status.md)에 모았습니다.
+STATUS별 원인과 할 일은 [트러블슈팅](./troubleshooting.md)에 모았습니다.
 이미지를 못 받거나 옛 이미지가 도는 문제는 [이미지 배포 시나리오](./image-scenarios.md#안-될-때)에 상황별로 정리했습니다.
 
 <details className="command">
