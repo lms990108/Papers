@@ -20,7 +20,7 @@ import Term from '@site/src/components/Term';
 | 준비 | `ContainerCreating` | 볼륨이나 네트워크를 붙이지 못함, 이미지가 큼 | `describe`의 Events |
 | | `Init:0/2` 등 | 먼저 도는 준비용 컨테이너가 끝나지 않음 | `logs -c <INIT_CONTAINER>` |
 | | `PodInitializing` | 준비용 컨테이너가 끝나고 앱 컨테이너를 준비하는 중 | `describe`의 Events |
-| 이미지 받기 | `ErrImagePull`, `ImagePullBackOff` | 이미지 이름이나 tag 오타, 로그인 정보 없음, 레지스트리에 닿지 않음 | `describe`의 Events |
+| 이미지 받기 | `ErrImagePull`, `ImagePullBackOff` | 이미지 이름이나 tag 오타, 로그인 정보 없음, 레지스트리에 접근할 수 없음 | `describe`의 Events |
 | | `InvalidImageName` | 이미지 이름의 형식이 틀림 | 매니페스트의 `image` |
 | | `ErrImageNeverPull` | 받지 않기로 했는데 노드에 이미지가 없음 | 노드의 `crictl images` |
 | 컨테이너 만들기 | `CreateContainerConfigError` | ConfigMap, Secret이나 그 안의 key가 없음 | `describe`의 Events |
@@ -100,7 +100,7 @@ kubectl get pod <POD_NAME> -n <NAMESPACE> -o jsonpath='{.spec.schedulingGates}'
 | Events에 보이는 말 | 원인 | 할 일 |
 | --- | --- | --- |
 | `FailedMount`와 `configmap ... not found`, `secret ... not found` | 볼륨으로 붙일 ConfigMap이나 Secret이 없음 | 같은 namespace에 만듦 |
-| `FailedMount`와 `mount.nfs` | NAS에 닿지 않거나 노드에 NFS 클라이언트가 없음 | 주소, 방화벽, `nfs-common` 확인 |
+| `FailedMount`와 `mount.nfs` | NAS에 접근할 수 없거나 노드에 NFS 클라이언트가 없음 | 주소, 방화벽, `nfs-common` 확인 |
 | `Multi-Attach error` | 한 노드에만 붙는 볼륨을 다른 노드의 파드가 아직 쓰고 있음 | 옛 파드가 내려갔는지 확인 |
 | `FailedCreatePodSandBox` | 파드 네트워크를 만들지 못함 | 노드의 네트워크 플러그인(CNI) 파드 확인 |
 
@@ -144,7 +144,7 @@ kubectl logs <POD_NAME> -n <NAMESPACE> -c <INIT_CONTAINER>
 | `not found`, `manifest unknown` | 이름이나 tag가 레지스트리에 없음 | 오타 확인, 이미지를 올렸는지 확인 |
 | `401`, `unauthorized`, `pull access denied` | 로그인 정보가 없거나 틀림. 이름 오타일 때도 나옴 | `imagePullSecrets`가 같은 namespace에 있는지 확인 |
 | `403`, `denied` | 계정에 읽을 권한이 없음 | 레지스트리에서 권한 부여 |
-| `no such host`, `i/o timeout`, `connection refused` | 노드에서 레지스트리에 닿지 않음 | 노드에서 주소와 방화벽 확인 |
+| `no such host`, `i/o timeout`, `connection refused` | 노드에서 레지스트리에 접근할 수 없음 | 노드에서 주소와 방화벽 확인 |
 | `x509: certificate signed by unknown authority` | 사설 인증서를 노드가 믿지 않음 | 노드에 레지스트리 등록 |
 | `server gave HTTP response to HTTPS client` | HTTP 레지스트리에 HTTPS로 접속함 | 노드에 HTTP로 등록 |
 | `no matching manifest for linux/amd64` | 노드 CPU용 이미지가 없음 | `--platform`을 맞춰 다시 빌드 |

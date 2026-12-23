@@ -60,7 +60,7 @@ import Term from '@site/src/components/Term';
 
 규칙 쪽의 대표가 <Term>sliding window</Term>입니다. [KV 캐시](./kv-cache.md)에서 본 것처럼 최근 \(W\) token만 읽습니다. Longformer(Beltagy 외, 2020)는 이 window에 일부 token만 전체를 보는 global attention을 섞어서 비용이 길이에 선형으로 늘게 했다고 보고했습니다. 값싸고 단순하지만 window 밖에 있는 중요한 token은 그 <Term>층</Term>에서 읽지 못합니다.
 
-내용 쪽은 필요한 token이 어디 있든 닿을 수 있습니다. 대신 "무엇이 필요한가"를 알아내는 계산이 한 번 더 듭니다. DSA가 이 갈래입니다.
+내용 쪽은 필요한 token이 어디 있든 읽을 수 있습니다. 대신 "무엇이 필요한가"를 알아내는 계산이 한 번 더 듭니다. DSA가 이 갈래입니다.
 
 ## 동작 방식
 

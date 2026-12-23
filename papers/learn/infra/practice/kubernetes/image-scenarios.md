@@ -24,7 +24,7 @@ import Term from '@site/src/components/Term';
 | 파일을 쿠버네티스 노드에 넣기 | 노드 | `ctr -n k8s.io images import` |
 | 노드에 있는 이미지 보기 | 노드 | `crictl images` |
 | 노드의 이미지를 파일로 꺼내기 | 노드 | `ctr -n k8s.io images export` |
-| 레지스트리끼리 복사하기 | 두 곳에 닿는 PC | `skopeo copy` |
+| 레지스트리끼리 복사하기 | 두 곳에 접근 가능한 PC | `skopeo copy` |
 | 새 이미지로 배포하기 | `kubectl`이 되는 PC | `kubectl set image` |
 
 옵션은 [Docker](../docker.md#이미지-빌드와-배포), [containerd](./containerd.md#이미지-직접-넣고-빼기-ctr), [kubectl 명령어](./kubectl.md#적용과-수정)에서 명령별로 볼 수 있습니다.
@@ -59,7 +59,7 @@ kubectl rollout undo deploy/<DEPLOYMENT_NAME> -n <NAMESPACE>
 <details className="command">
 <summary>폐쇄망 노드에 파일로 넣기</summary>
 
-<Term>노드</Term>가 레지스트리에 닿지 않을 때 이미지를 tar 파일로 옮깁니다. 이미지는 넣은 노드에만 생기므로 <Term>파드</Term>가 뜰 수 있는 모든 노드에 넣습니다.
+<Term>노드</Term>가 레지스트리에 접근할 수 없을 때 이미지를 tar 파일로 옮깁니다. 이미지는 넣은 노드에만 생기므로 <Term>파드</Term>가 뜰 수 있는 모든 노드에 넣습니다.
 
 ```bash
 # 1. 개발 PC: 노드의 CPU를 확인하고 맞춰 빌드한다

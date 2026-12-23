@@ -144,7 +144,7 @@ GET _cluster/allocation/explain
 
 남은 노드가 두 대뿐인데 하나는 이미 같은 shard를 갖고 있고 다른 하나는 디스크가 차서 replica를 놓을 곳이 없습니다. 처치는 `data-2`를 되살리는 것이고 그와 별개로 `data-1`의 디스크를 확보해야 합니다. 노드가 잠깐 빠졌다 돌아오는 경우를 위해 Elasticsearch는 노드가 나간 뒤 1분 동안 replica를 새로 만들지 않고 기다립니다(`delayed_unassigned_shards`에 잡힘). 그 사이 돌아오면 데이터를 처음부터 복사하지 않습니다.
 
-할당이 실패를 거듭하면 Elasticsearch는 몇 번 재시도한 뒤 멈춥니다. 이때 `unassigned.reason`은 `ALLOCATION_FAILED`이고 explain에 재시도 한도에 닿았다는 문구가 나옵니다. 원인을 고친 다음 다시 시도하게 합니다.
+할당이 실패를 거듭하면 Elasticsearch는 몇 번 재시도한 뒤 멈춥니다. 이때 `unassigned.reason`은 `ALLOCATION_FAILED`이고 explain에 재시도 한도에 도달했다는 문구가 나옵니다. 원인을 고친 다음 다시 시도하게 합니다.
 
 ```json
 POST _cluster/reroute?retry_failed
@@ -319,7 +319,7 @@ heap이 모자라기 직전에는 <Term>circuit breaker</Term>가 요청을 먼�
 
 1. 넓게 보고 좁힘: `_cluster/health` → `_cat/nodes`·`_health_report` → 스레드 풀 → 개별 질의
 2. red·yellow는 `_cat/shards`로 고르고 `_cluster/allocation/explain`으로 노드별 거절 이유를 읽음
-   - 노드가 나간 뒤 1분은 기다림. 재시도 한도에 닿으면 원인 해결 뒤 `reroute?retry_failed`
+   - 노드가 나간 뒤 1분은 기다림. 재시도 한도에 도달하면 원인 해결 뒤 `reroute?retry_failed`
    - primary를 잃으면 스냅샷 복원과 원본 재색인이 먼저
 3. 디스크 watermark 85%·90%·95%. 95%에서 쓰기 차단, 90% 아래로 내려오면 자동 해제
 4. 429는 bulk 항목별로 옴. backoff 재시도, `_cat/thread_pool`로 넘친 노드를 찾아 쓰기를 나눔

@@ -36,7 +36,7 @@ import Term from '@site/src/components/Term';
 | 2 | <Term>JSON mode</Term> | 파싱되는 JSON. 필드 이름과 타입은 보장 안 됨 |
 | 3 | schema를 주는 structured outputs | JSON이 schema를 따름. tool call이면 `strict: true` |
 
-2단계는 OpenAI 문서의 설명입니다. JSON mode는 출력이 "valid and parses without errors"임만 보장하고 특정 schema를 따르는지는 보장하지 않습니다. 같은 문서가 JSON을 내라고 대화 안에서 따로 지시해야 하고 그렇지 않으면 token 한도에 닿을 때까지 이어질 수 있다고 적으며 가능하면 JSON mode 대신 structured outputs를 쓰라고 권합니다. 3단계는 Anthropic에서 `output_config.format`(응답 형식)과 tool 정의의 `strict: true`(tool 인자)로 켭니다. OpenAI에서는 `json_schema`와 `strict: true`입니다. Google도 schema를 주는 방식이 있고 설정 이름은 문서를 확인하세요.
+2단계는 OpenAI 문서의 설명입니다. JSON mode는 출력이 "valid and parses without errors"임만 보장하고 특정 schema를 따르는지는 보장하지 않습니다. 같은 문서가 JSON을 내라고 대화 안에서 따로 지시해야 하고 그렇지 않으면 token 한도에 도달할 때까지 이어질 수 있다고 적으며 가능하면 JSON mode 대신 structured outputs를 쓰라고 권합니다. 3단계는 Anthropic에서 `output_config.format`(응답 형식)과 tool 정의의 `strict: true`(tool 인자)로 켭니다. OpenAI에서는 `json_schema`와 `strict: true`입니다. Google도 schema를 주는 방식이 있고 설정 이름은 문서를 확인하세요.
 
 ## 동작 방식
 
@@ -111,7 +111,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
 
 `call_llm`은 prompt를 받아 응답 문자열을 돌려주는 함수입니다. `{"priority": "high"}`가 오면 정수가 아니라는 오류를 붙여 다시 부르고 괄호가 닫히지 않은 JSON도 같은 길로 잡힙니다. 서버가 형식을 강제하더라도 이 겹은 지우지 않습니다. 아래 "정리"에서 그 까닭을 봅니다.
 
-잘림과 거절은 응답의 `stop_reason`(Anthropic 응답이 멈춘 이유)으로 알 수 있습니다. 정상 종료는 `end_turn`, 한도에 닿아 잘리면 `max_tokens`, 모델이 응답을 거절하면 `refusal`입니다.
+잘림과 거절은 응답의 `stop_reason`(Anthropic 응답이 멈춘 이유)으로 알 수 있습니다. 정상 종료는 `end_turn`, 한도에 도달해 잘리면 `max_tokens`, 모델이 응답을 거절하면 `refusal`입니다.
 
 ## schema 제약
 
@@ -123,7 +123,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
 | OpenAI | 모든 필드를 `required`로 두고 `additionalProperties: false`를 써야 함. 속성 최대 5,000개, 중첩 최대 10단계. `allOf`, `not`, `if`/`then`/`else` 같은 합성 키워드 미지원. 최상위는 object여야 하고 `anyOf`를 쓰지 못함. |
 | Google | 지원 타입과 키워드를 문서가 열거함. `minLength`, `maxLength`, `uniqueItems` 등은 constrained decoding에서 적용되지 않고 오류 없이 제거됨(`minItems`, `maxItems`는 적용). 총 상태 수, 분기, 중첩 깊이 한도를 넘으면 `400 INVALID_ARGUMENT`. |
 
-지연도 같은 곳에서 옵니다. 문법은 "지금까지 쓴 글이 어느 상태인지"를 따라가며 허용 token을 정하므로, schema가 복잡할수록 이 상태가 많아져 컴파일이 오래 걸리고 위 표의 한도에 닿기 쉽습니다. Anthropic은 처음 쓰는 schema는 grammar를 컴파일하는 동안 지연이 더 생기고 컴파일된 grammar는 마지막 사용 후 24시간 캐시된다고 적습니다. schema 구조나(tool과 함께 쓸 때) tool 집합을 바꾸면 캐시가 무효화되고 `name`이나 `description`만 바꾸는 것은 무효화하지 않습니다. OpenAI도 어떤 schema든 첫 요청은 지연이 더 있다고 적습니다.
+지연도 같은 곳에서 옵니다. 문법은 "지금까지 쓴 글이 어느 상태인지"를 따라가며 허용 token을 정하므로, schema가 복잡할수록 이 상태가 많아져 컴파일이 오래 걸리고 위 표의 한도에 도달하기 쉽습니다. Anthropic은 처음 쓰는 schema는 grammar를 컴파일하는 동안 지연이 더 생기고 컴파일된 grammar는 마지막 사용 후 24시간 캐시된다고 적습니다. schema 구조나(tool과 함께 쓸 때) tool 집합을 바꾸면 캐시가 무효화되고 `name`이나 `description`만 바꾸는 것은 무효화하지 않습니다. OpenAI도 어떤 schema든 첫 요청은 지연이 더 있다고 적습니다.
 
 ## 정리
 
@@ -145,7 +145,7 @@ def ask_with_retry(call_llm, prompt, tries=3):
 
 <Quiz items={[
   {ask: 'JSON mode로 호출했고 응답이 json.loads에 한 번에 성공했습니다. 이 JSON이 내가 정한 schema를 따른다고 믿어도 되나요?', opts: ['된다. 유효한 JSON이면 schema에 맞게 만든 것이다', '안 된다. JSON mode는 파싱 가능함만 보장하고 필드와 타입은 보장하지 않는다', '안 된다. 대신 99% 이상은 맞는다'], ans: 1, why: 'OpenAI 문서는 JSON mode가 출력이 유효하고 오류 없이 파싱됨을 보장하되 특정 schema를 따르는지는 보장하지 않는다고 설명합니다. schema 준수는 schema를 주는 structured outputs의 몫입니다. 셋째 보기의 수치는 이 문서에서 확인한 근거가 없습니다.'},
-  {ask: 'strict 모드를 켠 tool call에서 stop_reason이 max_tokens로 왔습니다. input을 그대로 함수에 넘겨도 되나요?', opts: ['된다. strict는 항상 schema를 보장한다', '안 된다. 잘리면 JSON이 닫히지 않아 schema와 맞지 않을 수 있다', '된다. 잘린 부분은 서버가 알아서 채운다'], ans: 1, why: '강제는 token을 고르는 동안만 작동하고, 한도에 닿아 멈추면 출력이 불완전할 수 있습니다. 종료 사유를 먼저 확인하고 max_tokens를 올려 다시 부르거나 검증에서 걸러야 합니다.'},
+  {ask: 'strict 모드를 켠 tool call에서 stop_reason이 max_tokens로 왔습니다. input을 그대로 함수에 넘겨도 되나요?', opts: ['된다. strict는 항상 schema를 보장한다', '안 된다. 잘리면 JSON이 닫히지 않아 schema와 맞지 않을 수 있다', '된다. 잘린 부분은 서버가 알아서 채운다'], ans: 1, why: '강제는 token을 고르는 동안만 작동하고, 한도에 도달해 멈추면 출력이 불완전할 수 있습니다. 종료 사유를 먼저 확인하고 max_tokens를 올려 다시 부르거나 검증에서 걸러야 합니다.'},
 ]} />
 
 ## 영상으로 보기

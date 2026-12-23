@@ -103,7 +103,7 @@ kafka-topics.sh --bootstrap-server kafka:9092 --create --topic docs.ingest \
   --config compression.type=zstd
 ```
 
-`retention.bytes`는 시간과 함께 쓰는 안전장치입니다. partition마다 2GB로 두면 6개 partition × 2GB = 12GB를 한 벌의 상한으로 둘 수 있고, 둘 중 먼저 닿는 기준으로 지웁니다. topic 전체 크기가 아니라 partition 하나의 크기라는 점을 자주 틀립니다. 본문은 글자라서 압축이 잘 되는 편이니 `compression.type`을 주면 위 숫자보다 적게 씁니다. 얼마나 줄지는 데이터마다 다르니 `kafka-log-dirs.sh`로 실제 크기를 재서 계산을 고칩니다.
+`retention.bytes`는 시간과 함께 쓰는 안전장치입니다. partition마다 2GB로 두면 6개 partition × 2GB = 12GB를 한 벌의 상한으로 둘 수 있고, 둘 중 먼저 도달하는 기준으로 지웁니다. topic 전체 크기가 아니라 partition 하나의 크기라는 점을 자주 틀립니다. 본문은 글자라서 압축이 잘 되는 편이니 `compression.type`을 주면 위 숫자보다 적게 씁니다. 얼마나 줄지는 데이터마다 다르니 `kafka-log-dirs.sh`로 실제 크기를 재서 계산을 고칩니다.
 
 ## compact topic: 문서의 최신 상태
 

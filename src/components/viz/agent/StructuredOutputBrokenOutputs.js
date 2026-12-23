@@ -69,7 +69,7 @@ const ROWS = [
     ok: false,
     head: 'JSON 파싱 예외',
     why: 'max_tokens에서 잘림',
-    tipText: '모델이 쓸 수 있는 최대 token 수(max_tokens)에 닿아 끝 괄호를 쓰기 전에 멈춘 글입니다.',
+    tipText: '모델이 쓸 수 있는 최대 token 수(max_tokens)에 도달해 끝 괄호를 쓰기 전에 멈춘 글입니다.',
     tipRes: '괄호가 닫히지 않아서 JSON으로 읽을 수 없습니다.',
   },
 ];

@@ -154,7 +154,7 @@ export default function ServicePortChain() {
             h={boxH}
             lines={['내 터미널', 'localhost:18183']}
             color="var(--vb)"
-            tip={tipProps('kubectl을 쓰는 운영 서버의 터미널입니다. 다른 터미널에서 curl http://localhost:18183/health 처럼 부릅니다. 이 서버는 클러스터 안이 아니라서 ClusterIP나 Service 이름으로는 닿지 않습니다.')}
+            tip={tipProps('kubectl을 쓰는 운영 서버의 터미널입니다. 다른 터미널에서 curl http://localhost:18183/health 처럼 부릅니다. 이 서버는 클러스터 안이 아니라서 ClusterIP나 Service 이름으로는 접근할 수 없습니다.')}
           />
           <Box
             x={M_X}

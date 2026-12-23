@@ -4,7 +4,7 @@ export default {
   'topic': 'topic: Kafka에서 메시지를 모아 두는 이름 붙은 로그입니다. 데이터베이스의 테이블처럼 용도별로 나눕니다. 예: 문서 변경 이벤트는 docs.ingest, 처리에 실패한 이벤트는 docs.ingest.dlq.',
   'Kafka partition': 'partition(Kafka): topic을 나눈 조각으로, 끝에 덧붙이기만 하는 독립된 로그입니다. 순서는 partition 안에서만 지켜지고, 한 consumer group 안에서 partition 하나는 컨슈머 하나만 읽습니다. 예: partition 6개면 컨슈머 6개가 동시에 읽을 수 있습니다.',
   'offset': 'offset: partition 안에서 메시지마다 붙는 일련번호입니다. partition마다 0부터 시작해 하나씩 늘어나며, 컨슈머는 "다음에 읽을 offset"을 기록해 이어 읽습니다. 예: docs.ingest 5번 partition의 offset 2.',
-  '로그 세그먼트': '로그 세그먼트(log segment): partition 로그를 일정 크기나 기간마다 잘라 둔 파일 묶음입니다. 기본값은 1GiB 또는 7일 중 먼저 닿는 쪽이고, 오래된 데이터는 세그먼트 단위로 통째로 지웁니다. 파일 이름의 숫자는 그 파일에 든 첫 메시지의 offset입니다.',
+  '로그 세그먼트': '로그 세그먼트(log segment): partition 로그를 일정 크기나 기간마다 잘라 둔 파일 묶음입니다. 기본값은 1GiB 또는 7일 중 먼저 도달하는 쪽이고, 오래된 데이터는 세그먼트 단위로 통째로 지웁니다. 파일 이름의 숫자는 그 파일에 든 첫 메시지의 offset입니다.',
   'retention': 'retention(보관 기간): Kafka가 메시지를 지우지 않고 남겨 두는 기간이나 크기 한도입니다. 읽었는지와 상관없이 이 한도를 넘어야 지워집니다. 기본은 7일(retention.ms 604800000)이고 크기 한도는 없습니다.',
   '컨슈머 그룹': '컨슈머 그룹(consumer group): 같은 group.id를 쓰는 컨슈머들의 묶음입니다. 그룹 안에서 partition을 나눠 맡고, partition마다 어디까지 처리했는지(offset)를 따로 기록합니다. 그룹이 다르면 같은 메시지를 각자 읽습니다.',
   'delivery callback': 'delivery callback: 프로듀서가 메시지 하나의 전송 결과를 알려 주려고 부르는 함수입니다. 성공이면 들어간 partition과 offset을, 최종 실패면 오류를 넘깁니다. confluent-kafka에서는 poll()이나 flush()를 불러야 실행됩니다.',

@@ -96,7 +96,7 @@ export default function BoostingStumpLimit() {
           </g>
 
           {/* 막대그래프: 문턱마다 맞히는 개수 */}
-          <g {...tipProps('열 점을 모두 맞히는 경우의 막대 높이(10)입니다. 문턱 하나로는 어디에 두어도 여기에 닿지 못합니다.')}>
+          <g {...tipProps('열 점을 모두 맞히는 경우의 막대 높이(10)입니다. 문턱 하나로는 어디에 두어도 여기에 도달하지 못합니다.')}>
             <line x1={14} y1={topY} x2={W - 14} y2={topY} stroke={CBAD} strokeWidth={1.2} strokeDasharray="5 4" />
             <line x1={14} y1={topY} x2={W - 14} y2={topY} stroke="transparent" strokeWidth={12} pointerEvents="stroke" />
           </g>

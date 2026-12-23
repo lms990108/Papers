@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// ingest-api(node1)가 http://agent-api:18081 로 연결할 때 첫 패킷(SYN)이 node2의 agent-api 파드에 닿고 응답이 돌아오기까지를
+// ingest-api(node1)가 http://agent-api:18081 로 연결할 때 첫 패킷(SYN)이 node2의 agent-api 파드에 도착하고 응답이 돌아오기까지를
 // 한 걸음씩 따라가는 그림. CNI는 Flannel의 VXLAN 백엔드, kube-proxy는 iptables 모드라고 가정한다.
 // 걸음마다 지금 패킷이 있는 곳(정류장)을 칠하고, 그림 아래 표에 안쪽 패킷(파드가 보낸 것)과 바깥 헤더(VXLAN)를 보여 준다.
 // 주소: ingest-api 10.244.1.5, agent-api 10.244.2.8, Service ClusterIP 10.96.12.40, CoreDNS 10.96.0.10,

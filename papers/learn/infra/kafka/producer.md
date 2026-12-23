@@ -43,7 +43,7 @@ def ingest(event: Event):
 
 ## produce()가 하는 일
 
-메시지 하나가 브로커에 닿기까지 프로듀서 안에서는 이런 일이 일어납니다.
+메시지 하나가 브로커에 전달되기까지 프로듀서 안에서는 이런 일이 일어납니다.
 
 1. **직렬화**: key와 value를 바이트로 바꿉니다. confluent-kafka는 이미 바이트나 문자열을 받으므로 JSON 변환은 앱이 합니다.
 2. **partition 고르기**: key의 해시로 partition 번호를 정합니다(→ [Kafka 구조](./kafka-basics.md#key로-partition-정하기)).

@@ -17,7 +17,7 @@ export default {
   'token filter': 'token filter(토큰 필터): 잘린 token을 고치거나 버리거나 더하는 단계입니다. 적은 순서대로 적용됩니다. 예: lowercase는 HR을 hr로 바꾸고, nori_part_of_speech는 조사를 버리고, synonym_graph는 동의어를 덧붙입니다.',
   'multi-field': 'multi-field(멀티 필드): 한 값을 서로 다른 방식으로 두 번 이상 색인하는 하위 필드입니다. 문서에는 한 번만 넣어도 ES가 모든 하위 필드에 함께 넣습니다. 예: title은 text로 검색하고 title.raw는 keyword로 정렬합니다.',
   'dynamic mapping': 'dynamic mapping(동적 매핑): 매핑에 없는 필드가 들어오면 ES가 값 모양을 보고 타입을 추측해 매핑에 추가하는 기능입니다. 기본으로 켜져 있습니다. 예: "10"처럼 따옴표로 온 숫자는 text와 keyword가 되어 숫자 비교가 안 됩니다.',
-  'mapping explosion': 'mapping explosion(매핑 폭발): 이벤트마다 새 키가 들어와 필드 수가 끝없이 늘어나는 현상입니다. 필드 정의가 클러스터 상태에 쌓여 느려지고, 기본 상한 1,000개에 닿으면 색인이 거절됩니다. 예: 사람 ID를 키로 쓰는 객체가 들어오면 사람 수만큼 필드가 생깁니다.',
+  'mapping explosion': 'mapping explosion(매핑 폭발): 이벤트마다 새 키가 들어와 필드 수가 끝없이 늘어나는 현상입니다. 필드 정의가 클러스터 상태에 쌓여 느려지고, 기본 상한 1,000개에 도달하면 색인이 거절됩니다. 예: 사람 ID를 키로 쓰는 객체가 들어오면 사람 수만큼 필드가 생깁니다.',
   'Query DSL': 'Query DSL: Elasticsearch에 검색 조건을 JSON으로 적어 보내는 형식입니다. 조건을 겹겹이 묶고 점수, 정렬, 페이지, 하이라이트, 집계를 한 요청에 담습니다. 예: bool 안에 must로 본문 검색, filter로 카테고리 조건을 넣습니다.',
   'bool query': 'bool query: 여러 조건을 must(AND, 점수), should(OR, 점수), filter(AND, 점수 없음), must_not(제외) 네 칸에 나눠 담는 쿼리입니다. must나 filter가 있으면 should는 기본으로 맞지 않아도 되는 가산점이 됩니다. 예: filter에 카테고리, must에 본문 match를 넣습니다.',
   'search_after': 'search_after: 정렬된 결과에서 앞 페이지 마지막 문서의 정렬 값을 넘겨 그다음부터 가져오는 페이지 넘기기 방식입니다. shard마다 size개만 보내면 되어 깊은 페이지도 비용이 같습니다. 예: updated_at 내림차순 목록의 501번째 페이지도 shard마다 10개만 읽습니다.',

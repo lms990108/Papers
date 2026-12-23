@@ -77,7 +77,7 @@ harness   함수를 실행하고 {"remaining": 7}을 context에 붙여 모델을
 
 1. tool calling은 모델이 인자를 만드는 일
    - 모델은 `search(query="연차 일수")` 같은 호출을 글로 출력할 뿐이고, 실행·결과 붙이기·모델 재호출은 harness가 함
-   - 루프는 도구 호출 없이 답할 때, <Term>최대 단계 수</Term>나 비용 예산에 닿을 때, 사람 승인을 기다릴 때 끝남. 최대 단계 수는 반드시 둠
+   - 루프는 도구 호출 없이 답할 때, <Term>최대 단계 수</Term>나 비용 예산에 도달할 때, 사람 승인을 기다릴 때 끝남. 최대 단계 수는 반드시 둠
    - 호출 규격과 도구 정의 쓰는 법은 → [도구 호출](./tool-calling.md), 인자가 깨지는 문제는 → [구조화 출력](./structured-output.md)
 2. MCP는 에이전트와 도구, <Term>A2A</Term>는 에이전트와 에이전트를 이음
    - MCP(Model Context Protocol): Anthropic이 2024년 11월 공개한 개방형 프로토콜. 서버 하나를 붙이면 도구마다 연동 코드를 새로 짜지 않아도 됨. 구조와 보안은 → [MCP](./mcp.md). 2025년 12월 Linux Foundation 산하 Agentic AI Foundation으로 이관

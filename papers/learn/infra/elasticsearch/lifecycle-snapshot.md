@@ -343,7 +343,7 @@ GET _cat/shards/restored-docs-v1?v&h=index,shard,prirep,state,node
 <details>
 <summary>더 깊이: rollover의 다른 조건, 복원할 수 있는 버전, 스냅샷에 들어가지 않는 것, 참고한 문서</summary>
 
-**rollover 조건 전체.** `max_*` 조건은 `max_age`, `max_docs`, `max_primary_shard_size`, `max_primary_shard_docs`, `max_size`(deprecated, `max_primary_shard_size`를 권장)가 있고 하나만 차도 넘어갑니다. 정책에는 `max_*`가 최소 하나 있어야 합니다. `min_*` 조건(`min_age`, `min_docs`, `min_primary_shard_size` 등)은 모두 차야 넘어갑니다. 빈 인덱스도 넘기고 싶으면 `"min_docs": 0`을 적습니다. 조건을 하나도 적지 않아도 shard 하나가 2억 건에 닿으면 넘어가는데, 보통은 그 전에 50GB에 닿습니다.
+**rollover 조건 전체.** `max_*` 조건은 `max_age`, `max_docs`, `max_primary_shard_size`, `max_primary_shard_docs`, `max_size`(deprecated, `max_primary_shard_size`를 권장)가 있고 하나만 차도 넘어갑니다. 정책에는 `max_*`가 최소 하나 있어야 합니다. `min_*` 조건(`min_age`, `min_docs`, `min_primary_shard_size` 등)은 모두 차야 넘어갑니다. 빈 인덱스도 넘기고 싶으면 `"min_docs": 0`을 적습니다. 조건을 하나도 적지 않아도 shard 하나가 2억 건에 도달하면 넘어가는데, 보통은 그 전에 50GB에 도달합니다.
 
 **alias 기반 rollover.** data stream 이전 방식으로, 이름이 `rag-query-logs-000001`처럼 `-숫자`로 끝나는 인덱스와 쓰기용 alias를 두고 `index.lifecycle.rollover_alias`에 alias 이름을 적습니다. 같은 `_id`로 덮어쓰기가 필요한 시계열 데이터라면 data stream 대신 이 방식을 씁니다.
 

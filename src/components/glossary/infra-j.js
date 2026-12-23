@@ -12,7 +12,7 @@ export default {
   'nftables': 'nftables: iptables의 후속인 리눅스 패킷 필터 도구입니다. kube-proxy의 nftables 모드는 v1.33에서 GA가 되었고 커널 5.13 이상이 필요하며, 나중에 기본값이 될 예정입니다. 예: nft list table ip kube-proxy로 규칙을 봅니다.',
   'IPVS': 'IPVS(IP Virtual Server): 리눅스 커널의 L4 로드밸런서로, kube-proxy 모드 중 하나였습니다. Service 기능을 다 맞추지 못해 v1.35에서 deprecated 되었고 nftables로 옮기라는 것이 공식 권고입니다. 예: kube-proxy 설정의 mode: ipvs.',
   'DNAT': 'DNAT(Destination NAT): 패킷의 목적지 주소를 바꾸는 NAT입니다. kube-proxy는 보내는 쪽 노드에서 Service IP를 고른 파드 IP로 DNAT합니다. 예: 10.96.12.40:18081 → 10.244.2.8:18081.',
-  'conntrack': 'conntrack(connection tracking): 커널이 지나가는 연결마다 주소 바꿈을 기억해 두는 표입니다. 같은 연결의 다음 패킷은 같은 파드로 가고, 응답은 원래 주소로 되돌려집니다. 예: 응답의 출발지 10.244.2.8이 10.96.12.40으로 바뀌어 클라이언트에 닿습니다.',
+  'conntrack': 'conntrack(connection tracking): 커널이 지나가는 연결마다 주소 바꿈을 기억해 두는 표입니다. 같은 연결의 다음 패킷은 같은 파드로 가고, 응답은 원래 주소로 되돌려집니다. 예: 응답의 출발지 10.244.2.8이 10.96.12.40으로 바뀌어 클라이언트에 전달됩니다.',
   'Corefile': 'Corefile: CoreDNS의 설정 파일로, 쿠버네티스에서는 kube-system의 ConfigMap coredns에 들어 있습니다. 블록마다 받는 도메인과 플러그인(kubernetes, forward, cache 등)을 적습니다. 예: corp.internal:53 블록을 더해 사내 도메인만 사내 DNS로 보냅니다.',
   'NetworkPolicy': 'NetworkPolicy(네트워크 정책): label로 고른 파드에 어떤 파드·namespace·IP 범위의 연결을 허용할지 적는 L3·L4 규칙입니다. 정책이 파드를 고르면 그 방향은 허용한 것만 통하고, 집행은 CNI가 합니다. 예: agent-api의 18081은 ingest-api에서만 받게 합니다.',
   'ingress': 'ingress(들어오는 쪽): NetworkPolicy에서 파드로 들어오는 연결의 방향입니다. 클러스터 입구 API인 Ingress와 이름만 같고 다른 것입니다. 예: policyTypes: [Ingress]는 들어오는 연결만 제한합니다.',

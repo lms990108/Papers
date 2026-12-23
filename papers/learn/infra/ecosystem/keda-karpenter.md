@@ -344,7 +344,7 @@ index-worker의 파드 template에는 이 노드로 가도록 두 줄을 더합�
 
 ## 시험에서는
 
-KEDA, Karpenter, Cluster Autoscaler는 CKA·CKAD 범위가 아닙니다. 2026년 12월 기준 CNCF 커리큘럼(쿠버네티스 v1.37)에서 CKA의 "Configure workload autoscaling"은 기본 HPA를 뜻하므로 [오토스케일링](../workloads/autoscaling.md)을 봅니다. 이 페이지에서 시험과 닿는 부분은 PDB와 노드 비우기입니다. kubeadm 업그레이드 문제에서 노드를 drain할 때 PDB 때문에 멈추는 장면이 나올 수 있습니다.
+KEDA, Karpenter, Cluster Autoscaler는 CKA·CKAD 범위가 아닙니다. 2026년 12월 기준 CNCF 커리큘럼(쿠버네티스 v1.37)에서 CKA의 "Configure workload autoscaling"은 기본 HPA를 뜻하므로 [오토스케일링](../workloads/autoscaling.md)을 봅니다. 이 페이지에서 시험과 관련된 부분은 PDB와 노드 비우기입니다. kubeadm 업그레이드 문제에서 노드를 drain할 때 PDB 때문에 멈추는 장면이 나올 수 있습니다.
 
 ```bash
 # PDB를 명령으로 만들기

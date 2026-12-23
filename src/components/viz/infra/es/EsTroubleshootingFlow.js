@@ -141,7 +141,7 @@ export default function EsTroubleshootingFlow() {
           <Edge x1={cx(0)} y1={R3 + 40} x2={cx(0)} y2={R4 + 18} />
           <Node x={COL_X[0]} y={R4 + 18} w={CW} h={46} label="노드별 decider" sub="same_shard · disk…" color={red} kind="cond" tipProps={tipProps} tip="node_allocation_decisions의 deciders를 읽습니다. same_shard는 정상적인 거절이고, disk_threshold·filter·max_retry가 손볼 대상입니다." />
           <Edge x1={cx(0)} y1={R4 + 64} x2={cx(0)} y2={R5 + 20} />
-          <Node x={COL_X[0]} y={R5 + 20} w={CW} h={58} label="노드 복구" sub="디스크 확보 · retry" color={red} kind="cause" tipProps={tipProps} tip="빠진 노드를 되살리거나 디스크를 확보하고, 재시도 한도에 닿았으면 원인을 고친 뒤 POST _cluster/reroute?retry_failed. primary를 잃었으면 스냅샷 복원이 먼저입니다." />
+          <Node x={COL_X[0]} y={R5 + 20} w={CW} h={58} label="노드 복구" sub="디스크 확보 · retry" color={red} kind="cause" tipProps={tipProps} tip="빠진 노드를 되살리거나 디스크를 확보하고, 재시도 한도에 도달했으면 원인을 고친 뒤 POST _cluster/reroute?retry_failed. primary를 잃었으면 스냅샷 복원이 먼저입니다." />
 
           {/* B·C·D 공통 */}
           <Node x={COL_X[1]} y={R2} w={COL_X[3] + CW - COL_X[1]} h={34} label="_cat/nodes · _health_report" sub="heap · cpu · disk 를 노드별로" color={BASE} kind="cmd" tipProps={tipProps} tip="노드마다 heap.percent, cpu, load, disk.used_percent를 한눈에 봅니다. 한 노드만 튀는지, 모두 높은지가 다음 갈림길입니다. ram.percent가 99%인 것은 page cache라 정상입니다." />

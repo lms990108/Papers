@@ -3,7 +3,7 @@ import {Viz, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
 // ingest-api가 agent-api를 파드 IP로 부를 때(위)와 Service 이름으로 부를 때(아래)를 비교하는 정적 그림.
-// 위: 설정에 적어 둔 IP의 파드는 재배포로 지워졌고, 새 파드는 다른 IP를 받아 요청이 닿지 않는다.
+// 위: 설정에 적어 둔 IP의 파드는 재배포로 지워졌고, 새 파드는 다른 IP를 받아 요청이 전달되지 않는다.
 // 아래: 고정 이름과 ClusterIP를 가진 Service가 EndpointSlice의 현재 파드 IP 목록 중 하나로 요청을 넘긴다.
 // 색: 호출하는 쪽 파랑(--va), 지워진 파드 빨강(--vbad), 지금 있는 파드 초록(--vok), Service 보라(--vc).
 
@@ -86,7 +86,7 @@ export default function ServicePodIpChange() {
   return (
     <Viz
       title="agent-api를 파드 IP로 부를 때와 Service 이름으로 부를 때"
-      caption="위: 설정에 파드 IP를 적어 두면 agent-api가 재배포될 때 그 파드는 지워지고 새 파드는 다른 IP를 받아서 요청이 닿지 않습니다. 아래: Service agent-api는 이름과 ClusterIP가 바뀌지 않고, 지금 떠 있는 파드의 IP 목록(EndpointSlice)을 따라가며 그중 하나로 요청을 넘깁니다. IP는 설명을 위한 예입니다."
+      caption="위: 설정에 파드 IP를 적어 두면 agent-api가 재배포될 때 그 파드는 지워지고 새 파드는 다른 IP를 받아서 요청이 전달되지 않습니다. 아래: Service agent-api는 이름과 ClusterIP가 바뀌지 않고, 지금 떠 있는 파드의 IP 목록(EndpointSlice)을 따라가며 그중 하나로 요청을 넘깁니다. IP는 설명을 위한 예입니다."
     >
       <div className={s.tipWrap}>
         <svg

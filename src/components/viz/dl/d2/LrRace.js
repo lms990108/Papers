@@ -13,7 +13,7 @@ const GAP = 13;
 const LRS = [
   {e: 0.01, c: 'var(--va)', tip: '걸음마다 정답까지 남은 거리에 0.98이 곱해져서 한 걸음에 2%만 줄어듭니다. 열 걸음 뒤에도 거리가 80% 넘게 남습니다.'},
   {e: 0.1, c: 'var(--vok)', tip: '걸음마다 정답까지 남은 거리에 0.8이 곱해집니다. 조금씩 줄어서 열 걸음에 3 가까이 갑니다.'},
-  {e: 0.5, c: 'var(--vc)', tip: '걸음마다 곱해지는 값이 0이라 한 걸음에 w = 3에 닿고 그대로 머뭅니다.'},
+  {e: 0.5, c: 'var(--vc)', tip: '걸음마다 곱해지는 값이 0이라 한 걸음에 w = 3에 도달하고 그대로 머뭅니다.'},
   {e: 1, c: 'var(--vb)', tip: '걸음마다 곱해지는 값이 −1이라, 3을 지나 반대쪽 같은 거리로 건너갑니다. 0과 6을 오가며 오차가 줄지 않습니다.'},
   {e: 1.1, c: 'var(--vbad)', tip: '걸음마다 곱해지는 값이 −1.2라 건널 때마다 더 멀리 넘어갑니다. 발산하는 모습입니다.'},
 ];
@@ -66,14 +66,14 @@ export default function LrRace() {
   return (
     <Viz
       title="학습률 다섯 개로 달리기"
-      caption="모두 w = 0에서 시작해 목표 3을 향합니다. 재생을 누르면 다섯 선이 같은 걸음 수로 함께 달리고, 어느 선이 3에 먼저 닿고 어느 선이 튀는지 보입니다. 선 끝의 글자가 학습률 ε입니다. 그림 범위(−4에서 11)를 벗어나는 값은 가장자리에 붙여 그립니다."
+      caption="모두 w = 0에서 시작해 목표 3을 향합니다. 재생을 누르면 다섯 선이 같은 걸음 수로 함께 달리고, 어느 선이 3에 먼저 도달하고 어느 선이 튀는지 보입니다. 선 끝의 글자가 학습률 ε입니다. 그림 범위(−4에서 11)를 벗어나는 값은 가장자리에 붙여 그립니다."
     >
       <Controls>
         <Btn on={playing} onClick={onPlay}>{playing ? '일시정지' : n >= NSTEP ? '다시 달리기' : n === 0 ? '재생' : '이어서'}</Btn>
       </Controls>
       <div className={s.tipWrap} style={{overflowX: 'auto'}}>
         <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} style={{minWidth: 440}} role="img" aria-label="학습률별 w 값의 변화">
-          <g {...tipProps('정답 w = 3입니다. 오차 (w − 3)²이 0이 되는 값이고, 선이 이 높이에 닿으면 도착입니다. 이 예에서만 미리 아는 값입니다.')}>
+          <g {...tipProps('정답 w = 3입니다. 오차 (w − 3)²이 0이 되는 값이고, 선이 이 높이에 도달하면 도착입니다. 이 예에서만 미리 아는 값입니다.')}>
             <line x1={40} y1={py(3)} x2={W - 70} y2={py(3)} stroke="var(--vok)" strokeDasharray="5 4" />
             <line x1={40} y1={py(3)} x2={W - 70} y2={py(3)} stroke="transparent" strokeWidth={12} pointerEvents="stroke" />
             <text x={44} y={py(3) - 5} className={s.ts} style={{fill: 'var(--vok)'}}>목표 3</text>

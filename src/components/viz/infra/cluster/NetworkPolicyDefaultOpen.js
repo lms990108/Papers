@@ -2,7 +2,7 @@ import React from 'react';
 import {Viz, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// NetworkPolicy가 하나도 없을 때 agent-api에 닿을 수 있는 연결을 그린 정적 그림.
+// NetworkPolicy가 하나도 없을 때 agent-api에 접근할 수 있는 연결을 그린 정적 그림.
 // 필요한 연결(초록 실선): ingest-api → agent-api, agent-api → vector-db.
 // 필요 없지만 열려 있는 연결(빨강 점선): batch의 reindex → agent-api, dev의 debug-shell → agent-api, agent-api → 클러스터 밖 아무 곳.
 // 정책이 없으면 쿠버네티스는 모든 파드 사이, 파드와 바깥 사이의 연결을 막지 않는다.
@@ -61,8 +61,8 @@ export default function NetworkPolicyDefaultOpen() {
 
   return (
     <Viz
-      title="정책이 하나도 없을 때 agent-api에 닿는 연결"
-      caption="초록 실선은 시스템이 실제로 쓰는 연결이고 빨간 점선은 아무도 쓰지 않지만 열려 있는 연결입니다. NetworkPolicy가 없으면 다른 namespace의 파드도, 실험용으로 띄운 파드도 agent-api의 18081에 그대로 닿습니다. agent-api가 클러스터 밖 아무 곳으로 나가는 것도 막지 않습니다."
+      title="정책이 하나도 없을 때 agent-api에 접근할 수 있는 연결"
+      caption="초록 실선은 시스템이 실제로 쓰는 연결이고 빨간 점선은 아무도 쓰지 않지만 열려 있는 연결입니다. NetworkPolicy가 없으면 다른 namespace의 파드도, 실험용으로 띄운 파드도 agent-api의 18081에 그대로 접근할 수 있습니다. agent-api가 클러스터 밖 아무 곳으로 나가는 것도 막지 않습니다."
     >
       <div className={s.tipWrap}>
         <svg
@@ -76,9 +76,9 @@ export default function NetworkPolicyDefaultOpen() {
           <Ns x={290} y={120} w={162} h={92} name="dev" tip={tipProps('개발자가 실험용 파드를 띄우는 namespace입니다. 여기서 띄운 debug-shell은 어떤 이미지를 돌리는지 아무도 모릅니다.')} />
 
           <Pod x={22} y={36} title="ingest-api" sub="app=ingest-api" tip={tipProps('ingest-api 파드입니다. agent-api를 불러 색인을 맡기는 유일한 정상 호출자입니다.')} />
-          <Pod x={150} y={96} title="agent-api" sub=":18081 · 인증 없음" color="var(--vc)" tip={tipProps('agent-api 파드입니다. 클러스터 안에서만 불린다고 생각해 따로 인증을 두지 않았습니다. 18081에 닿는 요청은 누가 보냈든 색인 작업으로 처리합니다.')} />
+          <Pod x={150} y={96} title="agent-api" sub=":18081 · 인증 없음" color="var(--vc)" tip={tipProps('agent-api 파드입니다. 클러스터 안에서만 불린다고 생각해 따로 인증을 두지 않았습니다. 18081로 들어오는 요청은 누가 보냈든 색인 작업으로 처리합니다.')} />
           <Pod x={22} y={156} title="vector-db" sub="app=vector-db" tip={tipProps('벡터 DB StatefulSet의 파드입니다. agent-api가 색인을 넣습니다.')} />
-          <Pod x={315} y={44} title="reindex" sub="CronJob 파드" tip={tipProps('batch namespace의 reindex 파드입니다. 정책이 없으므로 agent-api에도 닿습니다. 설정 실수 하나로 재색인 요청이 agent-api로 몰릴 수 있습니다.')} />
+          <Pod x={315} y={44} title="reindex" sub="CronJob 파드" tip={tipProps('batch namespace의 reindex 파드입니다. 정책이 없으므로 agent-api에도 접근할 수 있습니다. 설정 실수 하나로 재색인 요청이 agent-api로 몰릴 수 있습니다.')} />
           <Pod x={315} y={156} title="debug-shell" sub="누가 띄웠는지 모름" color="var(--vb)" tip={tipProps('dev namespace의 실험용 파드입니다. 취약한 이미지가 뚫려 공격자가 이 파드를 쥐면 agent-api를 마음대로 부를 수 있습니다.')} />
 
           <g pointerEvents="none">

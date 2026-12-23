@@ -118,7 +118,7 @@ export default function TopicDesignCompaction() {
           aria-label="세 줄. 정리 전에는 offset 0부터 8까지 doc-1 v1, doc-2 v1, doc-3 v1, doc-1 v2, doc-2 null, doc-4 v1, doc-1 v3, doc-5 v1, doc-5 v2가 있다. 정리 뒤에는 0, 1, 3이 비고 2, 4, 5, 6, 7, 8이 남는다. delete.retention.ms가 지난 뒤에는 4번 tombstone까지 비어 2, 5, 6, 7, 8이 남는다. 7과 8은 active segment로 표시되어 있다."
         >
           {/* active segment 표시 */}
-          <g {...tipProps('active segment: 지금 쓰고 있는 세그먼트 파일입니다. 정리(compaction)도, 보관 기간 삭제도 이 파일은 건드리지 않습니다. segment.ms나 segment.bytes에 닿아 다음 파일로 넘어가야 정리 대상이 됩니다.')}>
+          <g {...tipProps('active segment: 지금 쓰고 있는 세그먼트 파일입니다. 정리(compaction)도, 보관 기간 삭제도 이 파일은 건드리지 않습니다. segment.ms나 segment.bytes에 도달해 다음 파일로 넘어가야 정리 대상이 됩니다.')}>
             <rect x={actX} y={R[0] - 4} width={actW} height={R[2] + CH + 4 - (R[0] - 4)} rx={6} fill={tint(MUTED, 6)} stroke={MUTED} strokeDasharray="2 3" pointerEvents="all" />
             <text x={actX + actW / 2} y={R[0] - 10} textAnchor="middle" className={s.ts} style={{fontWeight: 600}}>
               active segment

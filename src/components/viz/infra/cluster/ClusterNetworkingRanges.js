@@ -125,7 +125,7 @@ export default function ClusterNetworkingRanges() {
             title="reindex 파드"
             sub="10.244.1.7"
             color="var(--vok)"
-            tip={tipProps('같은 node1의 다른 파드입니다. 같은 노드 안의 파드끼리는 노드 안의 브리지로 바로 닿습니다. 문제는 노드를 건널 때입니다.')}
+            tip={tipProps('같은 node1의 다른 파드입니다. 같은 노드 안의 파드끼리는 노드 안의 브리지로 바로 통신합니다. 문제는 노드를 건널 때입니다.')}
           />
           <Box
             x={n2x + 34}
@@ -149,7 +149,7 @@ export default function ClusterNetworkingRanges() {
           />
 
           <g
-            {...tipProps('풀어야 할 질문입니다. 10.244.2.8로 가는 패킷을 node1이 어디로 내보내야 node2에 닿을까요? 사내망은 파드 IP를 모르므로, CNI 플러그인이 패킷을 노드 IP로 감싸 보내거나(오버레이) 라우터에 "10.244.2.0/24는 node2로"라는 경로를 알려 줍니다(라우팅).')}
+            {...tipProps('풀어야 할 질문입니다. 10.244.2.8로 가는 패킷을 node1이 어디로 내보내야 node2에 도착할까요? 사내망은 파드 IP를 모르므로, CNI 플러그인이 패킷을 노드 IP로 감싸 보내거나(오버레이) 라우터에 "10.244.2.0/24는 node2로"라는 경로를 알려 줍니다(라우팅).')}
           >
             <line x1={n1x + 180} y1={143} x2={n2x + 34} y2={143} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
             <line x1={n1x + 180} y1={143} x2={n2x + 30} y2={143} stroke="var(--vbad)" strokeWidth={1.8} strokeDasharray="5 4" pointerEvents="none" />

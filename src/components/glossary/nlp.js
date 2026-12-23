@@ -59,7 +59,7 @@ export default {
   'temperature': 'temperature(템퍼러처): 점수를 T로 나눈 뒤 소프트맥스를 해서 비율의 쏠림을 바꾸는 설정입니다. T가 작으면 1등 칸으로 쏠리고 크면 평평해집니다. 모델의 가중치는 바뀌지 않습니다.',
   'top-p': 'top-p(톱 피): 비율이 큰 token부터 더해 합이 p가 될 때까지만 남기고 그 안에서 뽑는 설정입니다. API에서는 top_p라고 씁니다.',
   'stop sequence': 'stop sequence(스톱 시퀀스): 이 문자열이 나오면 출력을 멈추게 하는 설정입니다.',
-  'max_tokens': 'max_tokens(맥스 토큰스): 출력 token 수의 상한을 정하는 파라미터입니다. 출력 도중 여기에 닿으면 문장 중간에서 잘린 채 끝납니다.',
+  'max_tokens': 'max_tokens(맥스 토큰스): 출력 token 수의 상한을 정하는 파라미터입니다. 출력 도중 여기에 도달하면 문장 중간에서 잘린 채 끝납니다.',
   'teacher forcing': 'teacher forcing(티처 포싱): 학습할 때 앞 자리의 정답을 다음 자리의 입력으로 그대로 넣는 방식입니다. 생성할 때는 모델이 고른 token이 들어가서 두 상황이 조금 다릅니다.',
 
   // padding.md
