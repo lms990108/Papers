@@ -1,6 +1,6 @@
 ---
 title: Vim / Vi
-sidebar_position: 8
+sidebar_position: 5
 mdx:
   format: mdx
 ---

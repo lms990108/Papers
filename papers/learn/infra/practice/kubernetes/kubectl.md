@@ -1,11 +1,11 @@
 ---
-title: Kubernetes
-sidebar_position: 2
+title: kubectl 명령어
+sidebar_position: 1
 mdx:
   format: mdx
 ---
 
-실무에서 자주 쓰는 `kubectl` 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<POD_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 다른 namespace의 자원을 다룰 때는 어느 명령이든 `-n <NAMESPACE>`를 붙입니다. 파드 상태별로 원인을 좁히는 순서는 [장애 확인](../kubernetes/troubleshooting.md)에 있습니다. YAML 예시는 [Kubernetes 매니페스트](./manifest.md)에 모았습니다.
+실무에서 자주 쓰는 `kubectl` 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<POD_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 다른 namespace의 자원을 다룰 때는 어느 명령이든 `-n <NAMESPACE>`를 붙입니다. 파드 상태별로 원인을 좁히는 순서는 [장애 확인](../../kubernetes/troubleshooting.md)에 있습니다. YAML 예시는 [매니페스트](./manifest.md)에 모았습니다.
 
 ## 접속 대상 확인
 
@@ -714,7 +714,7 @@ kubectl get secret <SECRET_NAME> -o jsonpath='{.data.tls\.crt}' | base64 -d
 
 ### 시나리오: 아이디와 비밀번호를 Secret으로 넣기
 
-앱이 환경 변수 `ID`와 `PW`를 읽어 로그인한다고 합시다. 값은 `ID=testid`, `PW=testpw`입니다. 이 값을 Secret에 담고 Deployment에서 `secretRef`로 불러오는 과정을 순서대로 적었습니다. 매니페스트의 각 칸을 자세히 알고 싶으면 [설정과 비밀값](../kubernetes/configmap-secret.md)과 [파드와 디플로이먼트](../kubernetes/pod-deployment.md)를 봅니다.
+앱이 환경 변수 `ID`와 `PW`를 읽어 로그인한다고 합시다. 값은 `ID=testid`, `PW=testpw`입니다. 이 값을 Secret에 담고 Deployment에서 `secretRef`로 불러오는 과정을 순서대로 적었습니다. 매니페스트의 각 칸을 자세히 알고 싶으면 [설정과 비밀값](../../kubernetes/configmap-secret.md)과 [파드와 디플로이먼트](../../kubernetes/pod-deployment.md)를 봅니다.
 
 <details className="command">
 <summary>1. Secret 만들기</summary>

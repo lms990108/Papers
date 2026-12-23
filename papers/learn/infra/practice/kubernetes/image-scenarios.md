@@ -1,13 +1,13 @@
 ---
 title: 이미지 배포 시나리오
-sidebar_position: 5
+sidebar_position: 3
 mdx:
   format: mdx
 ---
 
 만든 이미지를 클러스터에 올리고, 안 될 때 원인을 찾는 과정을 상황별로 정리했습니다. 상황을 누르면 순서대로 칠 명령이 펼쳐집니다. `<IMAGE_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다.
 
-`kubectl`, `ctr`, `nerdctl`이 어떻게 다른지, `-n k8s.io`가 무엇인지는 [containerd](./containerd.md#도구-고르기)에 먼저 적어 두었습니다. 이미지와 tag가 처음이라면 [컨테이너와 이미지](../kubernetes/container-image.md)를 봅니다.
+`kubectl`, `ctr`, `nerdctl`이 어떻게 다른지, `-n k8s.io`가 무엇인지는 [containerd](./containerd.md#도구-고르기)에 먼저 적어 두었습니다. 이미지와 tag가 처음이라면 [컨테이너와 이미지](../../kubernetes/container-image.md)를 봅니다.
 
 ## 명령어 한눈에 보기
 
@@ -25,7 +25,7 @@ mdx:
 | 레지스트리끼리 복사하기 | 두 곳에 닿는 PC | `skopeo copy` |
 | 새 이미지로 배포하기 | `kubectl`이 되는 PC | `kubectl set image` |
 
-옵션은 [Docker](./docker.md#이미지-빌드와-배포), [containerd](./containerd.md#이미지-직접-넣고-빼기-ctr), [Kubernetes](./kubernetes.md#적용과-수정)에서 명령별로 볼 수 있습니다.
+옵션은 [Docker](../docker.md#이미지-빌드와-배포), [containerd](./containerd.md#이미지-직접-넣고-빼기-ctr), [kubectl 명령어](./kubectl.md#적용과-수정)에서 명령별로 볼 수 있습니다.
 
 ## 이미지 배포하기
 
@@ -169,7 +169,7 @@ sudo ctr images ls -q | grep <IMAGE_NAME>
 | 2번에 있는데 이름이나 tag가 다름 | 매니페스트의 `image`와 어긋남 | `ctr -n k8s.io images tag`로 이름을 더하거나 매니페스트 수정 |
 | 이름까지 같은데 받으려고 함 | `imagePullPolicy`가 `Always`이거나 tag가 `latest` | `IfNotPresent`로 바꾸고 tag를 따로 붙임 |
 
-레지스트리에서 받는 이미지라면 주소, 로그인 정보, 인증서를 봅니다. 순서는 [장애 확인](../kubernetes/troubleshooting.md#상태별-원인과-첫-확인)에 있습니다.
+레지스트리에서 받는 이미지라면 주소, 로그인 정보, 인증서를 봅니다. 순서는 [장애 확인](../../kubernetes/troubleshooting.md#상태별-원인과-첫-확인)에 있습니다.
 
 </details>
 
@@ -190,7 +190,7 @@ kubectl get pods -l app=<APP_NAME> -n <NAMESPACE> \
 docker build --platform linux/amd64 -t <REGISTRY>/<IMAGE_NAME>:$(git rev-parse --short HEAD) .
 ```
 
-자세한 설명: [tag는 바뀔 수 있는 이름표](../kubernetes/container-image.md#tag는-바뀔-수-있는-이름표)
+자세한 설명: [tag는 바뀔 수 있는 이름표](../../kubernetes/container-image.md#tag는-바뀔-수-있는-이름표)
 
 </details>
 
@@ -231,7 +231,7 @@ sudo crictl logs --tail 100 <CONTAINER_ID>
 sudo journalctl -u kubelet --since "10 min ago" --no-pager
 ```
 
-control plane 노드라면 2번에서 `kube-apiserver`와 `etcd`를 먼저 찾습니다. 이어서 볼 것은 [클러스터 장애 확인](../cluster/cluster-troubleshooting.md#컨트롤-플레인-구성-요소가-멈췄을-때)에 있습니다.
+control plane 노드라면 2번에서 `kube-apiserver`와 `etcd`를 먼저 찾습니다. 이어서 볼 것은 [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md#컨트롤-플레인-구성-요소가-멈췄을-때)에 있습니다.
 
 </details>
 
@@ -258,7 +258,7 @@ docker push <REGISTRY>/<IMAGE_NAME>:<TAG>
 
 ## 같이 보면 좋은 문서
 
-- 명령어: [Docker](./docker.md), [Kubernetes](./kubernetes.md), [containerd](./containerd.md)
-- YAML: [Kubernetes 매니페스트](./manifest.md), [Secret 시나리오](./kubernetes.md#시나리오-아이디와-비밀번호를-secret으로-넣기)
-- 개념: [컨테이너와 이미지](../kubernetes/container-image.md), [파드와 디플로이먼트](../kubernetes/pod-deployment.md)
-- 장애: [파드 장애 확인](../kubernetes/troubleshooting.md), [클러스터 장애 확인](../cluster/cluster-troubleshooting.md)
+- 명령어: [Docker](../docker.md), [kubectl 명령어](./kubectl.md), [containerd](./containerd.md)
+- YAML: [매니페스트](./manifest.md), [Secret 시나리오](./kubectl.md#시나리오-아이디와-비밀번호를-secret으로-넣기)
+- 개념: [컨테이너와 이미지](../../kubernetes/container-image.md), [파드와 디플로이먼트](../../kubernetes/pod-deployment.md)
+- 장애: [파드 장애 확인](../../kubernetes/troubleshooting.md), [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md)
