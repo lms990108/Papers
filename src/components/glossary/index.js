@@ -35,6 +35,7 @@ import infraP from './infra-p';
 import infraQ from './infra-q';
 import infraR from './infra-r';
 import paper from './paper';
+import parquet from './parquet';
 import esA from './es-a';
 import esB from './es-b';
 import esC from './es-c';
@@ -46,7 +47,7 @@ import embB from './emb-b';
 import embC from './emb-c';
 
 export default {
-  ...paper, ...infraR,
+  ...paper, ...parquet, ...infraR,
   ...ml, ...dl, ...nlp, ...inference, ...evaluation, ...agent, ...rag,
   ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
   ...infraA, ...infraB, ...infraC, ...infraD,
