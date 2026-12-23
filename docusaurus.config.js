@@ -2,6 +2,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import {themes as prismThemes} from 'prism-react-renderer';
 import sidebarItemsGenerator from './src/infra-sidebar.js';
+import contacts from './src/contacts.js';
 
 function baseUrlFrom(value) {
   if (!value || value === '/') return '/';
@@ -58,6 +59,7 @@ const config = {
         {to: '/learn', label: 'Study'},
         {to: '/paper', label: 'Papers'},
         {to: '/work', label: 'Career'},
+        ...contacts,
       ],
     },
     colorMode: {
