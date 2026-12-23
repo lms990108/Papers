@@ -293,6 +293,27 @@ code {
   font-weight: 500;
 }
 
+/* 연락처 아이콘 */
+.contact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  transition: color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.contact:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.navbar__items--right .navbar__item:has(> .contact) {
+  padding: 0 2px;
+}
+
 /* 사이드바: 지금 위치는 한 단계 밝은 면으로만 표시 */
 
 .theme-doc-sidebar-container {
@@ -630,32 +651,56 @@ code {
   padding-left: 8px;
 }
 
-/* 방문자 수. 질문 버튼이 있으면 그 왼쪽에 놓는다 */
+/* 방문자 수. 높이와 바닥선을 질문 버튼(48px)에 맞추고, 버튼이 있으면 그 왼쪽에 놓는다 */
 .visitors {
   position: fixed;
   right: 20px;
   bottom: 20px;
   z-index: 190;
   display: flex;
-  gap: 12px;
-  padding: 6px 12px;
+  align-items: center;
+  height: 48px;
+  margin: 0;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--paper);
-  color: var(--ink-2);
-  font-size: 12px;
-  line-height: 1.5;
-  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
 }
 
-.visitors b {
+.visitors > div {
+  min-width: 56px;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.visitors > div + div {
+  border-left: 1px solid var(--rule);
+}
+
+.visitors dt {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+}
+
+.visitors dd {
+  margin: 0;
   color: var(--ink);
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+/* 홈 제목과 같은 형광펜 */
+.visitors__today dd span {
+  padding: 0 2px;
+  background: linear-gradient(var(--hl), var(--hl)) no-repeat 0 90% / 100% 0.4em;
 }
 
 body:has(.ask) .visitors {
   right: 80px;
-  bottom: 29px;
 }
 
 @media (max-width: 996px) {

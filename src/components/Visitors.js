@@ -40,9 +40,15 @@ export default function Visitors() {
 
   if (!count) return null;
   return (
-    <div className="visitors" role="note" aria-label="방문자 수">
-      <span>누적 <b>{count.total.toLocaleString('ko-KR')}</b></span>
-      <span>오늘 <b>{count.now.toLocaleString('ko-KR')}</b></span>
-    </div>
+    <dl className="visitors" aria-label="방문자 수">
+      <div>
+        <dt>누적</dt>
+        <dd>{count.total.toLocaleString('ko-KR')}</dd>
+      </div>
+      <div className="visitors__today">
+        <dt>오늘</dt>
+        <dd><span>{count.now.toLocaleString('ko-KR')}</span></dd>
+      </div>
+    </dl>
   );
 }
