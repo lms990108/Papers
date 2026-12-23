@@ -9,7 +9,7 @@ containerd는 이미지를 받고 컨테이너를 실제로 돌리는 프로그�
 
 이 페이지는 노드에서 쓰는 도구들의 차이를 먼저 설명하고 이어서 명령어를 정리합니다. 이미지를 폐쇄망에 넣거나 파드가 이미지를 못 찾는 상황별 순서는 [이미지 배포 시나리오](./image-scenarios.md)에 있습니다.
 
-아래 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_ID>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 대부분 root 권한이 필요해 예시에 `sudo`를 붙였습니다. 설치는 [kubeadm](../cluster/kubeadm.md), 노드가 고장 났을 때 보는 순서는 [클러스터 장애 확인](../cluster/cluster-troubleshooting.md)에 있습니다.
+아래 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_ID>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 대부분 root 권한이 필요해 예시에 `sudo`를 붙였습니다. 설치는 [kubeadm](../../cluster/kubeadm.md), 노드가 고장 났을 때 보는 순서는 [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md)에 있습니다.
 
 ## 도구 고르기
 

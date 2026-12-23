@@ -1,11 +1,11 @@
 ---
-title: Kubernetes 매니페스트
-sidebar_position: 3
+title: 매니페스트 (manifest)
+sidebar_position: 2
 mdx:
   format: mdx
 ---
 
-실무에서 자주 쓰는 Kubernetes 매니페스트입니다. 매니페스트는 클러스터에 무엇을 띄울지 적은 YAML 파일입니다. 항목을 누르면 설명, 사용 목적, 복사해서 쓸 YAML, 자주 고치는 칸이 펼쳐집니다. `<APP_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 명령어는 [Kubernetes](./kubernetes.md)에 따로 모았습니다.
+실무에서 자주 쓰는 Kubernetes 매니페스트입니다. 매니페스트는 클러스터에 무엇을 띄울지 적은 YAML 파일입니다. 항목을 누르면 설명, 사용 목적, 복사해서 쓸 YAML, 자주 고치는 칸이 펼쳐집니다. `<APP_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 명령어는 [kubectl 명령어](./kubectl.md) 페이지에 따로 모았습니다.
 
 ## 쓰기 전에
 
@@ -111,7 +111,7 @@ spec:
 
 **주의**: `selector`는 만든 뒤에 바꿀 수 없습니다. 바꾸려면 Deployment를 지우고 다시 만들어야 합니다.
 
-자세한 설명: [파드와 디플로이먼트](../kubernetes/pod-deployment.md), [상태 검사](../kubernetes/probes.md)
+자세한 설명: [파드와 디플로이먼트](../../kubernetes/pod-deployment.md), [상태 검사](../../kubernetes/probes.md)
 
 </details>
 
@@ -180,7 +180,7 @@ spec:
 - `replicas`를 늘린다고 DB가 저절로 복제되지는 않습니다. 복제는 DB 설정이나 operator가 맡습니다.
 - StatefulSet을 지워도 PVC는 기본 설정에서 남습니다. 데이터까지 지우려면 PVC를 따로 지웁니다.
 
-자세한 설명: [DaemonSet과 StatefulSet](../workloads/daemonset-statefulset.md)
+자세한 설명: [DaemonSet과 StatefulSet](../../workloads/daemonset-statefulset.md)
 
 </details>
 
@@ -234,7 +234,7 @@ spec:
 - `hostPath.path`: 읽을 노드 폴더입니다. 필요 없으면 `volumes`와 `volumeMounts`를 함께 지웁니다.
 - `resources`: 노드 수만큼 곱해지므로 작게 잡습니다.
 
-자세한 설명: [DaemonSet과 StatefulSet](../workloads/daemonset-statefulset.md)
+자세한 설명: [DaemonSet과 StatefulSet](../../workloads/daemonset-statefulset.md)
 
 </details>
 
@@ -296,7 +296,7 @@ data:
 
 **주의**: 환경 변수와 `subPath` 파일은 ConfigMap을 고쳐도 떠 있는 파드에 반영되지 않습니다. `kubectl rollout restart`로 파드를 다시 띄웁니다.
 
-자세한 설명: [설정과 비밀값](../kubernetes/configmap-secret.md)
+자세한 설명: [설정과 비밀값](../../kubernetes/configmap-secret.md)
 
 </details>
 
@@ -329,7 +329,7 @@ stringData:                         # 값을 그대로 적으면 저장할 때 b
 
 **주의**: 실제 비밀번호를 적은 파일은 git에 올리지 않습니다. base64는 누구나 풀 수 있습니다.
 
-만들고, 확인하고, 비밀번호를 바꾸는 순서는 [Secret 시나리오](./kubernetes.md#시나리오-아이디와-비밀번호를-secret으로-넣기)에 있습니다.
+만들고, 확인하고, 비밀번호를 바꾸는 순서는 [Secret 시나리오](./kubectl.md#시나리오-아이디와-비밀번호를-secret으로-넣기)에 있습니다.
 
 </details>
 
@@ -407,7 +407,7 @@ spec:
 
 **주의**: 접속이 안 되면 `kubectl get endpointslices -l kubernetes.io/service-name=<SERVICE_NAME>`을 봅니다. 비어 있으면 `selector`와 파드 label이 다른 것입니다.
 
-자세한 설명: [서비스](../kubernetes/service.md)
+자세한 설명: [서비스](../../kubernetes/service.md)
 
 </details>
 
@@ -450,7 +450,7 @@ spec:
 
 **주의**: 업로드 크기나 timeout은 표준 칸이 없어 controller마다 다른 annotation으로 정합니다. 쓰는 controller의 문서를 봅니다.
 
-자세한 설명: [Ingress와 Gateway API](../cluster/ingress-gateway.md)
+자세한 설명: [Ingress와 Gateway API](../../cluster/ingress-gateway.md)
 
 </details>
 
@@ -484,7 +484,7 @@ spec:
 
 **주의**: 클러스터의 네트워크 플러그인(CNI)이 NetworkPolicy를 지원해야 동작합니다. 지원하지 않으면 오류 없이 적용되고 아무것도 막지 않으므로, 적용한 뒤 다른 파드에서 접속이 막히는지 확인합니다.
 
-자세한 설명: [NetworkPolicy](../cluster/network-policy.md)
+자세한 설명: [NetworkPolicy](../../cluster/network-policy.md)
 
 </details>
 
@@ -533,7 +533,7 @@ Deployment의 파드에는 이렇게 붙입니다.
 
 **주의**: 자동으로 만들어진 볼륨은 대개 PVC를 지우면 데이터까지 지워집니다. StorageClass의 `reclaimPolicy`가 `Delete`인지 `Retain`인지 먼저 봅니다.
 
-자세한 설명: [볼륨과 PVC](../kubernetes/volume-pvc.md)
+자세한 설명: [볼륨과 PVC](../../kubernetes/volume-pvc.md)
 
 </details>
 
@@ -583,7 +583,7 @@ spec:
 - `Permission denied`가 나면 NAS 폴더의 소유자와 파드의 `securityContext.runAsUser`, `runAsGroup`을 맞춥니다.
 - `capacity`에 적은 크기를 NFS가 제한해 주지는 않습니다. 용량 제한은 NAS에서 겁니다.
 
-자세한 설명: [스토리지](../cluster/storage-deep.md)
+자세한 설명: [스토리지](../../cluster/storage-deep.md)
 
 </details>
 
@@ -625,7 +625,7 @@ spec:
 - 같은 이름의 Job은 파드 부분을 고쳐 다시 적용할 수 없습니다. 지우고 다시 만들거나 이름을 바꿉니다.
 - 다시 시도할 수 있으므로 같은 작업이 두 번 돌아도 문제없게 만듭니다.
 
-자세한 설명: [Job과 CronJob](../workloads/jobs.md)
+자세한 설명: [Job과 CronJob](../../workloads/jobs.md)
 
 </details>
 
@@ -672,7 +672,7 @@ spec:
 kubectl create job <JOB_NAME> --from=cronjob/<CRONJOB_NAME> -n <NAMESPACE>
 ```
 
-자세한 설명: [Job과 CronJob](../workloads/jobs.md)
+자세한 설명: [Job과 CronJob](../../workloads/jobs.md)
 
 </details>
 
@@ -717,7 +717,7 @@ spec:
 - 클러스터에 metrics-server가 있고 컨테이너에 `requests.cpu`가 적혀 있어야 합니다. 빠지면 `kubectl get hpa`의 TARGETS가 `<unknown>`으로 나옵니다.
 - Deployment 매니페스트에서는 `replicas` 줄을 지웁니다.
 
-자세한 설명: [오토스케일링](../workloads/autoscaling.md)
+자세한 설명: [오토스케일링](../../workloads/autoscaling.md)
 
 </details>
 
@@ -792,7 +792,7 @@ spec:
 - ResourceQuota에 적은 항목을 컨테이너가 빠뜨리면 파드가 만들어지지 않습니다. LimitRange로 기본값을 함께 두는 이유입니다.
 - Namespace를 지우면 안에 있는 자원이 모두 지워집니다.
 
-자세한 설명: [자원 관리](../workloads/resources.md)
+자세한 설명: [자원 관리](../../workloads/resources.md)
 
 </details>
 
@@ -857,6 +857,6 @@ kubectl auth can-i create jobs -n <NAMESPACE> \
 
 **주의**: Job을 만들 수 있는 계정은 같은 namespace의 Secret을 붙인 파드도 띄울 수 있습니다. `create` 권한은 꼭 필요할 때만 줍니다.
 
-자세한 설명: [RBAC](../cluster/rbac.md)
+자세한 설명: [RBAC](../../cluster/rbac.md)
 
 </details>
