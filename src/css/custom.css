@@ -630,6 +630,40 @@ code {
   padding-left: 8px;
 }
 
+/* 방문자 수. 질문 버튼이 있으면 그 왼쪽에 놓는다 */
+.visitors {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 190;
+  display: flex;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.visitors b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+body:has(.ask) .visitors {
+  right: 80px;
+  bottom: 29px;
+}
+
+@media (max-width: 996px) {
+  .visitors {
+    display: none;
+  }
+}
+
 .resume {
   position: fixed;
   left: 20px;

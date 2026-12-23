@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {usePluginData} from '@docusaurus/useGlobalData';
 import ReadingMark from '../components/ReadingMark';
+import Visitors from '../components/Visitors';
 
 function pageText() {
   const article = document.querySelector('article');
@@ -64,6 +65,7 @@ export default function Root({children}) {
     <>
       {children}
       <ReadingMark />
+      <Visitors />
       {enabled ? <Ask /> : null}
     </>
   );
