@@ -633,6 +633,8 @@ docker save <IMAGE_NAME>:<TAG> | gzip > <FILE>.tar.gz
 docker load -i <FILE>.tar.gz
 ```
 
+**주의**: 이 명령은 Docker에만 넣습니다. 쿠버네티스 노드에 넣으려면 `ctr`을 씁니다. 순서는 [이미지 배포 시나리오](./image-scenarios.md#이미지-배포하기)에 있습니다.
+
 </details>
 
 ## docker compose

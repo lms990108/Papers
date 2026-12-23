@@ -7,17 +7,53 @@ mdx:
 
 containerd는 이미지를 받고 컨테이너를 실제로 돌리는 프로그램입니다. Docker도 안에서 containerd를 쓰고, 쿠버네티스는 Docker를 거치지 않고 containerd를 바로 부릅니다. 쿠버네티스 1.24에서 Docker를 이어 주던 부분(dockershim)이 빠졌기 때문입니다. 그래서 요즘 노드에 접속하면 `docker` 명령이 없거나, 있어도 `docker ps`에 파드가 나오지 않습니다. Docker로 만든 이미지는 규격이 같아 containerd에서도 그대로 돕니다.
 
-이때 쓰는 명령줄 도구가 세 가지입니다.
-
-| 도구 | 누가 쓰나 | 언제 쓰나 |
-|---|---|---|
-| `crictl` | 쿠버네티스 노드를 보는 사람 | 노드에서 파드, 컨테이너, 로그, 이미지를 확인할 때. 가장 자주 씁니다. |
-| `ctr` | containerd를 직접 다루는 사람 | 이미지를 파일로 넣고 뺄 때. containerd와 함께 설치됩니다. |
-| `nerdctl` | Docker처럼 쓰고 싶은 사람 | 컨테이너를 띄우고 이미지를 빌드할 때. 따로 설치합니다. |
-
-이미지를 넣었는데 쿠버네티스에서 안 보인다면 대개 `k8s.io`를 빠뜨린 것입니다. containerd는 안을 namespace라는 칸으로 나누고 쿠버네티스는 `k8s.io` 칸만 봅니다. `ctr`에는 `-n k8s.io`, `nerdctl`에는 `--namespace k8s.io`를 붙입니다. `crictl`은 처음부터 이 칸을 보므로 붙이지 않습니다.
+이 페이지는 노드에서 쓰는 도구들의 차이를 먼저 설명하고 이어서 명령어를 정리합니다. 이미지를 폐쇄망에 넣거나 파드가 이미지를 못 찾는 상황별 순서는 [이미지 배포 시나리오](./image-scenarios.md)에 있습니다.
 
 아래 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_ID>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꿉니다. 대부분 root 권한이 필요해 예시에 `sudo`를 붙였습니다. 설치는 [kubeadm](../cluster/kubeadm.md), 노드가 고장 났을 때 보는 순서는 [클러스터 장애 확인](../cluster/cluster-troubleshooting.md)에 있습니다.
+
+## 도구 고르기
+
+`kubectl`은 클러스터 전체에 명령하고, 나머지는 보통 접속한 서버 한 대에 명령합니다. 이름이 비슷해 보여도 말을 거는 상대가 다릅니다.
+
+| 도구 | 상대 | 언제 쓰나 |
+|---|---|---|
+| `kubectl` | 쿠버네티스 API 서버 | 배포, 파드 상태, 로그. 평소에는 이것만 씁니다. |
+| `crictl` | 노드의 컨테이너 런타임 | 노드에서 파드, 컨테이너, 로그, 이미지를 볼 때. `kubectl`이 안 될 때 씁니다. |
+| `ctr` | 노드의 containerd | 이미지를 파일로 넣고 뺄 때. containerd와 함께 설치됩니다. |
+| `nerdctl` | 노드의 containerd | Docker처럼 띄우고 빌드할 때. 따로 설치합니다. |
+| `docker` | Docker | 개발 PC에서 빌드하고 실행할 때. |
+
+비슷한 자리에서 쓰는 도구가 더 있습니다.
+
+- `podman`: 상주 프로그램 없이 컨테이너를 띄웁니다. 명령이 Docker와 거의 같고 Red Hat 계열 서버에서 많이 씁니다.
+- `buildah`: 이미지 빌드만 합니다. Docker가 없는 CI에서 씁니다.
+- `skopeo`: 이미지를 PC에 받지 않고 레지스트리에서 레지스트리로 복사합니다.
+
+## load와 import의 차이
+
+둘 다 tar 파일로 된 이미지를 넣는 일입니다. 도구마다 이름이 다르고 이미지가 들어가는 곳도 다릅니다. `kubectl`에는 이런 명령이 없습니다. API 서버에 요청만 보내는 도구라서 노드에 이미지를 넣지 못합니다.
+
+| 명령 | 이미지가 들어가는 곳 |
+|---|---|
+| `docker load -i <FILE>.tar` | Docker |
+| `ctr -n k8s.io images import <FILE>.tar` | 그 노드의 containerd |
+| `nerdctl --namespace k8s.io load -i <FILE>.tar` | 그 노드의 containerd |
+| `kind load docker-image <IMAGE_NAME>:<TAG>` | PC에 띄운 kind 시험 클러스터 |
+
+Docker와 쿠버네티스가 같은 서버에 있어도 `docker load`로 넣은 이미지는 보통 파드에서 쓸 수 없습니다. 바로 아래에서 설명할 칸이 다르기 때문입니다.
+
+## -n이 두 가지인 이유
+
+`kubectl -n`과 `ctr -n`은 둘 다 namespace를 뜻하지만 서로 관계없는 개념입니다.
+
+| 명령 | 나누는 것 | 값의 예 |
+|---|---|---|
+| `kubectl -n <NAMESPACE>` | 쿠버네티스 안의 파드, Service 같은 자원을 팀이나 환경별로 | `default`, `kube-system`, 직접 만든 이름 |
+| `ctr -n k8s.io` | containerd 하나를 함께 쓰는 프로그램별로 | 쿠버네티스는 `k8s.io`, Docker는 `moby` |
+
+파드가 쿠버네티스의 어느 namespace에 있든 containerd에서는 모두 `k8s.io` 칸에 들어갑니다. 그래서 `ctr -n <NAMESPACE>`에 쿠버네티스 namespace를 적으면 아무것도 나오지 않습니다.
+
+이미지를 넣었는데 쿠버네티스에서 안 보인다면 대개 `k8s.io`를 빠뜨린 것입니다. `ctr`과 `nerdctl`은 따로 적지 않으면 `default` 칸에 넣습니다. `ctr`에는 `-n k8s.io`, `nerdctl`에는 `--namespace k8s.io`를 붙입니다. `crictl`은 처음부터 쿠버네티스가 쓰는 칸을 보므로 붙이지 않습니다.
 
 ## 상태와 설정 확인
 
@@ -452,6 +488,8 @@ sudo crictl images | grep <IMAGE_NAME>
 ```
 
 **주의**: 넣었는데도 파드가 이미지를 받으려다 실패하면 `imagePullPolicy`를 봅니다. tag가 `latest`이거나 없으면 기본값이 `Always`라 노드에 있어도 레지스트리에 물어봅니다. tag를 붙이고 `IfNotPresent`로 둡니다.
+
+여러 노드에 넣고 확인하는 순서: [이미지 배포 시나리오](./image-scenarios.md#이미지-배포하기)
 
 </details>
 

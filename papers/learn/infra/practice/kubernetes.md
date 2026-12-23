@@ -151,6 +151,8 @@ kubectl get pods -o custom-columns='NAME:.metadata.name,IMAGE:.spec.containers[*
 
 ## 파드가 안 뜰 때
 
+이미지를 못 받거나 옛 이미지가 도는 문제는 [이미지 배포 시나리오](./image-scenarios.md#안-될-때)에 상황별로 정리했습니다.
+
 <details className="command">
 <summary>`kubectl describe <RESOURCE> <NAME>`</summary>
 

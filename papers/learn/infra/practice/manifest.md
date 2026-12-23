@@ -358,6 +358,8 @@ kubectl create secret docker-registry <SECRET_NAME> -n <NAMESPACE> \
 
 **주의**: Secret은 파드와 같은 namespace에 있어야 합니다. namespace마다 하나씩 만듭니다.
 
+레지스트리 없이 파일로 넣는 방법: [이미지 배포 시나리오](./image-scenarios.md#이미지-배포하기)
+
 </details>
 
 ## 네트워크
