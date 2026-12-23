@@ -145,6 +145,66 @@ sudo k3s ctr images import <FILE>.tar
 
 </details>
 
+## 레지스트리 로그인
+
+<details className="command">
+<summary>클라우드 레지스트리에 로그인하기</summary>
+
+회사가 클라우드의 레지스트리를 쓰면 아이디와 비밀번호 대신 클라우드 계정으로 로그인합니다. 아래는 Google Cloud의 Artifact Registry 예입니다. 레지스트리 주소는 `asia-northeast3-docker.pkg.dev`처럼 지역 이름으로 시작합니다.
+
+```bash
+# 개발 PC에서. 1. 내 계정으로 로그인한다. 브라우저가 열린다
+gcloud auth login
+
+# 2. Docker가 이 주소에 접속할 때 gcloud 로그인을 쓰게 한다. 한 번만 하면 된다
+gcloud config set project <PROJECT_ID>
+gcloud auth configure-docker <REGION>-docker.pkg.dev
+
+# 3. 올린다
+docker push <REGION>-docker.pkg.dev/<PROJECT_ID>/<REPOSITORY>/<IMAGE_NAME>:<TAG>
+```
+
+지난주에 되던 `push`가 갑자기 안 된다면 로그인이 만료됐을 수 있습니다. 1번부터 다시 합니다. 로그인했는데도 안 되면 권한을 봅니다. 받기만 되고 올리기가 안 되는 일이 흔합니다.
+
+| 할 일 | 필요한 역할 |
+| --- | --- |
+| 받기 | Artifact Registry Reader |
+| 받기, 올리기 | Artifact Registry Writer |
+| 받기, 올리기, 지우기 | Artifact Registry Repository Administrator |
+
+역할은 저장소를 관리하는 사람에게 요청합니다. 저장소 이름과 필요한 일(올리기, 지우기)을 함께 적으면 됩니다.
+
+</details>
+
+<details className="command">
+<summary>서버에서 임시 토큰으로 이미지 받기</summary>
+
+여럿이 함께 쓰는 서버에서 내 계정으로 `gcloud auth login`을 하면, 로그아웃을 잊었을 때 다른 사람이 내 권한을 쓸 수 있습니다. 대신 PC에서 한 시간쯤 쓸 수 있는 토큰을 만들어 가져갑니다.
+
+```bash
+# 1. 개발 PC(macOS): 토큰을 화면에 띄우지 않고 복사한다
+gcloud auth print-access-token | pbcopy
+
+# 2. 노드: 실행하고 붙여 넣은 뒤 Enter. 화면에는 아무것도 보이지 않는다
+read -s TOKEN
+
+# 3. 노드: 쿠버네티스가 보는 칸에 받는다
+sudo ctr -n k8s.io images pull --user "oauth2accesstoken:$TOKEN" \
+  <REGION>-docker.pkg.dev/<PROJECT_ID>/<REPOSITORY>/<IMAGE_NAME>:<TAG>
+
+# 4. 노드: 토큰을 지운다
+unset TOKEN
+```
+
+받은 이름을 그대로 `image`에 적고 `imagePullPolicy`를 `IfNotPresent`로 두면 <Term>파드</Term>는 노드에 있는 이미지를 씁니다.
+
+**주의**
+
+- 급할 때 쓰는 방법입니다. 받은 노드에만 이미지가 있고, 노드가 이미지를 정리하면 다시 받아야 합니다. 계속 쓸 서버라면 `imagePullSecrets`에 서버용 계정을 넣습니다.
+- 개인 토큰을 `imagePullSecrets`에 넣지 않습니다. 만료되면 그 <Term>Secret</Term>을 쓰는 파드가 모두 이미지를 받지 못합니다.
+
+</details>
+
 ## 안 될 때
 
 <details className="command">

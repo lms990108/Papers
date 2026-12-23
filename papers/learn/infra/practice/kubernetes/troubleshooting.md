@@ -7,7 +7,7 @@ mdx:
 
 import Term from '@site/src/components/Term';
 
-파드가 안 뜨거나, 떴다가 죽거나, 떠 있는데 접속이 안 될 때 원인을 찾는 페이지입니다. `kubectl get pods`의 STATUS에 자주 나오는 말을 기준으로 정리했습니다. STATUS는 파드가 **어느 단계에서 멈췄는지** 알려 주므로 이름만 보고도 원인을 몇 가지로 좁힐 수 있습니다. 표에서 상태를 찾고, 아래 항목을 누르면 확인할 명령과 고치는 법이 펼쳐집니다.
+파드가 안 뜨거나, 떴다가 죽거나, 떠 있는데 접속이 안 될 때 원인을 찾는 페이지입니다. `kubectl`이나 `ctr` 명령 자체가 오류를 내면 [명령부터 안 될 때](#명령부터-안-될-때)를 먼저 봅니다. `kubectl get pods`의 STATUS에 자주 나오는 말을 기준으로 정리했습니다. STATUS는 파드가 **어느 단계에서 멈췄는지** 알려 주므로 이름만 보고도 원인을 몇 가지로 좁힐 수 있습니다. 표에서 상태를 찾고, 아래 항목을 누르면 확인할 명령과 고치는 법이 펼쳐집니다.
 
 ## 상태 한눈에 보기
 
@@ -435,6 +435,61 @@ sudo systemctl status kubelet containerd
 ```
 
 자세한 설명: [클러스터 장애 확인](../../cluster/cluster-troubleshooting.md#노드가-notready일-때)
+
+</details>
+
+## 명령부터 안 될 때
+
+파드를 보기도 전에 명령이 오류를 내는 경우입니다. 대개 앱이 아니라 접속 정보나 권한이 문제입니다.
+
+<details className="command">
+<summary>`kubectl`이 `couldn't get current server API group list`를 낼 때</summary>
+
+`kubectl`은 정해진 주소로 요청을 보내고 답을 표로 보여 주는 프로그램입니다. 주소와 로그인 정보는 <Term>kubeconfig</Term> 파일에서 읽습니다. 이 파일이 없으면 `localhost:8080`으로 접속하는데, 거기에는 보통 쿠버네티스가 없습니다. 같은 서버라도 kubeconfig는 계정마다 따로 있어서, 계정을 바꾸면 되던 명령이 안 되기도 합니다.
+
+| 오류 | 뜻 |
+| --- | --- |
+| `localhost:8080 was refused` | kubeconfig가 없고, 8080 포트에 아무것도 없음 |
+| `the server could not find the requested resource` | 응답은 왔지만 쿠버네티스가 아닐 수 있음. 8080에 다른 프로그램이 떠 있는 경우 |
+| `Unauthorized`, `Forbidden` | API 서버에는 접속했지만 로그인 정보나 권한이 문제 |
+| `No resources found` | 정상. 조건에 맞는 것이 없을 뿐이니 `-n`이 맞는지 확인 |
+
+```bash
+# 실제로 어느 주소에 요청하는지 본다
+kubectl get namespaces -v=6 2>&1 | grep -i http | head -3
+
+# 이 계정에 kubeconfig가 있는지 본다
+whoami
+ls -l ~/.kube/config
+echo $KUBECONFIG
+```
+
+`localhost:8080`이 보이면 kubeconfig가 있는 계정으로 바꿔서 다시 칩니다. 어느 계정인지는 서버를 설치한 사람에게 묻습니다.
+
+```bash
+sudo su - <USER>
+kubectl get namespaces
+```
+
+**주의**: `/etc/kubernetes/admin.conf`는 클러스터의 모든 것을 바꿀 수 있는 관리자 파일입니다. 여러 사람이 쓰는 계정에 복사하지 않습니다.
+
+</details>
+
+<details className="command">
+<summary>`ctr`이 `containerd.sock: connect: permission denied`를 낼 때</summary>
+
+`ctr`은 `/run/containerd/containerd.sock`이라는 파일을 통해 <Term>containerd</Term>에 명령합니다. 이 파일은 보통 <Term>root</Term>만 쓸 수 있습니다. `sudo`를 붙이거나 root로 칩니다.
+
+```bash
+sudo ctr -n k8s.io images import <FILE>.tar.gz
+
+# sudo: ctr: command not found가 나오면 전체 경로로 친다
+sudo "$(command -v ctr)" -n k8s.io images import <FILE>.tar.gz
+```
+
+`command not found`는 `sudo`가 내 계정과 다른 폴더 목록에서 명령을 찾기 때문에 나옵니다.
+
+root로 넣은 이미지를 다른 계정에서 쓸 수 있는지는 걱정하지 않아도 됩니다. 이미지는 계정이 아니라 그 서버의 containerd에 저장됩니다. 넣을 때만 root가 필요하고, 배포는 `kubectl`이 되는 계정으로 하면 됩니다.
 
 </details>
 
