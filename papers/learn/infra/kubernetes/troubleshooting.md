@@ -119,7 +119,7 @@ deployment "ingest-api" successfully rolled out
 
 ## 상태별 원인과 첫 확인
 
-자주 나오는 상태만 추렸습니다. 더 많은 상태는 [파드 상태로 원인 찾기](../practice/kubernetes/pod-status.md)에 있습니다.
+자주 나오는 상태만 추렸습니다. 더 많은 상태는 [트러블슈팅](../practice/kubernetes/troubleshooting.md)에 있습니다.
 
 | 증상 | 먼저 볼 명령 | 흔한 원인 |
 | --- | --- | --- |

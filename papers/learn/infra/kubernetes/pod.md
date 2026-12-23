@@ -93,7 +93,7 @@ agent-api-5f6d8c7b9-p9d2c    0/1     CrashLoopBackOff   4 (31s ago)   3m
 | `CrashLoopBackOff` | 뜨자마자 죽기를 되풀이하는 중 | `kubectl logs --previous`로 죽기 직전 로그 확인 |
 | `Terminating` | 지워지는 중 | 앱이 종료 신호를 받고도 끝나지 않음 |
 
-나머지 상태와 원인별로 할 일은 [파드 상태로 원인 찾기](../practice/kubernetes/pod-status.md)에서 찾고, 원인을 좁히는 과정은 [장애 확인](./troubleshooting.md)에서 따라가 봅니다.
+나머지 상태와 원인별로 할 일은 [트러블슈팅](../practice/kubernetes/troubleshooting.md)에서 찾고, 원인을 좁히는 과정은 [장애 확인](./troubleshooting.md)에서 따라가 봅니다.
 
 ## 컨테이너가 죽을 때와 파드가 사라질 때
 

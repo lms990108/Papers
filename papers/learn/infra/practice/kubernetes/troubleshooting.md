@@ -1,5 +1,5 @@
 ---
-title: 파드 상태로 원인 찾기
+title: 트러블슈팅 (troubleshooting)
 sidebar_position: 3
 mdx:
   format: mdx
@@ -7,7 +7,7 @@ mdx:
 
 import Term from '@site/src/components/Term';
 
-`kubectl get pods`의 STATUS에 자주 나오는 말을 모았습니다. STATUS는 파드가 **어느 단계에서 멈췄는지** 알려 주므로 이름만 보고도 원인을 몇 가지로 좁힐 수 있습니다. 표에서 상태를 찾고, 아래 항목을 누르면 확인할 명령과 고치는 법이 펼쳐집니다.
+파드가 안 뜨거나, 떴다가 죽거나, 떠 있는데 접속이 안 될 때 원인을 찾는 페이지입니다. `kubectl get pods`의 STATUS에 자주 나오는 말을 기준으로 정리했습니다. STATUS는 파드가 **어느 단계에서 멈췄는지** 알려 주므로 이름만 보고도 원인을 몇 가지로 좁힐 수 있습니다. 표에서 상태를 찾고, 아래 항목을 누르면 확인할 명령과 고치는 법이 펼쳐집니다.
 
 ## 상태 한눈에 보기
 
