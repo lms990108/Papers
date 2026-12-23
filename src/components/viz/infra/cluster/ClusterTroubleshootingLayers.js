@@ -4,7 +4,7 @@ import {useSvgTip, TipMark} from '../../SvgTip';
 
 // 클러스터가 층으로 쌓여 있고, 층마다 들여다보는 도구가 다르다는 것을 보여 주는 정적 그림.
 // 문제 장면: API 서버가 manifest 오타로 뜨지 않아 kubectl이 connection refused. 그 아래층은 crictl, systemctl/journalctl로 본다.
-// 색: API 서버(kubectl이 닿는 곳) 파랑, 컨테이너로 도는 것(crictl로 봄) 주황, systemd 서비스(systemctl로 봄) 보라.
+// 색: API 서버(kubectl이 접근하는 곳) 파랑, 컨테이너로 도는 것(crictl로 봄) 주황, systemd 서비스(systemctl로 봄) 보라.
 // 좌표: viewBox 460 x 430.
 
 const W = 460;

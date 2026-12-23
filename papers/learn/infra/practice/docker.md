@@ -601,7 +601,7 @@ docker buildx imagetools inspect <REGISTRY>/<IMAGE_NAME>:<TAG>
 
 이미지를 layer와 tag까지 묶어 파일 하나로 만듭니다. 이미지 여러 개를 이어 적으면 한 파일에 함께 들어갑니다.
 
-**사용 목적**: 인터넷이나 레지스트리에 닿지 않는 <Term>폐쇄망</Term> 서버로 이미지를 옮깁니다.
+**사용 목적**: 인터넷이나 레지스트리에 접근할 수 없는 <Term>폐쇄망</Term> 서버로 이미지를 옮깁니다.
 
 **대표 옵션**
 

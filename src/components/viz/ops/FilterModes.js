@@ -97,7 +97,7 @@ function Panel({mode, passCount, seq, cur}) {
   const result = resultAt(mode.id, passCount, seq, cur);
   const resultSet = new Set(result);
   const checkedSet = new Set(seq.slice(0, cur));
-  // 후보 반경: post-filter와 in-graph는 가까운 순서로 훑으므로 지금까지 닿은 가장 먼 거리를 원으로 그린다.
+  // 후보 반경: post-filter와 in-graph는 가까운 순서로 훑으므로 지금까지 확인한 가장 먼 거리를 원으로 그린다.
   const reach = mode.id !== 'pre' && cur > 0 ? dist(seq[cur - 1]) : 0;
   return (
     <div>

@@ -12,22 +12,22 @@ import NetworkPolicyDefaultOpen from '@site/src/components/viz/infra/cluster/Net
 import NetworkPolicyAndOr from '@site/src/components/viz/infra/cluster/NetworkPolicyAndOr';
 import Term from '@site/src/components/Term';
 
-<Term>NetworkPolicy</Term>는 파드에 들어오고 나가는 연결을 label로 골라 허용하는 규칙입니다. 방화벽처럼 IP와 포트 수준(L3·L4)에서 동작하고, "어떤 파드가 어떤 파드의 몇 번 포트에 닿아도 되는가"를 적습니다. 예제에서는 agent-api가 ingest-api의 요청만 받고, rag namespace의 파드가 필요한 곳으로만 나가게 만드는 데 씁니다. 이 규칙은 CNI 플러그인이 실제로 집행하므로 [클러스터 네트워킹](./cluster-networking.md)에서 본 CNI 선택과 이어집니다. 2026년 12월 기준이고 쿠버네티스 v1.37로 확인했습니다.
+<Term>NetworkPolicy</Term>는 파드에 들어오고 나가는 연결을 label로 골라 허용하는 규칙입니다. 방화벽처럼 IP와 포트 수준(L3·L4)에서 동작하고, "어떤 파드가 어떤 파드의 몇 번 포트에 접근해도 되는가"를 적습니다. 예제에서는 agent-api가 ingest-api의 요청만 받고, rag namespace의 파드가 필요한 곳으로만 나가게 만드는 데 씁니다. 이 규칙은 CNI 플러그인이 실제로 집행하므로 [클러스터 네트워킹](./cluster-networking.md)에서 본 CNI 선택과 이어집니다. 2026년 12월 기준이고 쿠버네티스 v1.37로 확인했습니다.
 
 이런 상황에서 쓰입니다.
 
 - **내부 API 보호**: 인증 없이 클러스터 안에서만 부르는 API(agent-api)를 정해진 호출자만 부르게 합니다.
-- **namespace 격리**: 실험용 namespace나 다른 팀의 파드가 운영 파드에 닿지 못하게 합니다.
+- **namespace 격리**: 실험용 namespace나 다른 팀의 파드가 운영 파드에 접근하지 못하게 합니다.
 - **나가는 길 좁히기**: 뚫린 파드가 데이터를 아무 곳으로나 보내지 못하게 외부 목적지를 정해 둡니다.
 - **CKA·CKAD 시험**: 두 시험 모두 NetworkPolicy를 직접 써서 연결을 막고 여는 문제가 나옵니다.
 
 ## 문제점
 
-agent-api는 `/agent/v2/api/ingest`로 들어온 요청을 색인 작업으로 처리합니다. 클러스터 안에서만 불린다고 보고 인증을 따로 두지 않았습니다. 그런데 정책이 하나도 없는 클러스터에서 agent-api에 닿을 수 있는 파드를 그려 보면 아래와 같습니다.
+agent-api는 `/agent/v2/api/ingest`로 들어온 요청을 색인 작업으로 처리합니다. 클러스터 안에서만 불린다고 보고 인증을 따로 두지 않았습니다. 그런데 정책이 하나도 없는 클러스터에서 agent-api에 접근할 수 있는 파드를 그려 보면 아래와 같습니다.
 
 <NetworkPolicyDefaultOpen />
 
-쿠버네티스의 기본은 **모두 허용**입니다. 그림의 초록 선 두 개만 필요한데, batch namespace의 재색인 CronJob도, dev namespace에 누가 띄운 실험용 파드도 agent-api의 18081에 그대로 닿습니다. 실험용 파드의 이미지에 취약점이 있어 공격자가 그 파드를 손에 넣으면, 인증 없는 agent-api에 마음대로 색인 요청을 넣을 수 있습니다. 나가는 쪽도 열려 있어서 agent-api가 뚫리면 클러스터 밖 아무 곳으로나 데이터를 보낼 수 있습니다.
+쿠버네티스의 기본은 **모두 허용**입니다. 그림의 초록 선 두 개만 필요한데, batch namespace의 재색인 CronJob도, dev namespace에 누가 띄운 실험용 파드도 agent-api의 18081에 그대로 접근할 수 있습니다. 실험용 파드의 이미지에 취약점이 있어 공격자가 그 파드를 손에 넣으면, 인증 없는 agent-api에 마음대로 색인 요청을 넣을 수 있습니다. 나가는 쪽도 열려 있어서 agent-api가 뚫리면 클러스터 밖 아무 곳으로나 데이터를 보낼 수 있습니다.
 
 앱마다 호출자를 검사하는 코드를 넣을 수도 있지만 언어와 팀마다 따로 짜야 하고 빠뜨리기 쉽습니다. 네트워크 단에서 "agent-api의 18081은 ingest-api만"이라고 한 번 적어 두는 것이 NetworkPolicy입니다.
 
@@ -332,7 +332,7 @@ kubectl -n rag describe netpol                           # AND/OR가 의도대�
 
 **hostNetwork 파드**: `hostNetwork: true`인 파드에 정책이 어떻게 적용되는지는 정해져 있지 않습니다. 대부분의 구현은 이런 파드를 노드 IP로 보아 podSelector로 고르지 못하고, ipBlock으로 노드 IP를 다뤄야 합니다.
 
-**새 파드가 뜰 때**: 정책을 처리하는 데 시간이 걸려, 정책 적용 직후 뜬 파드는 잠깐 격리 없이 시작하거나 반대로 허용 규칙이 늦게 붙어 잠깐 아무 데도 못 닿을 수 있습니다. 시작하자마자 외부에 붙어야 하는 앱은 init container로 목적지가 닿을 때까지 기다리게 하는 방법을 공식 문서가 권합니다.
+**새 파드가 뜰 때**: 정책을 처리하는 데 시간이 걸려, 정책 적용 직후 뜬 파드는 잠깐 격리 없이 시작하거나 반대로 허용 규칙이 늦게 붙어 잠깐 아무 데도 접근하지 못할 수 있습니다. 시작하자마자 외부에 붙어야 하는 앱은 init container로 목적지에 접근할 수 있을 때까지 기다리게 하는 방법을 공식 문서가 권합니다.
 
 **ICMP**: 정책은 TCP, UDP, SCTP만 보장합니다. default deny를 걸어도 ping(ICMP)이 통하는지는 CNI마다 다르므로 ping으로 정책을 시험하지 않습니다.
 

@@ -30,7 +30,7 @@ export default function GraphConstructionProblem() {
   return (
     <Viz
       title="같은 팀이 이름 셋으로 뽑히면 질문의 길이 끊긴다"
-      caption="위: 같은 문서에서 나온 청크 셋. 청크마다 LLM이 따로 읽고 세 쌍을 뽑습니다. 가운데: 쌓인 그래프에서 인사팀, HR팀, 인사부는 같은 팀이지만 노드가 셋입니다. 아래: 질문의 길은 김민수에서 HR팀까지만 가고, 규정은 다른 노드에 붙어 있어 닿지 못합니다."
+      caption="위: 같은 문서에서 나온 청크 셋. 청크마다 LLM이 따로 읽고 세 쌍을 뽑습니다. 가운데: 쌓인 그래프에서 인사팀, HR팀, 인사부는 같은 팀이지만 노드가 셋입니다. 아래: 질문의 길은 김민수에서 HR팀까지만 가고, 규정은 다른 노드에 붙어 있어 도달하지 못합니다."
     >
       <div className={s.tipWrap}>
         <svg
@@ -80,7 +80,7 @@ export default function GraphConstructionProblem() {
           <Pill x={COL[1]} y={mid(R2 + NH, R3)} label="간선 없음" color={C.bad} dashed tip={tipProps('이 팀이 관리하는 규정이 HR팀 노드에는 하나도 붙어 있지 않습니다.')} />
           <Node cx={COL[1]} y={R1} w={64} label="김민수" color={C.person} tip={tipProps('사람 노드입니다. HR팀 노드에 붙어 있습니다.')} />
           <Node cx={COL[1]} y={R2} w={64} label="HR팀" color={C.team} tip={tipProps('청크 2가 이 팀을 "HR팀"이라고 불러서 만들어진 노드입니다. 사람이 보면 인사팀과 같은 팀입니다.')} />
-          <Node cx={COL[1]} y={R3} w={76} label="규정 없음" color={C.bad} dashed textColor={C.bad} bold={false} tip={tipProps('길이 닿지 못한 자리입니다. 실제로는 이 팀(인사팀)이 관리하는 규정이 있는데 다른 노드에 붙어 있습니다.')} />
+          <Node cx={COL[1]} y={R3} w={76} label="규정 없음" color={C.bad} dashed textColor={C.bad} bold={false} tip={tipProps('길이 이어지지 못한 자리입니다. 실제로는 이 팀(인사팀)이 관리하는 규정이 있는데 다른 노드에 붙어 있습니다.')} />
 
           {/* 열 3: 인사부 -> 복지 규정 */}
           <Edge x1={COL[2]} y1={R2 + NH} x2={COL[2]} y2={R3} tip={tipProps('(인사부, 관리한다, 복지 규정): 청크 3에서 뽑은 세 쌍입니다.')} />

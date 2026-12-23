@@ -178,7 +178,7 @@ export default function HopCompare() {
           <span>그래프: 답</span>
           <b className={shownStep === last ? s[walk.ok ? 'good' : 'bad'] : undefined}>{shownStep === last ? walk.answer : '…'}</b>
         </div>
-        <div className={s.stat} {...tipProps('간선 하나를 건너는 것이 한 홉입니다. 이 질문에서 답에 닿기까지 건너야 하는 간선의 수입니다.')}>
+        <div className={s.stat} {...tipProps('간선 하나를 건너는 것이 한 홉입니다. 이 질문에서 답을 찾기까지 건너야 하는 간선의 수입니다.')}>
           <span>그래프: 건넌 홉 수</span>
           <b>{last}</b>
         </div>

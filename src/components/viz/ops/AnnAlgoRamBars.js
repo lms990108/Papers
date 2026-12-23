@@ -77,7 +77,7 @@ const ROWS = [
 
 const LEG_RAM_TIP = 'RAM은 서버 메모리입니다. 질의 중에 빠르게 읽을 수 있어야 하는 데이터가 여기에 올라갑니다.';
 const LEG_SSD_TIP = 'SSD는 RAM보다 훨씬 느리지만 값이 싸고 큽니다. 랜덤 읽기 하나에 수백 μs가 걸립니다.';
-const REF_TIP = '원본 벡터 전체의 크기입니다. 1억 × 1024 × 4B = 409.6GB입니다. 이 선에 닿는 막대는 원본을 통째로 RAM에 올리는 방식입니다.';
+const REF_TIP = '원본 벡터 전체의 크기입니다. 1억 × 1024 × 4B = 409.6GB입니다. 이 선까지 올라오는 막대는 원본을 통째로 RAM에 올리는 방식입니다.';
 
 export default function AnnAlgoRamBars() {
   const {tipProps, tipLayer} = useSvgTip();

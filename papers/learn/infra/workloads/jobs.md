@@ -91,9 +91,9 @@ $ kubectl -n rag logs job/reindex-manual -f     # Job의 파드 로그를 바로
 | 실패하면 | 파드는 `Failed`로 남고 Job 컨트롤러가 **새 파드**를 만든다 | 같은 파드 안에서 kubelet이 **컨테이너만** 다시 띄운다 |
 | 실패 횟수를 세는 방법 | `Failed` 파드 수 | 살아 있는 파드의 컨테이너 재시작 횟수 합 |
 | 다시 시도 간격 | Job 컨트롤러의 back-off (10초부터 두 배씩, 최대 10분) | kubelet의 back-off (10초부터 두 배씩, 최대 5분) |
-| 로그 | 실패한 파드마다 남아 있어 하나씩 볼 수 있다 | `kubectl logs --previous`로 직전 한 번만 보이고, 한도에 닿으면 파드가 지워진다 |
+| 로그 | 실패한 파드마다 남아 있어 하나씩 볼 수 있다 | `kubectl logs --previous`로 직전 한 번만 보이고, 한도에 도달하면 파드가 지워진다 |
 
-`OnFailure`는 파드를 새로 잡지 않으니 이미지를 다시 받거나 노드를 다시 고르는 시간이 줄어듭니다. 대신 한도에 닿는 순간 파드가 지워져 실패 원인을 찾기 어렵습니다. 공식 문서도 디버깅할 때는 `Never`를 권합니다. 재색인처럼 한 번 실패의 원인을 꼭 봐야 하는 작업은 `Never`로 둡니다.
+`OnFailure`는 파드를 새로 잡지 않으니 이미지를 다시 받거나 노드를 다시 고르는 시간이 줄어듭니다. 대신 한도에 도달하는 순간 파드가 지워져 실패 원인을 찾기 어렵습니다. 공식 문서도 디버깅할 때는 `Never`를 권합니다. 재색인처럼 한 번 실패의 원인을 꼭 봐야 하는 작업은 `Never`로 둡니다.
 
 어느 쪽이든 같은 작업이 두 번 실행될 수 있습니다. 노드가 갑자기 꺼지면 첫 파드가 일을 절반쯤 한 상태로 새 파드가 처음부터 다시 시작합니다. 재색인 스크립트는 문서 ID로 덮어쓰게 만들어 두 번 돌아도 결과가 같게 합니다. 이 성질을 <Term>멱등성</Term>이라고 합니다.
 
@@ -122,7 +122,7 @@ $ kubectl -n rag logs job/reindex-manual -f     # Job의 파드 로그를 바로
 
 <Term>activeDeadlineSeconds</Term>는 Job 전체가 쓸 수 있는 시간입니다. 파드를 몇 개 만들었든 Job이 시작한 뒤 이 시간이 지나면 돌고 있는 파드를 모두 끝내고 Job을 `Failed`로 바꿉니다. 이유(reason)는 `DeadlineExceeded`입니다.
 
-이 값이 backoffLimit보다 먼저 적용됩니다. 위 그림에 `activeDeadlineSeconds: 600`을 더하면 600초에 Job이 끝납니다. 그 시각 Job은 여섯 번째 실패 뒤 320초를 기다리는 중이었고 실패는 아직 6번이라 backoffLimit에 닿지 않았지만 일곱 번째 파드는 끝내 만들어지지 않습니다.
+이 값이 backoffLimit보다 먼저 적용됩니다. 위 그림에 `activeDeadlineSeconds: 600`을 더하면 600초에 Job이 끝납니다. 그 시각 Job은 여섯 번째 실패 뒤 320초를 기다리는 중이었고 실패는 아직 6번이라 backoffLimit에 도달하지 않았지만 일곱 번째 파드는 끝내 만들어지지 않습니다.
 
 재색인처럼 평소 40분 걸리는 작업에는 넉넉히 2시간(7200초)을 줍니다. 벡터 DB가 느려져 재색인이 아침까지 이어지면 낮 시간의 검색 부하와 겹치기 때문에, 그 전에 끊고 알림을 받는 편이 낫습니다.
 
@@ -303,7 +303,7 @@ kubectl explain job.spec --recursive | less
 - **restartPolicy**: `Always`는 Job에서 검증 오류가 납니다. `kubectl create job`은 `Never`를, `kubectl create cronjob`은 `OnFailure`를 넣어 줍니다(kubectl 1.34 기준). 문제가 `Never`를 요구하면 cronjob 뼈대는 고쳐야 합니다.
 - **필드의 층**: `completions`, `parallelism`, `backoffLimit`, `activeDeadlineSeconds`는 Job spec 자리입니다. CronJob에서는 `jobTemplate.spec` 아래입니다. 파드 spec에 넣으면 오류가 나거나 엉뚱한 필드가 됩니다.
 - **schedule 따옴표**: YAML에서 `*`로 시작하는 값은 따옴표가 없으면 문법 오류입니다. `schedule: "*/5 * * * *"`처럼 씁니다.
-- **확인**: `kubectl get job -w`로 COMPLETIONS가 목표에 닿는지 보고, 실패하면 `kubectl describe job`의 이벤트와 `kubectl logs job/<이름>`을 봅니다.
+- **확인**: `kubectl get job -w`로 COMPLETIONS가 목표에 도달하는지 보고, 실패하면 `kubectl describe job`의 이벤트와 `kubectl logs job/<이름>`을 봅니다.
 
 ## 정리
 

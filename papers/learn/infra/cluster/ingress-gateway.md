@@ -24,7 +24,7 @@ import Term from '@site/src/components/Term';
 
 ## 한계
 
-ingest-api를 외부 EAI 서버에 열어야 합니다. [서비스](../kubernetes/service.md)에서 본 대로 Service의 type을 `LoadBalancer`로 바꾸면 외부 IP가 생기고 닿기는 합니다. 운영자가 agent-api도 밖에서 보고 싶다고 해서 같은 방법으로 열면, 아래 그림 위쪽처럼 됩니다.
+ingest-api를 외부 EAI 서버에 열어야 합니다. [서비스](../kubernetes/service.md)에서 본 대로 Service의 type을 `LoadBalancer`로 바꾸면 외부 IP가 생기고 접근은 됩니다. 운영자가 agent-api도 밖에서 보고 싶다고 해서 같은 방법으로 열면, 아래 그림 위쪽처럼 됩니다.
 
 <IngressGatewayEntry />
 
@@ -32,7 +32,7 @@ Service 하나마다 로드밸런서와 외부 IP가 하나씩 생깁니다. 클
 
 그림 아래쪽은 로드밸런서 하나 뒤에 HTTP 프록시를 두는 방식입니다. 프록시가 TLS를 한곳에서 풀고, 요청의 Host 헤더와 경로를 보고 Service를 고릅니다. 이 프록시가 Ingress 컨트롤러(또는 Gateway 구현)이고 어느 요청을 어디로 보낼지 적는 API가 Ingress와 Gateway API입니다.
 
-## 외부 요청이 파드에 닿는 길
+## 외부 요청이 파드까지 가는 길
 
 그림 아래쪽의 길을 숫자로 따라갑니다. EAI 서버(198.51.100.7)가 `https://ingest.example.com/...`으로 문서를 보냅니다.
 

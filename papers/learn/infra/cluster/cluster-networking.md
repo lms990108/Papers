@@ -12,7 +12,7 @@ import ClusterNetworkingRanges from '@site/src/components/viz/infra/cluster/Clus
 import ClusterNetworkingPacketPath from '@site/src/components/viz/infra/cluster/ClusterNetworkingPacketPath';
 import Term from '@site/src/components/Term';
 
-클러스터 네트워킹은 파드가 어느 노드에 뜨든 서로 IP로 닿고 Service 이름과 가상 IP가 실제 파드로 이어지게 만드는 아래층 장치들을 말합니다. 쿠버네티스는 "모든 파드는 주소 변환 없이 서로 통신한다"는 약속만 정하고 그 약속은 <Term>CNI</Term> 플러그인, <Term>kube-proxy</Term>, <Term>CoreDNS</Term>가 나눠서 지킵니다. 예제에서 ingest-api가 ConfigMap의 `AGENT_API: http://agent-api:18081/...`로 agent-api를 부를 때 이름이 IP로 바뀌고 그 IP가 다른 노드의 파드까지 가는 길 전체가 이 페이지의 범위입니다. Service 객체 자체는 [서비스](../kubernetes/service.md)에서 다뤘으니 여기서는 그 밑을 봅니다. 2026년 12월 기준이고 쿠버네티스 v1.37로 확인했습니다.
+클러스터 네트워킹은 파드가 어느 노드에 뜨든 서로 IP로 접근하고 Service 이름과 가상 IP가 실제 파드로 이어지게 만드는 아래층 장치들을 말합니다. 쿠버네티스는 "모든 파드는 주소 변환 없이 서로 통신한다"는 약속만 정하고 그 약속은 <Term>CNI</Term> 플러그인, <Term>kube-proxy</Term>, <Term>CoreDNS</Term>가 나눠서 지킵니다. 예제에서 ingest-api가 ConfigMap의 `AGENT_API: http://agent-api:18081/...`로 agent-api를 부를 때 이름이 IP로 바뀌고 그 IP가 다른 노드의 파드까지 가는 길 전체가 이 페이지의 범위입니다. Service 객체 자체는 [서비스](../kubernetes/service.md)에서 다뤘으니 여기서는 그 밑을 봅니다. 2026년 12월 기준이고 쿠버네티스 v1.37로 확인했습니다.
 
 이런 상황에서 쓰입니다.
 
@@ -23,7 +23,7 @@ import Term from '@site/src/components/Term';
 
 ## 배경
 
-쿠버네티스 이전에 Docker만으로 서버 여러 대를 쓸 때는 컨테이너가 다른 서버의 컨테이너에 바로 닿지 않았습니다. 컨테이너 IP는 그 서버 안에서만 통했으므로 `-p 18083:18083`처럼 서버 포트에 묶어 열고 상대는 "서버 IP:포트"로 불렀습니다. 서버 한 대에 같은 포트를 쓰는 컨테이너를 둘 띄울 수 없고 포트 번호를 사람이 나눠 관리해야 했습니다.
+쿠버네티스 이전에 Docker만으로 서버 여러 대를 쓸 때는 컨테이너가 다른 서버의 컨테이너에 바로 접근할 수 없었습니다. 컨테이너 IP는 그 서버 안에서만 통했으므로 `-p 18083:18083`처럼 서버 포트에 묶어 열고 상대는 "서버 IP:포트"로 불렀습니다. 서버 한 대에 같은 포트를 쓰는 컨테이너를 둘 띄울 수 없고 포트 번호를 사람이 나눠 관리해야 했습니다.
 
 쿠버네티스는 이 방식을 버리고 파드마다 IP를 하나씩 줍니다. 그러면 새 문제가 생깁니다. 노드 두 대짜리 클러스터에서 ingest-api가 node1에, agent-api가 node2에 떴다고 합시다. 아래 그림이 그 상황입니다.
 
@@ -31,13 +31,13 @@ import Term from '@site/src/components/Term';
 
 사내 라우터와 스위치가 아는 주소는 노드 IP(192.168.10.11, 192.168.10.12)뿐입니다. 파드 IP 10.244.1.5와 10.244.2.8은 쿠버네티스가 노드 안에서 만든 주소라 사내망은 모릅니다. ingest-api가 10.244.2.8로 보낸 패킷을 node1이 그대로 사내망에 내보내면 라우터는 보낼 곳을 찾지 못합니다. 그림 가운데의 물음표가 이 문제입니다. 아래쪽 Service IP 10.96.12.40은 사정이 더 묘합니다. 이 주소를 가진 네트워크 카드는 어느 노드에도 없습니다.
 
-이 두 주소가 실제로 닿게 만드는 것이 이 페이지의 내용입니다. 파드 IP 사이의 길은 CNI 플러그인이, Service IP를 파드 IP로 바꾸는 일은 kube-proxy가, 이름을 Service IP로 바꾸는 일은 CoreDNS가 맡습니다.
+이 두 주소로 실제 통신이 되게 만드는 것이 이 페이지의 내용입니다. 파드 IP 사이의 길은 CNI 플러그인이, Service IP를 파드 IP로 바꾸는 일은 kube-proxy가, 이름을 Service IP로 바꾸는 일은 CoreDNS가 맡습니다.
 
 ## 네트워크 모델: 쿠버네티스가 약속하는 것
 
 쿠버네티스 공식 문서의 네트워크 모델은 다음을 요구합니다.
 
-1. 파드마다 클러스터 전체에서 겹치지 않는 IP가 하나 있습니다. 파드 안의 컨테이너들은 그 IP와 네트워크를 함께 쓰므로 서로 `localhost`로 닿습니다.
+1. 파드마다 클러스터 전체에서 겹치지 않는 IP가 하나 있습니다. 파드 안의 컨테이너들은 그 IP와 네트워크를 함께 쓰므로 서로 `localhost`로 접근합니다.
 2. 모든 파드는 같은 노드든 다른 노드든 다른 모든 파드와 통신할 수 있습니다. 중간에 프록시나 주소 변환(<Term>NAT</Term>)이 없어서 agent-api가 보는 보낸 쪽 주소는 ingest-api 파드의 IP 그대로입니다.
 3. 노드의 에이전트(kubelet 등)는 그 노드의 모든 파드와 통신할 수 있습니다.
 4. Service는 파드가 바뀌어도 그대로인 IP와 이름을 주고 NetworkPolicy로 이 기본 연결을 좁힐 수 있습니다.
@@ -94,7 +94,7 @@ CNI(Container Network Interface)는 "파드가 생길 때 네트워크를 붙이
 4. 노드의 파드 대역에서 IP 하나(10.244.1.5)를 골라 파드의 `eth0`에 붙이고 기본 경로를 노드 쪽으로 잡습니다.
 5. 노드 쪽 끝을 브리지(Flannel이면 `cni0`)에 꽂거나 노드 경로 표에 이 파드로 가는 경로를 적습니다.
 
-같은 노드의 파드끼리는 여기까지로 이미 닿습니다. node1의 ingest-api와 reindex는 같은 브리지에 꽂혀 있으니 스위치에 연결된 두 컴퓨터처럼 통신합니다.
+같은 노드의 파드끼리는 여기까지만으로 이미 통신이 됩니다. node1의 ingest-api와 reindex는 같은 브리지에 꽂혀 있으니 스위치에 연결된 두 컴퓨터처럼 통신합니다.
 
 CNI가 아직 설치되지 않은 클러스터에서는 노드가 `NotReady`로 남고 CoreDNS 파드가 `Pending`에서 넘어가지 않습니다. kubeadm으로 클러스터를 만든 직후 가장 흔히 보는 상태입니다.
 
@@ -348,7 +348,7 @@ kubectl explain pod.spec.dnsConfig                            # 필드 이름이
 
 <Quiz items={[
   {ask: 'agent-api가 replicas 4입니다. iptables 모드의 KUBE-SVC 체인에서 둘째 규칙의 probability는 얼마로 적혀 있어야 네 파드가 똑같이 1/4씩 받을까요?', opts: ['0.25', '0.33333', '0.5'], ans: 1, why: '첫 규칙은 1/4로 걸립니다. 둘째 규칙에는 첫 규칙에 안 걸린 3/4만 오므로, 여기서 1/3로 걸리면 3/4 × 1/3 = 1/4입니다. 셋째는 0.5, 넷째는 확률 없이 나머지를 받습니다.'},
-  {ask: 'node1의 ingest-api가 같은 node1의 reindex 파드에는 닿는데, node2의 agent-api 파드 IP로는 연결이 시간 초과로 끝납니다. CoreDNS는 정상입니다. CNI는 Flannel(VXLAN)입니다. 가장 먼저 볼 곳은?', opts: ['노드 사이 방화벽이 UDP 8472를 막는지', 'agent-api Service의 selector', 'CoreDNS의 forward 설정'], ans: 0, why: '같은 노드에서는 되고 노드를 건널 때만 안 되니 노드 사이 길이 문제입니다. Flannel VXLAN은 노드끼리 UDP 8472로 감싼 패킷을 주고받으므로 그 포트가 막히면 파드 IP로도 닿지 않습니다. 파드 IP로 직접 부른 것이라 Service와 DNS는 관계가 없습니다.'},
+  {ask: 'node1의 ingest-api가 같은 node1의 reindex 파드에는 접근이 되는데, node2의 agent-api 파드 IP로는 연결이 시간 초과로 끝납니다. CoreDNS는 정상입니다. CNI는 Flannel(VXLAN)입니다. 가장 먼저 볼 곳은?', opts: ['노드 사이 방화벽이 UDP 8472를 막는지', 'agent-api Service의 selector', 'CoreDNS의 forward 설정'], ans: 0, why: '같은 노드에서는 되고 노드를 건널 때만 안 되니 노드 사이 길이 문제입니다. Flannel VXLAN은 노드끼리 UDP 8472로 감싼 패킷을 주고받으므로 그 포트가 막히면 파드 IP로도 접근할 수 없습니다. 파드 IP로 직접 부른 것이라 Service와 DNS는 관계가 없습니다.'},
   {ask: 'ndots:5인 파드가 api.vendor.io(점 2개)를 부릅니다. 검색 목록은 rag.svc.cluster.local, svc.cluster.local, cluster.local 셋이고, A와 AAAA를 모두 묻습니다. 실제로 찾기까지 DNS 질의는 몇 번입니까?', opts: ['2번', '6번', '8번'], ans: 2, why: '점이 5개보다 적으니 검색 목록 셋을 먼저 붙여 보고 마지막에 원래 이름을 묻습니다. 이름 4개 × (A, AAAA) 2종 = 8번이고, 앞의 6번은 없음으로 끝납니다. 끝에 점을 붙이거나 ndots를 2로 낮추면 2번이 됩니다.'},
 ]} />
 
@@ -367,7 +367,7 @@ kubectl explain pod.spec.dnsConfig                            # 필드 이름이
 
 **eBPF가 바꾸는 것**: Cilium이 kube-proxy를 대신하면 Service 처리가 소켓 단계로 올라가, 파드 안에서 `connect()`를 부르는 순간 목적지가 파드 IP로 정해집니다. 패킷마다 DNAT와 conntrack을 거치지 않으니 대규모에서 빠르고, Hubble로 "어느 파드가 어느 Service의 어느 파드와 통신했는지"를 볼 수 있습니다. 대신 iptables 기반 문제 해결 습관이 통하지 않아 CNI의 도구를 익혀야 합니다.
 
-**파드 안 컨테이너끼리**: 같은 파드의 컨테이너는 네트워크 공간 하나를 나눠 쓰므로 `localhost:18083`으로 닿고, 같은 포트를 두 컨테이너가 동시에 쓸 수 없습니다. [멀티 컨테이너 파드](../workloads/multi-container.md)의 사이드카가 앱에 `localhost`로 붙는 이유입니다.
+**파드 안 컨테이너끼리**: 같은 파드의 컨테이너는 네트워크 공간 하나를 나눠 쓰므로 `localhost:18083`으로 접근하고, 같은 포트를 두 컨테이너가 동시에 쓸 수 없습니다. [멀티 컨테이너 파드](../workloads/multi-container.md)의 사이드카가 앱에 `localhost`로 붙는 이유입니다.
 
 **hostNetwork 파드**: `hostNetwork: true`인 파드는 노드의 네트워크를 그대로 써서 IP가 노드 IP입니다. CNI가 IP를 주지 않으므로 CNI 자신이나 kube-proxy처럼 노드 네트워크를 다루는 부품이 이렇게 뜹니다.
 

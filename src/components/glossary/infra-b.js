@@ -8,7 +8,7 @@ export default {
   'maxUnavailable': 'maxUnavailable: 롤링 업데이트 중 Ready 파드가 replicas보다 몇 개까지 모자라도 되는지 정하는 값입니다. 기본 25%이고 소수는 내림합니다. 예: replicas 4면 1개, replicas 1이면 0개라 새 파드가 Ready가 된 뒤에야 옛 파드를 내립니다.',
   'ReadWriteOnce': 'ReadWriteOnce(RWO): 볼륨을 한 번에 노드 하나에서만 읽고 쓰게 붙일 수 있는 접근 방식입니다. 같은 노드의 파드끼리는 함께 쓸 수 있지만 다른 노드의 파드는 붙이지 못합니다. 예: 새 파드가 다른 노드에 뜨면 Multi-Attach error로 멈춥니다.',
   'Service': 'Service(서비스): label로 고른 파드 묶음 앞에 바뀌지 않는 이름과 가상 IP를 두고 요청을 그 파드들에 나눠 주는 객체입니다. 파드가 다시 떠 IP가 바뀌어도 부르는 쪽은 Service 이름만 알면 됩니다. 예: http://agent-api:18081.',
-  'ClusterIP': 'ClusterIP: Service가 받는 클러스터 안 전용 가상 IP이자, 이 주소만 주는 Service의 기본 type입니다. Service를 지우기 전까지 바뀌지 않고 클러스터 밖에서는 닿지 않습니다. 예: 10.96.12.40.',
+  'ClusterIP': 'ClusterIP: Service가 받는 클러스터 안 전용 가상 IP이자, 이 주소만 주는 Service의 기본 type입니다. Service를 지우기 전까지 바뀌지 않고 클러스터 밖에서는 접근할 수 없습니다. 예: 10.96.12.40.',
   'EndpointSlice': 'EndpointSlice: Service가 지금 요청을 넘길 수 있는 파드 IP와 포트의 목록입니다. 파드가 Ready가 되거나 지워질 때마다 컨트롤러가 고칩니다. 예: ENDPOINTS 칸이 <none>이면 넘길 파드가 없다는 뜻입니다.',
   'kube-proxy': 'kube-proxy: 노드마다 돌며 Service의 ClusterIP로 가는 연결을 EndpointSlice의 파드 IP 중 하나로 바꿔 보내는 프로그램입니다. 연결 단위로 파드를 고릅니다. 예: 10.96.12.40:18081로 온 연결을 10.244.2.31:18081로 넘깁니다.',
   'NodePort': 'NodePort: 모든 노드의 같은 포트(기본 30000~32767)를 열어 클러스터 밖에서 Service로 들어오게 하는 type입니다. ClusterIP도 함께 받습니다. 예: http://노드IP:30083.',

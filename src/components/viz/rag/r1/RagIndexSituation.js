@@ -57,7 +57,7 @@ export default function RagIndexSituation() {
   const {tipProps, tipLayer} = useSvgTip();
   const legend = [
     {x: 20, c: TOPIC_COLOR[0], t: '연차 규정', tip: '연차에 관한 청크입니다. 이 그림에서 규정집은 연차 6개, 병가 7개, 출장 7개 청크로 나뉩니다.'},
-    {x: 112, c: TOPIC_COLOR[1], t: '병가 규정', tip: '병가에 관한 청크입니다. "병가는 연차와 별도입니다"처럼 연차 질문과도 조금 닿아 있습니다.'},
+    {x: 112, c: TOPIC_COLOR[1], t: '병가 규정', tip: '병가에 관한 청크입니다. "병가는 연차와 별도입니다"처럼 연차 질문과도 조금 관련이 있습니다.'},
     {x: 204, c: TOPIC_COLOR[2], t: '출장 규정', tip: '출장비와 출장 신청에 관한 청크입니다. 연차 질문과는 상관이 없습니다.'},
     {x: 296, c: BASE, t: '질문', tip: '"연차는 며칠인가요?"는 약 20 token이라 막대에서는 아주 작습니다. 눈에 띄게 4px로 그렸습니다.'},
   ];

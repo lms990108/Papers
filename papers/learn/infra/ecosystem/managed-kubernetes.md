@@ -112,7 +112,7 @@ Auto Mode로 바꾸면 인스턴스 관리 요금 $0.03672 × 3 × 730 = $80.42/
 
 파드 IP를 어디서 받느냐가 클라우드마다 다릅니다. 이 차이 때문에 IP 주소 계획에서 실제로 문제가 생깁니다. CNI(Container Network Interface, 파드에 IP를 주고 파드끼리 통신하게 하는 플러그인)의 일반 원리는 [클러스터 네트워킹](../cluster/cluster-networking.md)에서 다룹니다.
 
-- **EKS의 Amazon VPC CNI**: 파드가 VPC 서브넷의 실제 IP를 받습니다. 사내망이나 다른 AWS 서비스에서 파드 IP로 바로 닿는 장점이 있지만 파드 수만큼 서브넷 IP를 씁니다. /24 서브넷(쓸 수 있는 IP 약 250개)에 노드 10대가 파드 30개씩 띄우면 IP가 바닥나 파드가 `ContainerCreating`에 머뭅니다. 서브넷을 넉넉히 잡거나 보조 CIDR을 붙입니다.
+- **EKS의 Amazon VPC CNI**: 파드가 VPC 서브넷의 실제 IP를 받습니다. 사내망이나 다른 AWS 서비스에서 파드 IP로 바로 접근할 수 있는 장점이 있지만 파드 수만큼 서브넷 IP를 씁니다. /24 서브넷(쓸 수 있는 IP 약 250개)에 노드 10대가 파드 30개씩 띄우면 IP가 바닥나 파드가 `ContainerCreating`에 머뭅니다. 서브넷을 넉넉히 잡거나 보조 CIDR을 붙입니다.
 - **GKE**: VPC-native 클러스터가 기본이라 파드도 VPC의 보조 IP 범위에서 주소를 받습니다. Dataplane V2(eBPF 기반, Cilium으로 구현)가 NetworkPolicy를 처리하며 Autopilot에서는 기본으로 켜져 있습니다.
 - **AKS**: Azure CNI Overlay를 대부분의 경우에 권장합니다. 파드가 VNet과 분리된 사설 대역에서 IP를 받아 VNet 주소를 아낍니다. 대신 VNet 밖에서 파드 IP로 직접 들어올 수는 없습니다. 예전 방식인 kubenet은 2028년 3월 31일에 은퇴합니다.
 

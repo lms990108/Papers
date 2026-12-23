@@ -127,9 +127,9 @@ Service 하나에 포트 번호가 세 군데 나옵니다. 예제 ingest-api는
 
 ## Service 종류와 클러스터 밖에서 들어오는 길
 
-ClusterIP는 클러스터 안에서만 닿는 주소입니다. 외부 시스템(EAI)이 ingest-api로 문서를 보내려면 클러스터 밖에서 들어오는 길이 따로 있어야 합니다. Service의 `type`이 그 길을 정합니다.
+ClusterIP는 클러스터 안에서만 접근할 수 있는 주소입니다. 외부 시스템(EAI)이 ingest-api로 문서를 보내려면 클러스터 밖에서 들어오는 길이 따로 있어야 합니다. Service의 `type`이 그 길을 정합니다.
 
-| type | 어디서 닿나 | 예 |
+| type | 접근할 수 있는 곳 | 예 |
 | --- | --- | --- |
 | <Term>ClusterIP</Term> (기본) | 클러스터 안의 파드에서만 | `http://ingest-api.rag:18083` |
 | <Term>NodePort</Term> | 클러스터 밖에서 아무 노드 IP의 정해진 포트로. 포트는 기본 30000~32767 사이 | `http://노드IP:30083` |
@@ -150,7 +150,7 @@ HTTP 서비스가 여러 개라면 Service마다 바깥 포트를 여는 대신 
 
 ## port-forward로 확인하기
 
-kubectl을 쓰는 운영 서버는 대개 클러스터의 파드 네트워크 밖에 있습니다. 그래서 거기서 `curl http://ingest-api.rag:18083/health`를 하면 이름도 못 찾고 ClusterIP로도 닿지 않습니다. 배포한 API를 바로 확인하고 싶을 때 쓰는 것이 <Term>port-forward</Term>입니다.
+kubectl을 쓰는 운영 서버는 대개 클러스터의 파드 네트워크 밖에 있습니다. 그래서 거기서 `curl http://ingest-api.rag:18083/health`를 하면 이름도 못 찾고 ClusterIP로도 접근할 수 없습니다. 배포한 API를 바로 확인하고 싶을 때 쓰는 것이 <Term>port-forward</Term>입니다.
 
 ```bash
 kubectl -n rag port-forward svc/ingest-api 18183:18083

@@ -329,7 +329,7 @@ kubectl get pod <이름> -o jsonpath='{.status.qosClass}'
 
 **파드 단위 resources.** `spec.resources`에 파드 전체의 requests와 limits를 적고 컨테이너들이 그 안에서 나눠 쓰게 하는 기능입니다. `PodLevelResources` 기능 게이트로 v1.34에서 beta가 되어 기본으로 켜져 있고, 2026년 12월(v1.37) 기준 아직 beta입니다. 사이드카가 많은 파드에서 컨테이너마다 값을 쪼개는 수고를 덜어 줍니다.
 
-**Memory QoS.** cgroup v2의 `memory.high`로 limits에 닿기 전에 메모리 할당을 늦추는 기능입니다. v1.37에서 beta로 기능 게이트가 기본으로 켜졌지만, kubelet 설정의 `memoryThrottlingFactor`를 따로 주지 않으면 실제 동작은 일어나지 않습니다.
+**Memory QoS.** cgroup v2의 `memory.high`로 limits에 도달하기 전에 메모리 할당을 늦추는 기능입니다. v1.37에서 beta로 기능 게이트가 기본으로 켜졌지만, kubelet 설정의 `memoryThrottlingFactor`를 따로 주지 않으면 실제 동작은 일어나지 않습니다.
 
 **ephemeral-storage.** 컨테이너 로그와 쓰기 가능한 레이어, emptyDir가 쓰는 노드 디스크도 `ephemeral-storage`로 requests와 limits를 줄 수 있습니다. 넘으면 OOM 대신 kubelet이 파드를 축출합니다. 덤프 파일은 PVC에 쓰므로 여기에 포함되지 않습니다.
 

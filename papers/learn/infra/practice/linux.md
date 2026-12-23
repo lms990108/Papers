@@ -1029,7 +1029,7 @@ ss -nt state established '( sport = :<PORT> )'
 <details className="command">
 <summary>`nc -zv <HOST> <PORT>`</summary>
 
-상대 포트에 연결되는지만 확인하고 끊습니다. `succeeded`나 `open`이면 연결됩니다. `refused`면 서버에는 닿았지만 포트가 닫혀 있는 것이고 응답이 없으면 <Term>방화벽</Term>을 의심합니다.
+상대 포트에 연결되는지만 확인하고 끊습니다. `succeeded`나 `open`이면 연결됩니다. `refused`면 서버까지는 연결됐지만 포트가 닫혀 있는 것이고 응답이 없으면 <Term>방화벽</Term>을 의심합니다.
 
 **사용 목적**: DB, Kafka, 다른 서버까지 네트워크가 열려 있는지 앱 없이 확인합니다.
 
@@ -1126,7 +1126,7 @@ ip route get <IP>
 
 다른 서버에 암호화된 연결로 접속합니다. 뒤에 명령을 적으면 그 명령만 실행하고 돌아옵니다. 자주 쓰는 서버는 `~/.ssh/config`에 별명으로 적어 둡니다.
 
-**사용 목적**: 서버에 접속해 작업하고 밖에서 직접 닿지 않는 DB에 <Term k="터널(SSH)">터널</Term>로 접속합니다.
+**사용 목적**: 서버에 접속해 작업하고 밖에서 직접 접근할 수 없는 DB에 <Term k="터널(SSH)">터널</Term>로 접속합니다.
 
 **대표 옵션**
 

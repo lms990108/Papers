@@ -222,7 +222,7 @@ spec:
 
 **OCI 규격.** 이미지 형식(manifest, index, config, 레이어)과 레지스트리 API는 OCI(Open Container Initiative) 규격으로 표준화되어 있습니다. 그래서 docker로 빌드한 이미지를 containerd나 CRI-O가 그대로 실행하고 어느 레지스트리에든 올릴 수 있습니다. Docker 고유 형식(`application/vnd.docker.distribution.manifest.v2+json`)과 OCI 형식(`application/vnd.oci.image.manifest.v1+json`)이 함께 쓰이지만 구조는 같습니다.
 
-**Always는 매번 전부 받지 않습니다.** `Always`이면 kubelet이 컨테이너를 띄울 때마다 런타임에 pull을 맡깁니다. 런타임은 레지스트리에 tag가 가리키는 digest를 묻고, 그 digest의 레이어가 노드에 이미 있으면 받지 않습니다. 네트워크로 오가는 것은 manifest 정도라서 가볍지만, 레지스트리에 닿지 않으면 시작이 실패합니다.
+**Always는 매번 전부 받지 않습니다.** `Always`이면 kubelet이 컨테이너를 띄울 때마다 런타임에 pull을 맡깁니다. 런타임은 레지스트리에 tag가 가리키는 digest를 묻고, 그 digest의 레이어가 노드에 이미 있으면 받지 않습니다. 네트워크로 오가는 것은 manifest 정도라서 가볍지만, 레지스트리에 접근할 수 없으면 시작이 실패합니다.
 
 **index digest와 manifest digest.** attestation이나 멀티 아키텍처 때문에 index가 생기면 tag는 index를 가리키고 `docker buildx imagetools inspect`가 맨 위에 보여 주는 digest도 index의 것입니다. 이 digest로 고정하면 노드는 index에서 자기 플랫폼 manifest를 고르므로 정상 동작합니다. 특정 플랫폼 manifest의 digest로 고정하면 다른 아키텍처 노드에서는 맞지 않는 이미지를 받게 됩니다.
 

@@ -123,7 +123,7 @@ export default function IngressGatewayEntry() {
             tip={tipProps('Ingress 컨트롤러 또는 Gateway 구현의 프록시 파드입니다(Envoy, NGINX, Traefik, HAProxy 등). 인증서로 TLS를 풀고, Host 헤더가 ingest.example.com이면 ingest-api로, ops.example.com의 /agent로 시작하면 agent-api로 보냅니다. 대부분의 구현은 Service의 EndpointSlice를 읽어 파드 IP로 바로 보냅니다.')}
           />
           <Box x={344} y={166} w={108} h={40} lines={['ingest-api', 'Service :18083']} color="var(--vc)" tip={tipProps('ingest-api Service입니다. 이제 type은 ClusterIP 그대로 둡니다. 컨트롤러에서 파드까지는 평문 HTTP입니다.')} />
-          <Box x={344} y={218} w={108} h={40} lines={['agent-api', 'Service :18081']} color="var(--vc)" tip={tipProps('agent-api Service입니다. 역시 ClusterIP로 두고, 바깥에서는 컨트롤러를 거쳐서만 닿습니다.')} />
+          <Box x={344} y={218} w={108} h={40} lines={['agent-api', 'Service :18081']} color="var(--vc)" tip={tipProps('agent-api Service입니다. 역시 ClusterIP로 두고, 바깥에서는 컨트롤러를 거쳐서만 접근할 수 있습니다.')} />
           <Arrow x1={92} y1={184} x2={112} y2={204} />
           <Arrow x1={92} y1={240} x2={112} y2={222} />
           <Arrow x1={204} y1={212} x2={222} y2={212} />

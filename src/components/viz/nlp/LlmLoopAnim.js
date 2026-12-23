@@ -52,7 +52,7 @@ function buildA() {
     {...base, stage: 3, cells: [PROMPT, OUT1, OUT2], bars: R2, pick: 2, newIdx: 2,
       cap: `"좋다"를 붙였습니다. window ${LIMIT_A}칸이 모두 찼습니다.`},
     {...base, stage: -1, cells: [PROMPT, OUT1, OUT2], full: true,
-      cap: '한도에 닿았습니다. 모델이 더 쓰고 싶어도 token을 붙일 칸이 없어 루프가 여기서 멈춥니다. 입력(1칸)과 출력(2칸)이 같은 3칸을 나눠 썼습니다.'},
+      cap: '한도에 도달했습니다. 모델이 더 쓰고 싶어도 token을 붙일 칸이 없어 루프가 여기서 멈춥니다. 입력(1칸)과 출력(2칸)이 같은 3칸을 나눠 썼습니다.'},
   ];
 }
 
@@ -253,7 +253,7 @@ function SceneB({ph, still}) {
       className={s.svg}
       style={{maxWidth: 520, margin: '0 auto', display: 'block'}}
       role="img"
-      aria-label="요청마다 도구 결과 2,000 token씩 context window에 쌓여 10번째 요청에서 한도 20,000 token에 닿고 답을 쓸 칸이 없어지는 과정"
+      aria-label="요청마다 도구 결과 2,000 token씩 context window에 쌓여 10번째 요청에서 한도 20,000 token에 도달하고 답을 쓸 칸이 없어지는 과정"
     >
       <g {...tipProps(`context window의 한도입니다. 설명하려고 ${comma(LIMIT_B)} token으로 정했고, 칸 하나가 도구 결과 ${comma(STEP)} token입니다. 실제 한도는 모델마다 다릅니다.`)}>
         <text x={10} y={16} className={s.ts}>context window: 한도 {comma(LIMIT_B)} token (설명용), 한 칸 = {comma(STEP)} token</text>
@@ -320,7 +320,7 @@ function SceneB({ph, still}) {
 
 const SCENES = [
   {id: 'loop', button: '한 token씩 만들기 (작은 예)', title: 'LLM이 글을 만드는 루프와 context window가 차오르는 과정'},
-  {id: 'agent', button: '에이전트 루프에서 차오르기', title: '에이전트 루프에서 context window가 한도에 닿는 과정'},
+  {id: 'agent', button: '에이전트 루프에서 차오르기', title: '에이전트 루프에서 context window가 한도에 도달하는 과정'},
 ];
 
 export default function LlmLoopAnim() {

@@ -29,7 +29,7 @@ EAI 담당자가 어제 14시에 보낸 문서 하나가 PARTIAL로 끝났다며
 
 <LoggingNodeFiles />
 
-컨테이너가 stdout에 쓴 줄은 <Term>컨테이너 런타임</Term>이 노드의 `/var/log/pods/` 아래 파일에 적습니다. 그 파일은 그 노드의 디스크에만 있습니다. 배포로 옛 파드가 지워지면 kubelet이 그 파드의 로그 디렉터리를 지웁니다. 노드에서 쫓겨난(evict) 파드도 로그와 함께 사라지고 노드가 죽으면 디스크째 닿을 수 없습니다.
+컨테이너가 stdout에 쓴 줄은 <Term>컨테이너 런타임</Term>이 노드의 `/var/log/pods/` 아래 파일에 적습니다. 그 파일은 그 노드의 디스크에만 있습니다. 배포로 옛 파드가 지워지면 kubelet이 그 파드의 로그 디렉터리를 지웁니다. 노드에서 쫓겨난(evict) 파드도 로그와 함께 사라지고 노드가 죽으면 디스크째 볼 수 없습니다.
 
 파드가 살아 있어도 오래된 줄은 남지 않습니다. kubelet은 로그 파일이 10Mi를 넘으면 떼어 놓고 새 파일을 여는데, 이 <Term>로그 회전</Term>으로 컨테이너마다 파일을 5개까지만 남깁니다. 10Mi × 5 = 50Mi입니다. ingest-api가 첨부 처리 과정을 자세히 남겨 분당 2MB씩 쓴다면 50Mi는 25분 남짓한 분량입니다. 게다가 `kubectl logs`는 지금 쓰는 파일 하나만 읽으므로 실제로 보이는 것은 마지막 10Mi, 5분 정도입니다.
 
@@ -192,7 +192,7 @@ pipeline:
       line_format: json
 ```
 
-`hostPath`로 노드의 `/var/log`를 읽기 전용으로 붙이는 것이 노드 에이전트의 핵심입니다. `/var/log/containers`의 파일은 `/var/log/pods`를 가리키는 링크라 둘을 함께 볼 수 있도록 `/var/log` 전체를 붙입니다. hostPath는 노드 파일에 손이 닿는 권한이라 Pod Security의 baseline 수준에서 막힐 수 있습니다. 수집기 namespace `logging`에는 privileged 수준을 따로 줍니다(→ [파드 보안](../cluster/pod-security.md)).
+`hostPath`로 노드의 `/var/log`를 읽기 전용으로 붙이는 것이 노드 에이전트의 핵심입니다. `/var/log/containers`의 파일은 `/var/log/pods`를 가리키는 링크라 둘을 함께 볼 수 있도록 `/var/log` 전체를 붙입니다. hostPath는 노드 파일에 접근하는 권한이라 Pod Security의 baseline 수준에서 막힐 수 있습니다. 수집기 namespace `logging`에는 privileged 수준을 따로 줍니다(→ [파드 보안](../cluster/pod-security.md)).
 
 사이드카는 앱 파드마다 수집기가 하나씩 붙으므로 ingest-api 파드 30개면 수집기도 30개입니다. 앱이 파일에만 쓰고 고칠 수 없는 경우나, 특정 앱의 로그만 다른 보관 정책으로 보내야 하는 경우에만 씁니다.
 

@@ -344,7 +344,7 @@ GET _synonyms/docs-synonyms
 <Quiz items={[
   {ask: 'category가 dynamic mapping으로 text + category.keyword가 된 상태입니다. 값이 "HR/근태"인 청크를 {"term": {"category": "HR/근태"}}로 찾으면 몇 건이 나옵니까?', opts: ['맞는 청크가 모두 나온다', '0건. text 필드에는 hr, 근태로 잘린 token만 있다', '오류가 난다'], ans: 1, why: 'term은 검색어를 자르지 않고 그대로 찾습니다. text 필드에는 standard 분석기가 소문자로 바꾸고 /에서 잘라 만든 hr, 근태만 들어 있어 "HR/근태" token이 없습니다. category.keyword로 찾거나 처음부터 keyword로 매핑합니다.'},
   {ask: '검색 분석기의 동의어 목록에 "재택, 원격근무"를 synonyms API로 추가했습니다. 이미 색인된 청크 100만 개에 반영하려면 무엇이 필요합니까?', opts: ['전체 재색인', '아무것도 필요 없다. 검색할 때 질의가 넓어지므로 다음 검색부터 반영된다', '인덱스를 닫았다가 연다'], ans: 1, why: '검색 시점 동의어는 질의 쪽 token만 늘립니다. 색인된 청크는 그대로이고 synonyms API로 저장하면 그 목록을 쓰는 검색 분석기가 자동으로 다시 읽힙니다. 색인 시점 동의어였다면 재색인이 필요합니다.'},
-  {ask: 'EAI 이벤트의 attrs 객체에 결재자 ID가 키로 들어옵니다. dynamic: true인 인덱스에 결재자 600명의 키가 들어오면 attrs 아래에만 필드가 몇 개 생기고 어떤 일이 생깁니까? (다른 필드는 없다고 가정)', opts: ['600개. 상한 안이다', '1,200개(text와 .keyword). 상한 1,000을 넘는 순간부터 새 키가 든 문서가 거절된다', '1개. 객체는 필드 하나로 센다'], ans: 1, why: '문자열 키 하나가 text와 하위 필드 .keyword 두 개가 됩니다. 500명째에서 1,000개에 닿고 그 뒤 새 키가 든 문서는 Limit of total fields 오류로 거절됩니다. attrs를 flattened로 두거나 enabled: false로 두면 막을 수 있습니다.'},
+  {ask: 'EAI 이벤트의 attrs 객체에 결재자 ID가 키로 들어옵니다. dynamic: true인 인덱스에 결재자 600명의 키가 들어오면 attrs 아래에만 필드가 몇 개 생기고 어떤 일이 생깁니까? (다른 필드는 없다고 가정)', opts: ['600개. 상한 안이다', '1,200개(text와 .keyword). 상한 1,000을 넘는 순간부터 새 키가 든 문서가 거절된다', '1개. 객체는 필드 하나로 센다'], ans: 1, why: '문자열 키 하나가 text와 하위 필드 .keyword 두 개가 됩니다. 500명째에서 1,000개에 도달하고 그 뒤 새 키가 든 문서는 Limit of total fields 오류로 거절됩니다. attrs를 flattened로 두거나 enabled: false로 두면 막을 수 있습니다.'},
 ]} />
 
 ## 영상으로 보기

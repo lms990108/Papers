@@ -150,7 +150,7 @@ export default function DeliverySemanticsCommitTimeline() {
           <Step x={116} y={B} w={120} label="처리" sub="1000~1059 완료" color="var(--va)" tipProps={tipProps} tip="처리: 60개째까지 ES에 썼습니다. 100개를 다 처리하면 1100을 커밋할 예정이었습니다." />
           <Crash x={256} y={B} tipProps={tipProps} />
           <Arrow x1={272} x2={288} y={B + 17} />
-          <Step x={288} y={B} w={96} label="커밋 못 함" sub="여전히 1000" color="var(--vok)" dashed tipProps={tipProps} tip="커밋 못 함: 커밋 코드에 닿기 전에 죽었습니다. Kafka에 남은 위치는 이전 묶음 뒤의 1000 그대로입니다." />
+          <Step x={288} y={B} w={96} label="커밋 못 함" sub="여전히 1000" color="var(--vok)" dashed tipProps={tipProps} tip="커밋 못 함: 커밋 코드를 실행하기 전에 죽었습니다. Kafka에 남은 위치는 이전 묶음 뒤의 1000 그대로입니다." />
           <Arrow x1={384} x2={404} y={B + 17} />
           <Step x={404} y={B} w={188} label="재시작" sub="커밋된 1000부터 읽음" color={MUTED} tipProps={tipProps} tip="재시작: 새 파드는 1000부터 읽어 100개를 모두 처리합니다. 앞의 60개는 두 번째입니다." />
           <Strip

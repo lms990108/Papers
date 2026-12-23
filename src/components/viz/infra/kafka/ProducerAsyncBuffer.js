@@ -114,7 +114,7 @@ export default function ProducerAsyncBuffer() {
             const y = BUF.y + 28 + p * 16;
             const len = (barMax * n) / maxWait;
             return (
-              <g key={p} {...tipProps(`partition ${p}로 갈 메시지 ${n.toLocaleString()}건이 버퍼에서 기다립니다. 브로커에 닿지 않았으므로 topic에는 없습니다.`)}>
+              <g key={p} {...tipProps(`partition ${p}로 갈 메시지 ${n.toLocaleString()}건이 버퍼에서 기다립니다. 브로커에 전달되지 않았으므로 topic에는 없습니다.`)}>
                 <rect x={BUF.x + 6} y={y - 1} width={BUF.w - 12} height={14} fill="none" pointerEvents="all" />
                 <text x={BUF.x + 12} y={y + 10} className={s.ts} style={{fontSize: 10}}>
                   p{p}
@@ -143,7 +143,7 @@ export default function ProducerAsyncBuffer() {
           </g>
 
           {/* 브로커 */}
-          <g {...tipProps('Kafka 브로커: 점검으로 2분 동안 쓰기를 받지 못했습니다. 버퍼의 메시지는 여기에 닿지 않았으므로 topic에 없습니다.')}>
+          <g {...tipProps('Kafka 브로커: 점검으로 2분 동안 쓰기를 받지 못했습니다. 버퍼의 메시지는 여기에 전달되지 않았으므로 topic에 없습니다.')}>
             <rect x={BROKER.x} y={BROKER.y} width={BROKER.w} height={BROKER.h} rx={7} fill={tint(MUTED, 8)} stroke={MUTED} strokeWidth={1.5} strokeDasharray="4 3" pointerEvents="all" />
             <text x={BROKER.x + BROKER.w / 2} y={BROKER.y + 44} textAnchor="middle" className={s.t} style={{fontWeight: 600}}>
               브로커

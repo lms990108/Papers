@@ -52,7 +52,7 @@ export default function JobsBackoffTimeline() {
           aria-label="가로축은 0초부터 900초다. 파드 1은 0에서 30초, 파드 2는 10초 대기 뒤 40에서 70초, 파드 3은 20초 대기 뒤 90에서 120초, 파드 4는 40초 대기 뒤 160에서 190초, 파드 5는 80초 대기 뒤 270에서 300초, 파드 6은 160초 대기 뒤 460에서 490초, 파드 7은 320초 대기 뒤 810에서 840초에 돌고 모두 실패한다. 600초에 activeDeadlineSeconds 600의 선이, 840초에 Job Failed 선이 있다."
         >
           {/* 기준선 */}
-          <g {...tipProps('activeDeadlineSeconds: 600을 적었다면 Job이 시작한 지 600초에 끝납니다. 이때 Job은 여섯 번째 실패 뒤 320초를 기다리는 중이었고 실패는 6번이라 backoffLimit에는 닿지 않았지만, 시간 한도가 먼저 적용되어 reason DeadlineExceeded로 Failed가 됩니다. 일곱 번째 파드는 만들어지지 않습니다.')}>
+          <g {...tipProps('activeDeadlineSeconds: 600을 적었다면 Job이 시작한 지 600초에 끝납니다. 이때 Job은 여섯 번째 실패 뒤 320초를 기다리는 중이었고 실패는 6번이라 backoffLimit에는 도달하지 않았지만, 시간 한도가 먼저 적용되어 reason DeadlineExceeded로 Failed가 됩니다. 일곱 번째 파드는 만들어지지 않습니다.')}>
             <line x1={x(600)} y1={30} x2={x(600)} y2={Y_AXIS} stroke="var(--vb)" strokeWidth={1.3} strokeDasharray="4 3" />
             <rect x={x(600) - 66} y={10} width={100} height={22} fill="none" pointerEvents="all" />
             <text x={x(600) - 4} y={24} textAnchor="end" className={s.ts} style={{fontWeight: 600, fill: 'var(--vb)', fontSize: 10.5}}>

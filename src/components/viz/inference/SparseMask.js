@@ -128,7 +128,7 @@ export default function SparseMask() {
   } else if (miss.length) {
     note = `indexer가 필요하지 않은 ${list(wrong)}를 높게 점수 매겨서 필요한 ${list(miss)}(중요도 ${pct(mass)})를 고르지 못했습니다. 이 token의 출력에는 그 key의 정보가 빠집니다. 위치가 아니라 점수가 틀린 경우입니다.`;
   } else {
-    note = `indexer가 필요한 key ${list(needed(q))}를 모두 골랐습니다. window와 달리 멀리 있는 key에도 닿습니다. 다만 비용에는 모든 query가 과거 key를 가볍게 훑는 몫(${fmt(FULL * IDX_COST, 1)}칸)이 붙습니다.`;
+    note = `indexer가 필요한 key ${list(needed(q))}를 모두 골랐습니다. window와 달리 멀리 있는 key도 읽습니다. 다만 비용에는 모든 query가 과거 key를 가볍게 훑는 몫(${fmt(FULL * IDX_COST, 1)}칸)이 붙습니다.`;
   }
 
   return (

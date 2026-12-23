@@ -61,7 +61,7 @@ export default function ResourcesLimitEffects() {
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label="위 그림은 CPU 일 하나가 limits가 없을 때 200밀리초에 끝나고, limits 500m일 때 50밀리초 실행과 50밀리초 대기를 번갈아 400밀리초에 끝나는 모습이다. 아래 그림은 메모리 사용량이 650Mi에서 올라 7분에 limits 1280Mi에 닿아 OOMKilled로 끝난 뒤 450Mi에서 다시 시작하는 선 그래프다."
+          aria-label="위 그림은 CPU 일 하나가 limits가 없을 때 200밀리초에 끝나고, limits 500m일 때 50밀리초 실행과 50밀리초 대기를 번갈아 400밀리초에 끝나는 모습이다. 아래 그림은 메모리 사용량이 650Mi에서 올라 7분에 limits 1280Mi에 접근해 OOMKilled로 끝난 뒤 450Mi에서 다시 시작하는 선 그래프다."
         >
           {/* ---------- 위: CPU ---------- */}
           <text x={12} y={20} className={s.t} style={{fontWeight: 700}}>
@@ -162,7 +162,7 @@ export default function ResourcesLimitEffects() {
           </g>
 
           {/* OOMKilled 표시 */}
-          <g {...tipProps('7분: 사용량이 limits에 닿는 순간 커널이 컨테이너를 끝냅니다. describe pod의 Last State에 Reason OOMKilled, Exit Code 137(128 + SIGKILL 9)이 남습니다.')}>
+          <g {...tipProps('7분: 사용량이 limits에 도달하는 순간 커널이 컨테이너를 끝냅니다. describe pod의 Last State에 Reason OOMKilled, Exit Code 137(128 + SIGKILL 9)이 남습니다.')}>
             <circle cx={mx(7)} cy={my(1280)} r={10} fill="transparent" pointerEvents="all" />
             <g stroke="var(--vbad)" strokeWidth={2.6} strokeLinecap="round">
               <line x1={mx(7) - 6} y1={my(1280) - 6} x2={mx(7) + 6} y2={my(1280) + 6} />

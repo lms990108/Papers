@@ -226,7 +226,7 @@ retention은 메시지 단위가 아니라 세그먼트 파일 단위로 지웁�
 - 전달 콜백에 `Local: Message timed out`: `message.timeout.ms`(librdkafka 기본 300,000ms, 5분) 동안 재시도해도 못 보냈습니다.
 - `produce()`에서 `BufferError: Local: Queue full`: 보내지 못한 메시지가 큐 한도(`queue.buffering.max.messages` 기본 100,000건)를 채웠습니다.
 
-먼저 `--under-min-isr-partitions`를 봅니다. ISR이 모자라면 `acks=all` 쓰기가 `NOT_ENOUGH_REPLICAS`로 거절되고 클라이언트는 시간이 다 될 때까지 재시도합니다. 아니면 브로커에 닿지 못하는 것입니다. 인증서 만료, 비밀번호 변경, NetworkPolicy를 봅니다.
+먼저 `--under-min-isr-partitions`를 봅니다. ISR이 모자라면 `acks=all` 쓰기가 `NOT_ENOUGH_REPLICAS`로 거절되고 클라이언트는 시간이 다 될 때까지 재시도합니다. 아니면 브로커에 연결하지 못하는 것입니다. 인증서 만료, 비밀번호 변경, NetworkPolicy를 봅니다.
 
 `ingest-api`는 전달이 확인되기 전에 EAI에 200을 돌려주면 안 됩니다. 요청마다 `flush`로 전달을 기다리고 실패하면 503을 돌려 EAI가 다시 보내게 합니다. 이때 `message.timeout.ms`를 EAI의 HTTP 타임아웃보다 짧게(예: 30초) 둡니다. 5분 기본값 그대로면 EAI가 먼저 끊고 다시 보내 같은 이벤트가 두 번 들어갑니다. 설정은 [프로듀서](./producer.md)에 있습니다.
 

@@ -134,7 +134,7 @@ export default function LoggingNodeFiles() {
             0.log 하나만 읽는다
           </text>
 
-          <g {...tipProps('파드를 지우거나(배포로 교체, kubectl delete pod) 노드에서 쫓겨나면 kubelet이 이 디렉터리를 통째로 지웁니다. 노드가 꺼지면 디스크째 닿을 수 없습니다. 그 전에 노드 에이전트가 가져가 다른 곳에 저장해 두어야 남습니다.')}>
+          <g {...tipProps('파드를 지우거나(배포로 교체, kubectl delete pod) 노드에서 쫓겨나면 kubelet이 이 디렉터리를 통째로 지웁니다. 노드가 꺼지면 디스크째 볼 수 없습니다. 그 전에 노드 에이전트가 가져가 다른 곳에 저장해 두어야 남습니다.')}>
             <rect x={300} y={262} width={152} height={52} rx={7} fill={tint('var(--vbad)', 10)} stroke="var(--vbad)" strokeWidth={1.3} pointerEvents="all" />
             <text x={376} y={282} textAnchor="middle" className={s.t} style={{fontWeight: 700, fontSize: 12, fill: 'var(--vbad)'}}>
               파드 삭제 = 디렉터리 삭제

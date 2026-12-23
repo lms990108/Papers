@@ -89,7 +89,7 @@ export default function VlmCoordScale() {
           <Txt x={R_X + R_W / 2} y={SCREEN_Y + R_H + 20} text="모델의 답 (640, 360)" size={12} bold anchor="middle" fill={CB} tip={tipProps('모델은 숫자를 글자 token으로 써서 좌표를 답합니다. 이 좌표가 어느 크기의 이미지 기준인지는 모델이 본 이미지를 따라갑니다.')} />
 
           {/* 원본에서 맞는 위치와 틀린 위치 */}
-          <g {...tipProps('(640, 360)을 원본에 그대로 누르면 닿는 곳입니다. 원본의 왼쪽 위 사분면 한가운데라서 버튼이 아닙니다.')}>
+          <g {...tipProps('(640, 360)을 원본에 그대로 누르면 눌리는 곳입니다. 원본의 왼쪽 위 사분면 한가운데라서 버튼이 아닙니다.')}>
             <circle cx={lx(ANS[0])} cy={ly(ANS[1])} r={5} fill="none" stroke={BAD} strokeWidth={2} />
             <line x1={lx(ANS[0]) - 3.5} y1={ly(ANS[1]) - 3.5} x2={lx(ANS[0]) + 3.5} y2={ly(ANS[1]) + 3.5} stroke={BAD} strokeWidth={1.5} />
             <line x1={lx(ANS[0]) - 3.5} y1={ly(ANS[1]) + 3.5} x2={lx(ANS[0]) + 3.5} y2={ly(ANS[1]) - 3.5} stroke={BAD} strokeWidth={1.5} />

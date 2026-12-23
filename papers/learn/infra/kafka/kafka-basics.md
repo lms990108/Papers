@@ -83,7 +83,7 @@ $ ls -la /tmp/kraft-combined-logs/docs.ingest-5/
 
 `.log` 파일에 메시지가 차례로 쌓입니다. 파일 이름의 숫자는 이 파일에 든 첫 메시지의 offset입니다. `.index`는 offset으로, `.timeindex`는 시각으로 `.log` 안의 위치를 빨리 찾는 색인입니다(미리 10MiB를 잡아 두기 때문에 커 보입니다).
 
-partition 로그는 파일 하나로 끝없이 커지지 않고 일정 크기나 기간마다 새 파일로 넘어갑니다. 이렇게 잘린 파일 묶음 하나를 <Term>로그 세그먼트</Term>라고 합니다. 기본값은 1GiB(`segment.bytes`)나 7일(`segment.ms`, 브로커 설정으로는 `log.roll.hours` 168) 중 먼저 닿는 쪽입니다. 지금 쓰고 있는 마지막 세그먼트를 활성 세그먼트라고 부르고 오래된 데이터는 세그먼트 단위로 통째로 지웁니다. 메시지 하나만 골라 지우는 기능은 없습니다.
+partition 로그는 파일 하나로 끝없이 커지지 않고 일정 크기나 기간마다 새 파일로 넘어갑니다. 이렇게 잘린 파일 묶음 하나를 <Term>로그 세그먼트</Term>라고 합니다. 기본값은 1GiB(`segment.bytes`)나 7일(`segment.ms`, 브로커 설정으로는 `log.roll.hours` 168) 중 먼저 도달하는 쪽입니다. 지금 쓰고 있는 마지막 세그먼트를 활성 세그먼트라고 부르고 오래된 데이터는 세그먼트 단위로 통째로 지웁니다. 메시지 하나만 골라 지우는 기능은 없습니다.
 
 ## 읽어도 지워지지 않는다
 
@@ -302,7 +302,7 @@ docs.ingest:1:0
 <details>
 <summary>더 깊이: 세그먼트가 지워지는 시점, offset 저장소, 메시지 큐 기능(share group), 참고한 문서</summary>
 
-**세그먼트가 지워지는 시점.** retention은 메시지 하나하나가 아니라 세그먼트 단위로 적용됩니다. 브로커는 세그먼트에 든 메시지 중 가장 늦은 timestamp가 retention보다 오래되었을 때 그 세그먼트를 지우고 활성 세그먼트는 지우지 않습니다. 그래서 메시지는 retention보다 오래 남을 수 있습니다. `docs.ingest` 한 partition에 하루 33MB(200MB ÷ 6)가 들어오면 1GiB 세그먼트를 채우는 데 30일이 걸리므로, 세그먼트는 크기가 아니라 7일 기한(`segment.ms`)에 닿아 닫힙니다. 7일 동안 열려 있던 세그먼트가 닫히고 그 안의 마지막 메시지가 다시 7일 지나야 지워지므로 가장 오래된 메시지는 최대 14일쯤 남습니다. 보관 기간을 정확히 맞춰야 하면 `segment.ms`를 retention보다 충분히 짧게 줍니다. 삭제 검사는 `log.retention.check.interval.ms`(기본 5분)마다 돕니다.
+**세그먼트가 지워지는 시점.** retention은 메시지 하나하나가 아니라 세그먼트 단위로 적용됩니다. 브로커는 세그먼트에 든 메시지 중 가장 늦은 timestamp가 retention보다 오래되었을 때 그 세그먼트를 지우고 활성 세그먼트는 지우지 않습니다. 그래서 메시지는 retention보다 오래 남을 수 있습니다. `docs.ingest` 한 partition에 하루 33MB(200MB ÷ 6)가 들어오면 1GiB 세그먼트를 채우는 데 30일이 걸리므로, 세그먼트는 크기가 아니라 7일 기한(`segment.ms`)에 도달해 닫힙니다. 7일 동안 열려 있던 세그먼트가 닫히고 그 안의 마지막 메시지가 다시 7일 지나야 지워지므로 가장 오래된 메시지는 최대 14일쯤 남습니다. 보관 기간을 정확히 맞춰야 하면 `segment.ms`를 retention보다 충분히 짧게 줍니다. 삭제 검사는 `log.retention.check.interval.ms`(기본 5분)마다 돕니다.
 
 **offset 저장소.** 커밋한 offset은 내부 topic `__consumer_offsets`에 그룹·topic·partition을 key로 해서 저장되고 이 topic은 compact 정책이라 key마다 최신 값만 남습니다. 그룹에 컨슈머가 하나도 없는 상태가 `offsets.retention.minutes`(기본 10080분, 7일)를 넘기면 커밋된 offset도 지워집니다. 일주일 넘게 꺼 두었던 그룹을 다시 켜면 커밋 기록이 없어 `auto.offset.reset` 규칙(→ [컨슈머와 컨슈머 그룹](./consumer.md))대로 시작 위치가 정해집니다.
 

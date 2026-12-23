@@ -35,7 +35,7 @@ export default function ConsumerRebalanceLoop() {
   return (
     <Viz
       title="처리가 max.poll.interval.ms를 넘길 때 생기는 리밸런스 반복"
-      caption="partition 0 하나만 따라갑니다. 긴 문서 200건(청크 12,000개)을 처리하는 데 약 300초가 걸려 매번 상한에 닿습니다. 쫓겨난 컨슈머는 커밋하지 못하고, partition을 넘겨받은 컨슈머는 같은 offset 1000부터 다시 처리합니다. 처리 속도와 시간은 설명용 값입니다."
+      caption="partition 0 하나만 따라갑니다. 긴 문서 200건(청크 12,000개)을 처리하는 데 약 300초가 걸려 매번 상한에 도달합니다. 쫓겨난 컨슈머는 커밋하지 못하고, partition을 넘겨받은 컨슈머는 같은 offset 1000부터 다시 처리합니다. 처리 속도와 시간은 설명용 값입니다."
     >
       <div className={s.tipWrap}>
         <svg

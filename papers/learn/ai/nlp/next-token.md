@@ -47,7 +47,7 @@ while True:
     probs = model(tokens)        # 마지막 자리 다음에 올 token의 비율
     nxt = sample(probs)          # temperature, top_p 같은 설정으로 하나를 고름
     if nxt == EOS or len(tokens) >= limit:
-        break                    # 끝 token이 나오거나 max_tokens에 닿으면 멈춤
+        break                    # 끝 token이 나오거나 max_tokens에 도달하면 멈춤
     tokens.append(nxt)
 ```
 

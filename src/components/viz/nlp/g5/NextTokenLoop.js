@@ -103,7 +103,7 @@ export default function NextTokenLoop() {
   } else if (ph === 2) {
     note = `0과 1 사이 숫자 하나를 뽑습니다(설명용으로 ${round.u}로 고정). 칸의 폭이 비율이라서 이 숫자가 걸친 칸(${VOCAB[winner]})의 token이 뽑힙니다. 비율이 큰 token일수록 자주 뽑힙니다.`;
   } else if (VOCAB[winner] === '<끝>') {
-    note = `<끝>이 뽑혔습니다. 끝 token이 나오면 반복을 멈춥니다. 최종 출력은 "${seq.slice(1).join(' ')}"입니다(max_tokens에 닿아도 같은 방식으로 멈춥니다).`;
+    note = `<끝>이 뽑혔습니다. 끝 token이 나오면 반복을 멈춥니다. 최종 출력은 "${seq.slice(1).join(' ')}"입니다(max_tokens에 도달해도 같은 방식으로 멈춥니다).`;
   } else {
     note = `${VOCAB[winner]}를 입력 맨 뒤에 붙입니다. 입력이 한 token 길어졌고 모델은 이 입력으로 점수부터 다시 냅니다. ${r === 0 ? '여기까지가 한 바퀴입니다.' : ''}`;
   }
