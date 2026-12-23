@@ -4,7 +4,7 @@ title: Infra
 
 에이전트와 데이터 연동 서비스를 만든 뒤, 그 서비스를 서버에 띄우고 운영할 때 필요한 지식을 모았습니다. AI 섹션이 모델과 검색을 다룬다면 이 섹션은 그 코드가 돌아가는 바닥을 다룹니다. 쿠버네티스를 처음 쓰는 단계에서 CKA·CKAD 자격증 수준과 실무 생태계 도구까지 이어지고, RAG 데이터 파이프라인에 자주 붙는 Elasticsearch와 Kafka 운영도 다룹니다.
 
-- [쿠버네티스 기초](./kubernetes/): 컨테이너 이미지, 파드, 서비스, 설정, 볼륨, 상태 검사, 장애 확인입니다. 데이터 수신 API 하나를 클러스터에 띄우는 예제를 처음부터 끝까지 따라갑니다.
+- [쿠버네티스 기초](./kubernetes/): 컨테이너 이미지, 노드, 파드, 매니페스트 읽는 법, 서비스, 설정, 볼륨, 상태 검사, 장애 확인입니다. 내 PC에서 직접 띄워 보는 실습과 데이터 수신 API 하나를 배포하는 예제를 따라갑니다.
 - [워크로드 심화](./workloads/): Job, StatefulSet, 멀티 컨테이너 파드, 리소스, 오토스케일링, 스케줄링, 배포 전략, CRD입니다. CKAD의 중심 범위입니다.
 - [클러스터 운영](./cluster/): 컨트롤 플레인 구조, kubeadm 설치와 업그레이드, etcd 백업, RBAC, 파드 보안, 네트워킹, Gateway API, 스토리지, 클러스터 장애입니다. CKA의 중심 범위입니다.
 - [생태계](./ecosystem/): Helm, Kustomize, Argo CD, Argo Rollouts, Istio, Prometheus, 로그, OpenTelemetry, cert-manager, 비밀값 관리, 정책 엔진, Velero, KEDA·Karpenter, 매니지드 쿠버네티스입니다. 실무에서 쿠버네티스 위에 올려 쓰는 도구입니다.

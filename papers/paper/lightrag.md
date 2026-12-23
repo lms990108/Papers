@@ -9,20 +9,21 @@ mdx:
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import Term from '@site/src/components/Term';
 
 Zirui Guo, Lianghao Xia, Yanhua Yu, Tu Ao, Chao Huang (BUPT, 홍콩대). *arXiv*, 2024 (v3 2025-04). [원문 PDF](https://arxiv.org/pdf/2410.05779)
 
 ## 세 줄 요약
 
-1. 문서를 청크로 잘라 벡터로만 찾는 RAG는 개체 사이의 관계를 못 보고, 그래프를 쓰는 GraphRAG는 질의마다 커뮤니티 요약을 훑어 비싸다. LightRAG는 개체와 관계를 그래프로 만들되 커뮤니티 요약 없이 개체·관계에 검색 키를 붙여 바로 찾는다.
-2. 질의에서 구체적인 낱말(low-level keyword)과 주제 낱말(high-level keyword)을 따로 뽑아, 앞의 것은 개체에, 뒤의 것은 관계에 맞추고 한 칸 이웃까지 모아서 답한다(dual-level retrieval).
-3. 새 문서는 같은 색인을 돌려 기존 그래프와 합집합만 하면 된다. Legal 데이터에서 GraphRAG가 검색 한 번에 약 610,000 token을 쓰는 동안 LightRAG는 100 token 미만, API 호출 한 번이다. 품질은 LLM 판정 승률로 GraphRAG와 비슷하거나 약간 앞선다.
+1. 문서를 <Term>청크</Term>로 잘라 벡터로만 찾는 <Term>RAG</Term>는 개체 사이의 관계를 못 보고, 그래프를 쓰는 <Term>GraphRAG</Term>는 질의마다 <Term>커뮤니티</Term> 요약을 훑어 비싸다. LightRAG는 개체와 관계를 그래프로 만들되 커뮤니티 요약 없이 개체·관계에 검색 키를 붙여 바로 찾는다.
+2. 질의에서 구체적인 낱말(low-level keyword)과 주제 낱말(high-level keyword)을 따로 뽑아, 앞의 것은 <Term>개체</Term>에, 뒤의 것은 관계에 맞추고 한 칸 이웃까지 모아서 답한다(dual-level retrieval).
+3. 새 문서는 같은 색인을 돌려 기존 그래프와 합집합만 하면 된다. Legal 데이터에서 GraphRAG가 검색 한 번에 약 610,000 <Term>token</Term>을 쓰는 동안 LightRAG는 100 token 미만, API 호출 한 번이다. 품질은 <Term k="LLM 심판">LLM 판정</Term> 승률로 GraphRAG와 비슷하거나 약간 앞선다.
 
 ## 내용
 
 ### 풀려던 문제
 
-청크 기반 RAG는 질의와 비슷한 청크 top-k를 가져온다. 이 방식에는 두 가지 약점이 있다. 하나는 평평한 청크 모음이라 "전기차가 도시 공기와 대중교통에 어떤 영향을 주나"처럼 여러 문서에 흩어진 개체와 관계를 엮어야 하는 질문에 조각난 답이 나온다는 것이다. 다른 하나는 top-k만 보므로 전체를 아우르는 질문에 약하다는 것이다. [GraphRAG](../learn/ai/rag/graph/graph-rag.md)는 개체 그래프를 만들고 커뮤니티 요약으로 이를 풀었지만, 전체 질문에 답할 때 커뮤니티 보고서를 일일이 훑고, 문서가 바뀌면 커뮤니티를 다시 만들어야 한다. LightRAG의 목표는 그래프의 이점은 두고 이 두 비용을 없애는 것이다.
+청크 기반 RAG는 질의와 비슷한 청크 <Term>top-k</Term>를 가져온다. 이 방식에는 두 가지 약점이 있다. 하나는 평평한 청크 모음이라 "전기차가 도시 공기와 대중교통에 어떤 영향을 주나"처럼 여러 문서에 흩어진 개체와 관계를 엮어야 하는 질문에 조각난 답이 나온다는 것이다. 다른 하나는 top-k만 보므로 전체를 아우르는 질문에 약하다는 것이다. [GraphRAG](../learn/ai/rag/graph/graph-rag.md)는 개체 그래프를 만들고 커뮤니티 요약으로 이를 풀었지만, 전체 질문에 답할 때 커뮤니티 보고서를 일일이 훑고, 문서가 바뀌면 커뮤니티를 다시 만들어야 한다. LightRAG의 목표는 그래프의 이점은 두고 이 두 비용을 없애는 것이다.
 
 ### 구조: 색인기, 검색기, 생성기
 
@@ -42,11 +43,11 @@ Zirui Guo, Lianghao Xia, Yanhua Yu, Tu Ao, Chao Huang (BUPT, 홍콩대). *arXiv*
 \hat{\mathcal{D}} = (\hat{V}, \hat{E}) = \text{Dedupe} \circ \text{Prof}(V, E), \qquad V, E = \bigcup_{D_i \in \mathcal{D}} \text{Recog}(D_i)
 \]
 
-- **Recog(추출, 논문 본문에서는 R)**: 청크에서 개체(node)와 관계(edge)를 뽑는다. 예: "Cardiologists"와 "Heart Disease", 관계는 "Cardiologists diagnose Heart Disease". → [개체 추출](../learn/ai/rag/graph/entity-extraction.md)
+- **Recog(추출, 논문 본문에서는 R)**: 청크에서 개체(node)와 관계(<Term k="엣지">edge</Term>)를 뽑는다. 예: "Cardiologists"와 "Heart Disease", 관계는 "Cardiologists diagnose Heart Disease". → [개체 추출](../learn/ai/rag/graph/entity-extraction.md)
 - **Prof(프로파일링, P)**: 개체와 관계마다 키-값 쌍 \((K, V)\)를 LLM이 만든다. 키 \(K\)는 검색에 쓸 낱말이나 짧은 구, 값 \(V\)는 원문 조각을 요약한 문단이다. 개체의 키는 이름 하나이고, 관계의 키는 여러 개일 수 있으며 연결된 개체에서 뽑은 전체 주제도 포함한다.
 - **Dedupe(중복 제거, D)**: 다른 청크에서 나온 같은 개체와 관계를 합쳐 그래프를 줄인다. → [그래프 자동 구축](../learn/ai/rag/graph/graph-construction.md)
 
-색인 비용은 청크 하나에 LLM 호출 한 번 꼴이라 호출 수가 (전체 token ÷ 청크 크기)다. 논문의 청크 크기 1200으로 Legal(5,081,069 token)을 나누면 약 4,234번이다. 이 계산은 추가 추출(gleaning)을 뺀 값이고, 논문이 직접 적은 숫자가 아니라 표의 token 수로 계산한 값이다.
+색인 비용은 청크 하나에 LLM 호출 한 번 꼴이라 호출 수가 (전체 token ÷ 청크 크기)다. 논문의 청크 크기 1200으로 Legal(5,081,069 token)을 나누면 약 4,234번이다. 이 계산은 추가 추출(<Term>gleaning</Term>)을 뺀 값이고, 논문이 직접 적은 숫자가 아니라 표의 token 수로 계산한 값이다.
 
 ### 작은 예: 두 청크에서 그래프가 만들어지기까지
 
@@ -71,7 +72,7 @@ Prof   → 개체 "Cardiologists"            키: [Cardiologists]
 질의를 둘로 나눈다. 구체적 질의("『오만과 편견』은 누가 썼나")는 특정 개체의 속성이나 관계를 묻고, 추상적 질의("AI가 현대 교육에 어떤 영향을 주나")는 여러 개체에 걸친 주제를 묻는다. 검색은 세 단계로 한다.
 
 1. **낱말 추출**: LLM이 질의에서 local keyword \(k^{(l)}\)(구체적 낱말)와 global keyword \(k^{(g)}\)(주제 낱말)를 JSON으로 뽑는다.
-2. **낱말 맞추기**: 벡터 DB에서 local keyword는 개체와, global keyword는 관계의 검색 키와 맞춘다.
+2. **낱말 맞추기**: <Term>벡터 DB</Term>에서 local keyword는 개체와, global keyword는 관계의 검색 키와 맞춘다.
 3. **이웃 모으기**: 찾은 개체와 관계의 한 칸 이웃을 더한다.
 
 \[
@@ -98,7 +99,7 @@ global keyword = ["medical specialties"]  → 관계 (Cardiologists, Heart Disea
 
 ### 실험 설정
 
-- **데이터**: UltraDomain(대학 교재 428권, 18개 분야)에서 4개를 골랐다.
+- **데이터**: <Term>UltraDomain</Term>(대학 교재 428권, 18개 분야)에서 4개를 골랐다.
 
 | 데이터 | 문서 수 | token 수 |
 | --- | --- | --- |
@@ -108,13 +109,13 @@ global keyword = ["medical specialties"]  → 관계 (Cardiologists, Heart Disea
 | Mix | 61 | 619,009 |
 
 - **질문**: GraphRAG 논문의 방식으로 사용자 5명 × 과제 5개 × 질문 5개를 만들어 데이터마다 125개다.
-- **비교 대상**: NaiveRAG(청크 벡터 검색), RQ-RAG(질의 분해와 재작성), HyDE(가상 문서를 만들어 검색), GraphRAG.
+- **비교 대상**: <Term>NaiveRAG</Term>(청크 벡터 검색), RQ-RAG(질의 분해와 재작성), <Term>HyDE</Term>(가상 문서를 만들어 검색), GraphRAG.
 - **설정**: LightRAG의 모든 LLM 작업은 GPT-4o-mini, 청크 1200 token, gleaning 1회(GraphRAG와 LightRAG 동일), 벡터 저장소는 nano-vectordb.
-- **평가**: GPT-4o-mini가 두 답을 짝지어 비교해 Comprehensiveness(포괄성), Diversity(다양성), Empowerment(독자가 판단할 힘을 주는가), Overall(앞의 셋에서 종합)에서 승자를 고른다. 두 답의 순서는 바꿔 가며 넣어 위치 편향을 줄였다.
+- **평가**: GPT-4o-mini가 두 답을 짝지어 비교해 Comprehensiveness(포괄성), Diversity(다양성), Empowerment(독자가 판단할 힘을 주는가), Overall(앞의 셋에서 종합)에서 승자를 고른다. 두 답의 순서는 바꿔 가며 넣어 <Term k="position bias">위치 편향</Term>을 줄였다.
 
 ### 결과 1: 승률
 
-표의 숫자는 짝 비교에서 LightRAG가 이긴 비율(%)이다. 질문 125개에 대한 판정 비율이라 한 칸의 차이가 작을 때는 신뢰구간이 겹칠 수 있다(논문은 오차 막대를 싣지 않았다).
+표의 숫자는 짝 비교에서 LightRAG가 이긴 비율(%)이다. 질문 125개에 대한 판정 비율이라 한 칸의 차이가 작을 때는 <Term>신뢰구간</Term>이 겹칠 수 있다(논문은 <Term>오차 막대</Term>를 싣지 않았다).
 
 | Overall 승률 | NaiveRAG | RQ-RAG | HyDE | GraphRAG |
 | --- | --- | --- | --- | --- |
@@ -142,7 +143,7 @@ LightRAG의 구성요소를 빼고 NaiveRAG와 비교한 Overall 승률이다(Ag
 
 - **GraphRAG 검색**: 커뮤니티 1,399개 중 2단계 610개를 쓰고 보고서가 평균 약 1,000 token이라 질의마다 약 610,000 token이다. 논문은 이것을 수백 번의 API 호출로 설명한다(호출당 최대 token \(C_{max}\)는 밝히지 않음).
 - **LightRAG 검색**: 낱말 추출과 검색에 100 token 미만, API 호출 한 번이다.
-- **증분 갱신**: GraphRAG는 커뮤니티를 다시 만들어 \(1{,}399 \times 2 \times 5{,}000\) token과 \(1{,}399 \times 2 + C_{extract}\) 호출이 더 든다. LightRAG는 새 문서의 추출 비용(\(T_{extract}\) token, \(C_{extract}\) 호출)만 든다. 추출 자체의 비용은 둘이 비슷하다고 논문이 말한다.
+- **<Term k="증분 갱신(그래프)">증분 갱신</Term>**: GraphRAG는 커뮤니티를 다시 만들어 \(1{,}399 \times 2 \times 5{,}000\) token과 \(1{,}399 \times 2 + C_{extract}\) 호출이 더 든다. LightRAG는 새 문서의 추출 비용(\(T_{extract}\) token, \(C_{extract}\) 호출)만 든다. 추출 자체의 비용은 둘이 비슷하다고 논문이 말한다.
 
 ### 사례
 

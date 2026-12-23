@@ -1,6 +1,6 @@
 ---
 title: 볼륨과 PVC (Volume, PersistentVolumeClaim)
-sidebar_position: 6
+sidebar_position: 10
 sidebar_custom_props:
   short: 볼륨·PVC
 mdx:

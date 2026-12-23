@@ -5,6 +5,8 @@ mdx:
   format: mdx
 ---
 
+import Term from '@site/src/components/Term';
+
 실무에서 자주 쓰는 Docker 명령어입니다. 명령어를 누르면 설명, 사용 목적, 대표 옵션, 자주 쓰는 형태가 펼쳐집니다. `<CONTAINER_NAME>`처럼 꺾쇠로 감싼 부분은 실제 값으로 바꾸고 `[ ]`로 감싼 부분은 생략해도 됩니다. 이미지와 tag의 개념은 [컨테이너와 이미지](../kubernetes/container-image.md)에 있습니다.
 
 ## 컨테이너 보기
@@ -12,7 +14,7 @@ mdx:
 <details className="command">
 <summary>`docker ps`</summary>
 
-컨테이너 목록을 보여 줍니다. 옵션 없이 치면 지금 돌고 있는 것만 나옵니다. STATUS 칸에는 떠 있은 시간과 health check 결과가, PORTS 칸에는 `호스트 포트->컨테이너 포트`가 나옵니다. 멈춘 컨테이너의 `Exited (1)`에서 괄호 안 숫자는 종료 코드입니다. 0은 정상 종료, 1은 대개 앱 오류, 137은 SIGKILL로 죽은 것이라 메모리 부족을 의심합니다.
+컨테이너 목록을 보여 줍니다. 옵션 없이 치면 지금 돌고 있는 것만 나옵니다. STATUS 칸에는 떠 있은 시간과 <Term>health check</Term> 결과가, PORTS 칸에는 `호스트 포트->컨테이너 포트`가 나옵니다. 멈춘 컨테이너의 `Exited (1)`에서 괄호 안 숫자는 <Term>종료 코드</Term>입니다. 0은 정상 종료, 1은 대개 앱 오류, 137은 <Term>SIGKILL</Term>로 죽은 것이라 메모리 부족을 의심합니다.
 
 **사용 목적**: 서버에 접속하면 가장 먼저 칩니다. 컨테이너가 떠 있는지, 어느 포트로 열려 있는지, 언제 죽었는지 확인합니다.
 
@@ -65,7 +67,7 @@ docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}'
 <details className="command">
 <summary>`docker inspect <CONTAINER_NAME>`</summary>
 
-컨테이너의 설정과 상태를 JSON으로 모두 보여 줍니다. 환경 변수, 마운트, 네트워크, 재시작 정책, 종료 원인이 들어 있습니다. 이미지, 볼륨, 네트워크 이름을 줘도 됩니다.
+컨테이너의 설정과 상태를 JSON으로 모두 보여 줍니다. <Term k="환경변수">환경 변수</Term>, <Term>마운트</Term>, 네트워크, <Term>재시작 정책</Term>, 종료 원인이 들어 있습니다. 이미지, 볼륨, 네트워크 이름을 줘도 됩니다.
 
 **사용 목적**: 남이 띄운 컨테이너가 어떤 옵션으로 떴는지 알아내거나 갑자기 죽은 원인을 찾습니다.
 
@@ -95,9 +97,9 @@ docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' <CONTAINER_NAME>
 <details className="command">
 <summary>`docker top <CONTAINER_NAME>`</summary>
 
-컨테이너 안에서 도는 프로세스를 호스트에서 보여 줍니다. 뒤에 `ps` 옵션을 그대로 붙일 수 있습니다. PID는 컨테이너 안이 아니라 호스트 기준 번호입니다.
+컨테이너 안에서 도는 프로세스를 호스트에서 보여 줍니다. 뒤에 `ps` 옵션을 그대로 붙일 수 있습니다. <Term>PID</Term>는 컨테이너 안이 아니라 호스트 기준 번호입니다.
 
-**사용 목적**: gunicorn worker가 설정한 수만큼 떴는지처럼 프로세스 구성을 확인합니다. 이미지에 `ps`가 없어도 볼 수 있습니다.
+**사용 목적**: <Term>gunicorn</Term> worker가 설정한 수만큼 떴는지처럼 <Term>프로세스</Term> 구성을 확인합니다. 이미지에 `ps`가 없어도 볼 수 있습니다.
 
 **자주 쓰는 형태**
 
@@ -131,7 +133,7 @@ docker port <CONTAINER_NAME> <CONTAINER_PORT>
 
 이미지와 비교해 컨테이너 안에서 달라진 파일을 보여 줍니다. A는 추가, C는 변경, D는 삭제입니다. 볼륨에 쓴 파일은 나오지 않습니다.
 
-**사용 목적**: 볼륨이 아닌 곳에 파일을 쓰고 있어 디스크가 차는지, 컨테이너를 지우면 사라질 데이터가 있는지 확인합니다.
+**사용 목적**: <Term>볼륨</Term>이 아닌 곳에 파일을 쓰고 있어 디스크가 차는지, 컨테이너를 지우면 사라질 데이터가 있는지 확인합니다.
 
 **자주 쓰는 형태**
 
@@ -146,7 +148,7 @@ docker diff <CONTAINER_NAME>
 <details className="command">
 <summary>`docker logs <CONTAINER_NAME>`</summary>
 
-컨테이너가 표준 출력과 표준 오류로 내보낸 내용을 보여 줍니다. 앱이 파일에만 쓰는 로그는 나오지 않습니다. 멈춘 컨테이너의 로그도 볼 수 있지만 컨테이너를 지우면 함께 사라집니다.
+컨테이너가 <Term>표준 출력</Term>과 <Term>표준 오류</Term>로 내보낸 내용을 보여 줍니다. 앱이 파일에만 쓰는 로그는 나오지 않습니다. 멈춘 컨테이너의 로그도 볼 수 있지만 컨테이너를 지우면 함께 사라집니다.
 
 **사용 목적**: 배포 직후 앱이 제대로 뜨는지 지켜보고 죽은 컨테이너의 마지막 오류를 찾습니다.
 
@@ -174,7 +176,7 @@ docker logs --since 30m <CONTAINER_NAME> 2>&1 | grep -i -C 5 error
 <details className="command">
 <summary>`docker exec <CONTAINER_NAME> <COMMAND>`</summary>
 
-돌고 있는 컨테이너 안에서 명령을 하나 더 실행합니다. 셸을 실행하면 컨테이너에 접속한 것처럼 쓸 수 있습니다. 앱 프로세스와 따로 돌기 때문에 셸에서 빠져나와도 앱은 그대로 돕니다.
+돌고 있는 컨테이너 안에서 명령을 하나 더 실행합니다. <Term>셸</Term>을 실행하면 컨테이너에 접속한 것처럼 쓸 수 있습니다. 앱 프로세스와 따로 돌기 때문에 셸에서 빠져나와도 앱은 그대로 돕니다.
 
 **사용 목적**: 컨테이너 안의 파일, 환경 변수, 네트워크를 직접 확인합니다.
 
@@ -234,7 +236,7 @@ docker cp <HOST_PATH> <CONTAINER_NAME>:<CONTAINER_PATH>
 
 이미지로 컨테이너를 새로 만들어 실행합니다. 이미지가 없으면 먼저 받습니다. 이미지 이름 뒤에 명령을 적으면 이미지에 정해 둔 기본 명령(CMD) 대신 실행합니다. 칠 때마다 새 컨테이너가 생기므로 멈춘 컨테이너를 다시 켤 때는 `docker start`를 씁니다.
 
-**사용 목적**: compose 없이 컨테이너 하나를 띄우거나 이미지가 제대로 만들어졌는지 시험합니다.
+**사용 목적**: <Term>compose</Term> 없이 컨테이너 하나를 띄우거나 이미지가 제대로 만들어졌는지 시험합니다.
 
 **대표 옵션**
 
@@ -243,7 +245,7 @@ docker cp <HOST_PATH> <CONTAINER_NAME>:<CONTAINER_PATH>
 - `-p`, `--publish`: 포트를 엽니다. `<HOST_PORT>:<CONTAINER_PORT>` 순서입니다.
 - `-v`, `--volume`: 호스트 폴더나 볼륨을 붙입니다. 끝에 `:ro`를 붙이면 읽기 전용입니다.
 - `-e`, `--env` / `--env-file`: 환경 변수를 하나씩 넣거나 파일로 한꺼번에 넣습니다.
-- `--restart`: 재시작 정책입니다. `unless-stopped`는 직접 멈춘 경우가 아니면 다시 띄웁니다.
+- `--restart`: <Term>재시작 정책</Term>입니다. `unless-stopped`는 직접 멈춘 경우가 아니면 다시 띄웁니다.
 - `-m`, `--memory` / `--cpus`: 메모리와 CPU 상한을 겁니다.
 - `--network`: 연결할 네트워크를 정합니다.
 - `--rm`: 끝나면 컨테이너를 지웁니다. 일회용으로 쓸 때 붙입니다.
@@ -271,7 +273,7 @@ docker run --rm -it --entrypoint sh <IMAGE_NAME>:<TAG>
 <details className="command">
 <summary>`docker stop <CONTAINER_NAME>`</summary>
 
-컨테이너를 정상 종료합니다. 먼저 SIGTERM을 보내 앱이 하던 일을 마무리하게 하고 기본 10초 안에 끝나지 않으면 SIGKILL로 죽입니다. 컨테이너는 지워지지 않고 멈춘 상태로 남습니다.
+컨테이너를 정상 종료합니다. 먼저 <Term>SIGTERM</Term>을 보내 앱이 하던 일을 마무리하게 하고 기본 10초 안에 끝나지 않으면 <Term>SIGKILL</Term>로 죽입니다. 컨테이너는 지워지지 않고 멈춘 상태로 남습니다.
 
 **사용 목적**: 컨테이너를 잠시 내리거나 지우기 전에 안전하게 끝냅니다.
 
@@ -398,7 +400,7 @@ docker update --memory 4g --memory-swap 4g <CONTAINER_NAME>
 <details className="command">
 <summary>`docker build -t <IMAGE_NAME>:<TAG> .`</summary>
 
-Dockerfile을 읽어 이미지를 만듭니다. 맨 뒤의 `.`은 빌드에 쓸 파일이 있는 폴더(build context)입니다. Dockerfile의 줄마다 layer가 생기고 바뀌지 않은 앞부분은 캐시를 다시 씁니다. 필요 없는 파일은 `.dockerignore`에 적어 뺍니다.
+Dockerfile을 읽어 이미지를 만듭니다. 맨 뒤의 `.`은 빌드에 쓸 파일이 있는 폴더(<Term>build context</Term>)입니다. Dockerfile의 줄마다 <Term k="레이어">layer</Term>가 생기고 바뀌지 않은 앞부분은 캐시를 다시 씁니다. 필요 없는 파일은 `.dockerignore`에 적어 뺍니다.
 
 **사용 목적**: 코드를 고친 뒤 새 이미지를 만듭니다.
 
@@ -410,7 +412,7 @@ Dockerfile을 읽어 이미지를 만듭니다. 맨 뒤의 `.`은 빌드에 쓸 
 - `--target`: 여러 단계 빌드에서 특정 단계까지만 만듭니다.
 - `--platform`: 대상 CPU 구조를 정합니다. 예: `linux/amd64`
 - `--no-cache`: 캐시를 쓰지 않고 처음부터 빌드합니다.
-- `--pull`: base image의 최신판을 확인해 받습니다.
+- `--pull`: <Term>base image</Term>의 최신판을 확인해 받습니다.
 - `--progress=plain`: 빌드 로그를 접지 않고 모두 보여 줍니다. 실패한 원인을 볼 때 씁니다.
 
 **자주 쓰는 형태**
@@ -428,7 +430,7 @@ docker build --no-cache --pull --progress=plain -t <IMAGE_NAME>:<TAG> .
 <details className="command">
 <summary>`docker buildx build --platform <PLATFORM> -t <IMAGE_NAME>:<TAG> --push .`</summary>
 
-BuildKit의 확장 기능으로 빌드합니다. 내 PC와 다른 CPU 구조용 이미지를 만들고 빌드하면서 레지스트리에 바로 올릴 수 있습니다.
+<Term>BuildKit</Term>의 확장 기능으로 빌드합니다. 내 PC와 다른 CPU 구조용 이미지를 만들고 빌드하면서 <Term>레지스트리</Term>에 바로 올릴 수 있습니다.
 
 **사용 목적**: Apple Silicon Mac에서 만든 이미지를 amd64 서버에 올릴 때 씁니다. 구조가 다르면 서버에서 `exec format error`가 납니다.
 
@@ -449,14 +451,14 @@ docker buildx build --platform linux/amd64 \
   -t <REGISTRY>/<IMAGE_NAME>:<TAG> --push .
 ```
 
-**주의**: 레지스트리 화면에 `unknown/unknown` 항목이 함께 보이면 출처 정보가 붙은 것입니다. 위 예처럼 두 옵션을 끄면 사라집니다.
+**주의**: 레지스트리 화면에 `unknown/unknown` 항목이 함께 보이면 <Term k="provenance">출처 정보</Term>가 붙은 것입니다. 위 예처럼 두 옵션을 끄면 사라집니다.
 
 </details>
 
 <details className="command">
 <summary>`docker images`</summary>
 
-이 서버에 있는 이미지의 이름, tag, ID, 크기를 보여 줍니다. tag를 다른 이미지에 뺏긴 옛 이미지는 이름이 `<none>`으로 나옵니다.
+이 서버에 있는 이미지의 이름, <Term>tag</Term>, ID, 크기를 보여 줍니다. tag를 다른 이미지에 뺏긴 옛 이미지는 이름이 `<none>`으로 나옵니다.
 
 **사용 목적**: 원하는 버전을 받아 두었는지, 어떤 이미지가 용량을 많이 차지하는지 봅니다.
 
@@ -543,7 +545,7 @@ docker pull --platform linux/amd64 <REGISTRY>/<IMAGE_NAME>:<TAG>
 **대표 옵션**
 
 - `-u`, `--username`: 사용자 이름입니다.
-- `--password-stdin`: 비밀번호를 표준 입력으로 받습니다. 명령 기록에 남지 않습니다.
+- `--password-stdin`: 비밀번호를 <Term>표준 입력</Term>으로 받습니다. 명령 기록에 남지 않습니다.
 
 **자주 쓰는 형태**
 
@@ -578,7 +580,7 @@ docker history --no-trunc --format '{{.Size}}\t{{.CreatedBy}}' <IMAGE_NAME>:<TAG
 <details className="command">
 <summary>`docker buildx imagetools inspect <REGISTRY>/<IMAGE_NAME>:<TAG>`</summary>
 
-이미지를 받지 않고 레지스트리에 있는 manifest를 봅니다. 지원하는 CPU 구조와 고유값(digest)이 나옵니다.
+이미지를 받지 않고 레지스트리에 있는 <Term>manifest</Term>를 봅니다. 지원하는 CPU 구조와 고유값(<Term>digest</Term>)이 나옵니다.
 
 **사용 목적**: 서버에 배포하기 전에 `linux/amd64`가 들어 있는지, 방금 올린 이미지가 맞는지 확인합니다.
 
@@ -599,11 +601,11 @@ docker buildx imagetools inspect <REGISTRY>/<IMAGE_NAME>:<TAG>
 
 이미지를 layer와 tag까지 묶어 파일 하나로 만듭니다. 이미지 여러 개를 이어 적으면 한 파일에 함께 들어갑니다.
 
-**사용 목적**: 인터넷이나 레지스트리에 닿지 않는 폐쇄망 서버로 이미지를 옮깁니다.
+**사용 목적**: 인터넷이나 레지스트리에 닿지 않는 <Term>폐쇄망</Term> 서버로 이미지를 옮깁니다.
 
 **대표 옵션**
 
-- `-o`, `--output`: 저장할 파일을 정합니다. 주지 않으면 표준 출력으로 나와 압축 프로그램에 넘길 수 있습니다.
+- `-o`, `--output`: 저장할 파일을 정합니다. 주지 않으면 <Term>표준 출력</Term>으로 나와 압축 프로그램에 넘길 수 있습니다.
 - `--platform`: 여러 구조가 든 이미지에서 하나만 묶습니다.
 
 **자주 쓰는 형태**
@@ -644,7 +646,7 @@ docker load -i <FILE>.tar.gz
 
 `compose.yaml`에 적힌 네트워크, 볼륨, 컨테이너를 만들고 띄웁니다. 이미 떠 있으면 설정이나 이미지가 바뀐 서비스만 다시 만듭니다. 서비스 이름을 주면 그 서비스와 의존하는 서비스만 띄웁니다.
 
-**사용 목적**: 여러 컨테이너를 한 번에 띄우고 compose 파일이나 `.env`를 고친 뒤 반영합니다.
+**사용 목적**: 여러 컨테이너를 한 번에 띄우고 <Term>compose</Term> 파일이나 `.env`를 고친 뒤 반영합니다.
 
 **대표 옵션**
 
@@ -697,7 +699,7 @@ docker compose down
 
 이 프로젝트의 서비스별 컨테이너 상태와 포트를 보여 줍니다. compose 파일이 있는 폴더에서 쳐야 합니다.
 
-**사용 목적**: 서비스가 모두 떴는지, health check를 통과했는지 봅니다.
+**사용 목적**: 서비스가 모두 떴는지, <Term>health check</Term>를 통과했는지 봅니다.
 
 **대표 옵션**
 
@@ -930,7 +932,7 @@ docker run --rm --network container:<CONTAINER_NAME> nicolaka/netshoot curl -sv 
 <details className="command">
 <summary>`docker volume ls`</summary>
 
-볼륨 목록을 보여 줍니다. 이름이 긴 16진수면 이름을 정하지 않고 만들어진 익명 볼륨입니다.
+볼륨 목록을 보여 줍니다. 이름이 긴 16진수면 이름을 정하지 않고 만들어진 <Term>익명 볼륨</Term>입니다.
 
 **사용 목적**: DB 데이터가 어느 볼륨에 있는지 찾습니다.
 
@@ -988,7 +990,7 @@ docker run --rm -v <VOLUME_NAME>:/to -v "$PWD":/from alpine \
 <details className="command">
 <summary>`docker system df`</summary>
 
-이미지, 컨테이너, 볼륨, 빌드 캐시가 차지하는 용량을 보여 줍니다. RECLAIMABLE 칸은 지울 수 있는 용량입니다.
+이미지, 컨테이너, 볼륨, <Term>빌드 캐시</Term>가 차지하는 용량을 보여 줍니다. RECLAIMABLE 칸은 지울 수 있는 용량입니다.
 
 **사용 목적**: 서버 디스크가 찼을 때 무엇부터 지울지 정합니다.
 
@@ -1007,7 +1009,7 @@ docker system df -v
 <details className="command">
 <summary>`docker image prune`</summary>
 
-tag가 없는 이미지(dangling image)를 지웁니다. 같은 tag로 반복해서 빌드하면 옛 이미지가 이렇게 남습니다.
+<Term>tag</Term>가 없는 이미지(dangling image)를 지웁니다. 같은 tag로 반복해서 빌드하면 옛 이미지가 이렇게 남습니다.
 
 **사용 목적**: 배포나 빌드를 반복한 서버에서 옛 이미지를 정리합니다.
 
@@ -1212,7 +1214,7 @@ docker context create <CONTEXT_NAME> --docker "host=ssh://<USER>@<HOST>"
 <details className="command">
 <summary>`sudo journalctl -u docker`</summary>
 
-systemd를 쓰는 리눅스 서버에서 Docker 서비스 자체의 로그를 봅니다. 컨테이너 로그가 아니라 Docker가 컨테이너를 띄우고 네트워크를 만드는 과정의 기록입니다.
+<Term>systemd</Term>를 쓰는 리눅스 서버에서 Docker 서비스 자체의 로그를 봅니다. 컨테이너 로그가 아니라 Docker가 컨테이너를 띄우고 네트워크를 만드는 과정의 기록입니다.
 
 **사용 목적**: 컨테이너 로그에는 아무것도 없는데 컨테이너가 안 뜰 때 씁니다.
 
