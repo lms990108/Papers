@@ -1,41 +1,34 @@
 import React, {useEffect, useState} from 'react';
 
-// 방문자 수는 공개 카운터 Abacus(https://abacus.jasoncameron.dev)에 저장한다.
-// 브라우저마다 하루에 한 번만 세고, 로컬 서버에서는 읽기만 한다.
-const API = 'https://abacus.jasoncameron.dev';
-const SPACE = 'dev-study-papers';
-const SEEN_KEY = 'visitors-seen';
+// 방문자 수는 workers/visitors의 서버가 센다. 브라우저마다 만든 임의의 값으로 같은 방문자를 구분한다.
+const API = 'https://papers-visitors.dev-study-papers.workers.dev';
+const ID_KEY = 'visitor-id';
 
-// 한국 시간 기준 날짜. 예: 2026-12-23
-const today = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-async function ask(action, key) {
-  const res = await fetch(`${API}/${action}/${SPACE}/${key}`);
-  if (res.status === 404) return 0; // 아직 아무도 세지 않은 날
-  if (!res.ok) throw new Error(`방문자 수 조회 실패: ${res.status}`);
-  return (await res.json()).value;
+// 셀 수 없는 상황이면 null을 돌려주고 읽기만 한다
+function visitorId() {
+  if (/^(localhost|127\.|\[::1\])/.test(window.location.hostname) || navigator.webdriver) return null;
+  try {
+    const saved = localStorage.getItem(ID_KEY);
+    if (saved) return saved;
+    localStorage.setItem(ID_KEY, crypto.randomUUID());
+    return localStorage.getItem(ID_KEY);
+  } catch {
+    return null; // 저장할 수 없으면 올 때마다 새 방문자가 되므로 세지 않는다
+  }
 }
 
-function isNewToday(day) {
-  if (/^(localhost|127\.|\[::1\])/.test(window.location.hostname)) return false;
-  try {
-    if (localStorage.getItem(SEEN_KEY) === day) return false;
-    localStorage.setItem(SEEN_KEY, day);
-    return true;
-  } catch {
-    return false; // 저장할 수 없으면 페이지마다 세게 되므로 세지 않는다
-  }
+async function load() {
+  const id = visitorId();
+  const res = await fetch(API, id ? {method: 'POST', body: id} : undefined);
+  if (!res.ok) throw new Error(`방문자 수 조회 실패: ${res.status}`);
+  return res.json();
 }
 
 export default function Visitors() {
   const [count, setCount] = useState(null);
 
   useEffect(() => {
-    const day = today();
-    const action = isNewToday(day) ? 'hit' : 'get';
-    Promise.all([ask(action, `day-${day}`), ask(action, 'total')])
-      .then(([now, total]) => setCount({now, total}))
-      .catch(() => {}); // 카운터가 응답하지 않으면 표시하지 않는다
+    load().then(setCount).catch(() => {}); // 서버가 응답하지 않으면 표시하지 않는다
   }, []);
 
   if (!count) return null;
@@ -47,7 +40,7 @@ export default function Visitors() {
       </div>
       <div className="visitors__today">
         <dt>오늘</dt>
-        <dd><span>{count.now.toLocaleString('ko-KR')}</span></dd>
+        <dd><span>{count.today.toLocaleString('ko-KR')}</span></dd>
       </div>
     </dl>
   );
