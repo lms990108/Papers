@@ -1,0 +1,12 @@
+{
+  "name": "papers-visitors",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {"SITE": "https://lms990108.github.io"},
+  "triggers": {"crons": ["10 15 * * *"]},
+  "d1_databases": [
+    {"binding": "DB", "database_name": "papers-visitors", "database_id": "03125802-f58e-40be-85fd-c7315790f370"}
+  ]
+}
