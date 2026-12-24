@@ -294,7 +294,18 @@ code {
 }
 
 /* 연락처 아이콘 */
+.contacts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .contact {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -310,8 +321,54 @@ code {
   color: var(--ink);
 }
 
-.navbar__items--right .navbar__item:has(> .contact) {
-  padding: 0 2px;
+.contact[aria-expanded='true'] {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.contact-mail {
+  position: relative;
+  display: flex;
+}
+
+.contact-mail__pop {
+  position: absolute;
+  top: calc(100% + 18px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+  white-space: nowrap;
+}
+
+.contact-mail__address {
+  color: var(--ink);
+  font-size: 14px;
+  user-select: all;
+}
+
+.contact-mail__copy {
+  appearance: none;
+  min-width: 56px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.contact-mail__copy:hover {
+  background: var(--paper-2);
 }
 
 /* 사이드바: 지금 위치는 한 단계 밝은 면으로만 표시 */
