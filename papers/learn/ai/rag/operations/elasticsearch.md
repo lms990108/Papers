@@ -7,7 +7,6 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import ElasticsearchDiskStack from '@site/src/components/viz/ops/ElasticsearchDiskStack';
-import SegmentLife from '@site/src/components/viz/ops/SegmentLife';
 import Term from '@site/src/components/Term';
 
 Elasticsearch는 <Term>역색인</Term>(inverted index)으로 키워드 검색을 하는 검색 엔진이고, 8.x부터 <Term>벡터 검색</Term>(`dense_vector`, <Term>HNSW</Term>)도 같은 인덱스에서 합니다. OpenSearch는 같은 계보에서 갈라진 프로젝트로, 벡터는 `knn_vector` 필드와 k-NN 플러그인으로 다룹니다.
@@ -31,54 +30,16 @@ RAG 검색은 [임베딩 검색](../retrieval.md)만으로 끝나지 않습니�
 
 ## 기초 구조
 
-**역색인**은 "단어 → 그 단어가 든 문서 목록" 표입니다. 책 뒤의 찾아보기와 같습니다. 문서 3개로 만들어 봅니다.
+ES의 기초는 Infra 섹션에서 게시글 네 건으로 따라갑니다. 여기서는 디스크 이야기에 필요한 말만 정리합니다.
 
-| 문서 | 내용 |
-| --- | --- |
-| 1 | 휴가 신청 방법 |
-| 2 | 연차 휴가 일수 |
-| 3 | 연차 신청 절차 |
-
-| 단어 | 문서 목록 |
-| --- | --- |
-| 휴가 | 1, 2 |
-| 신청 | 1, 3 |
-| 연차 | 2, 3 |
-| 방법 · 일수 · 절차 | 각각 1 · 2 · 3 |
-
-"연차 신청"을 검색하면 "연차"의 목록(2번, 3번)과 "신청"의 목록(1번, 3번)을 겹쳐 3번이 두 단어를 모두 가졌음을 바로 압니다. 문서를 처음부터 읽지 않습니다. 실제 인덱스에는 단어 위치(positions)와 문서 길이(norms)도 같이 저장되어 구문 검색과 점수 계산에 쓰입니다.
-
-**BM25**는 이 목록으로 점수를 매기는 기본 공식입니다. 단어가 문서에 많이 나올수록, 흔하지 않은 단어일수록, 문서가 짧을수록 점수가 높습니다. 많이 나온다고 점수가 끝없이 오르지는 않습니다. 기본값 `k1 = 1.2`(단어 빈도 효과가 포화되는 속도), `b = 0.75`(문서 길이 보정의 세기)에서 문서 길이가 평균일 때 단어 빈도(tf)에 따른 점수 기여는 \(\dfrac{tf \times (k_1 + 1)}{tf + k_1} = \dfrac{tf \times 2.2}{tf + 1.2}\)입니다.
-
-```text
-tf = 1    1 × 2.2 / (1 + 1.2)   = 2.2 / 2.2   = 1.00
-tf = 3    3 × 2.2 / (3 + 1.2)   = 6.6 / 4.2   ≈ 1.57
-tf = 10  10 × 2.2 / (10 + 1.2)  = 22 / 11.2   ≈ 1.96
-```
-
-빈도가 10배여도 점수는 2배가 되지 않습니다. 전체 공식은 아래 details에 있습니다. [TF-IDF](../../nlp/tf-idf.md)의 개량판으로 보면 됩니다.
-
-저장 단위는 이렇게 쌓입니다.
-
-```text
-index (예: chunks)
- ├─ primary shard 0 ── replica 0'      shard = 독립된 Lucene 인덱스. 문서가 해시로 나뉘어 들어감
- ├─ primary shard 1 ── replica 1'
- └─ ...
-      각 shard = 여러 segment (한 번 쓰면 수정 불가, immutable)
-```
-
+- **역색인**: "단어 → 그 단어가 든 문서 목록" 표입니다. 키워드 검색은 본문을 읽지 않고 이 표를 읽습니다([역색인](../../../infra/elasticsearch/inverted-index.md)).
+- **BM25**: 키워드 검색 결과의 순서를 정하는 점수입니다. 드문 단어가 맞을수록 높습니다([BM25 점수](../../../infra/elasticsearch/bm25.md)).
 - **shard**: 인덱스를 나눈 조각입니다. `index.number_of_shards` 기본값은 1이고 생성 시에만 정합니다.
 - **replica**: shard의 복사본입니다. `index.number_of_replicas` 기본값은 1이라 디스크가 기본으로 2배입니다.
-- **segment**: shard 안의 불변 파일 묶음입니다. 문서를 수정하면 옛 문서에 삭제 표시만 하고 새 문서를 새 segment에 씁니다.
-- **refresh**: 새 문서를 검색되게 만드는 작업으로, 새 segment를 만듭니다. `index.refresh_interval` 기본값은 `1s`입니다.
-- **merge**: 작은 segment를 큰 segment로 합치고, 이때 삭제 표시된 문서를 실제로 버립니다. 백그라운드에서 자동으로 돕니다.
+- **segment**: shard 안의 파일 묶음입니다. 한 번 쓰면 고치지 않습니다. 벡터 그래프도 segment마다 따로 만들어집니다.
+- **merge**: 작은 segment를 큰 segment로 합치고 삭제 표시된 문서를 버리는 작업입니다.
 
-segment가 불변이라는 점이 디스크 용량에 영향을 줍니다. 아래 그림은 한 shard 안에서 segment가 생기고 문서가 수정되고 merge로 합쳐지는 과정을 단계별로 따라갑니다. 칸 하나가 문서 하나이고 숫자는 설명용입니다. 파랑은 삭제되지 않은 문서, 주황은 수정으로 새로 쓰인 문서, 회색 빗금은 삭제 표시만 된 문서(공간은 그대로 차지합니다), 보라는 merge가 새로 쓰는 segment입니다. 맨 아래 막대가 디스크 합계입니다.
-
-4단계(문서 수정)에서 문서를 고쳤는데 합계가 왜 늘어나는지, 5단계(merge 진행 중)에서 합계가 왜 가장 커지는지 보세요.
-
-<SegmentLife />
+segment를 고치지 않는다는 점이 디스크 용량에 두 가지로 영향을 줍니다. 문서를 수정하면 옛 문서가 삭제 표시만 단 채 남아 디스크가 늘고, merge 중에는 옛 segment와 새 segment가 함께 있어 한 번 더 늘어납니다. 단계별 그림은 [segment와 저장 구조](../../../infra/elasticsearch/segments.md#넣고-고치고-합치기)에 있습니다.
 
 ## 디스크가 커지는 이유
 
@@ -251,19 +212,10 @@ shard 크기를 50GB로 잡는다면(가정) `hnsw` 1벌 566GB는 shard 11~12개
 
 ## 영상으로 보기
 
-- [Inverted Index - The Data Structure Behind Search Engines](https://www.youtube.com/watch?v=iHHqnyThrqE): Arpit Bhayani, 약 15분, 영어
 - [What are Elasticsearch shards? Why do they matter?](https://www.youtube.com/watch?v=NxpZyQVO0K4): George Bridgeman, 약 17분, 영어
 
 <details>
-<summary>더 깊이: BM25 식과 참고한 공식 문서</summary>
-
-BM25는 질의의 단어 \(t\)마다 점수를 더합니다. \(f\)는 문서 안 단어 빈도, \(|d|\)는 문서 길이, \(\text{avgdl}\)은 평균 길이입니다.
-
-\[
-\text{score}(q,d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t,d)\,(k_1 + 1)}{f(t,d) + k_1\left(1 - b + b\,\frac{|d|}{\text{avgdl}}\right)}
-\]
-
-\(k_1\)(기본 1.2)은 빈도가 점수에 미치는 포화 속도, \(b\)(기본 0.75)는 길이 보정의 세기입니다. 본문의 식은 \(|d| = \text{avgdl}\)이라 \(b\) 항이 사라진 경우입니다.
+<summary>더 깊이: 규모 계산의 근거와 참고한 공식 문서</summary>
 
 규모 계산은 공식 문서의 벡터당 식을 그대로 곱한 값입니다. 그래프 식은 문서가 `4 × m`B로 적었고, OpenSearch 쪽은 버전별 문서에 `1.1 × (4d + 8m)`B 같은 다른 식이 있어 제품마다 다릅니다. 어느 쪽이든 1억 개에서 그래프는 수 GB~십수 GB로 원본 409.6GB에 비해 작습니다. 최신 버전 번호(ES 9.4 이상의 기본값 변화, OpenSearch 3.x의 새 옵션)는 계속 바뀌므로 쓰는 버전의 문서를 확인합니다.
 
@@ -277,7 +229,6 @@ BM25는 질의의 단어 \(t\)마다 점수를 더합니다. \(f\)는 문서 안
 - https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/mapping-source-field
 - https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/doc-values
 - https://www.elastic.co/docs/reference/elasticsearch/index-settings/index-modules
-- https://www.elastic.co/docs/reference/elasticsearch/index-settings/similarity
 - https://www.elastic.co/docs/reference/elasticsearch/configuration-reference/cluster-level-shard-allocation-routing-settings
 - https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-indices-forcemerge
 - https://docs.opensearch.org/latest/mappings/supported-field-types/knn-vector/

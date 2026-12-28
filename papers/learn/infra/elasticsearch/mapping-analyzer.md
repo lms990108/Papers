@@ -1,6 +1,6 @@
 ---
 title: 매핑과 분석기 (mapping, analyzer)
-sidebar_position: 2
+sidebar_position: 5
 sidebar_custom_props:
   short: 매핑·분석기
 mdx:
@@ -32,7 +32,7 @@ PoC에서 `indexer`는 매핑을 따로 만들지 않고 청크를 바로 `docs-
 
 아래 줄은 한국어 형태소 분석기 nori입니다. "연차휴가의"를 `연차`, `휴가`, `의`로 나누고 조사 `의`를 버립니다. 질의도 같은 규칙으로 `연차`, `휴가`, `기한`이 되므로 세 token이 모두 맞습니다.
 
-검색은 색인할 때 만든 token과 검색할 때 만든 token이 같은지 비교하는 일입니다. 어떤 필드를 자를지, 어떻게 자를지를 정하는 것이 매핑과 분석기입니다. 역색인 자체의 구조는 [Elasticsearch와 OpenSearch](../../ai/rag/operations/elasticsearch.md#기초-구조)를 봅니다.
+검색은 색인할 때 만든 token과 검색할 때 만든 token이 같은지 비교하는 일입니다. 어떤 필드를 자를지, 어떻게 자를지를 정하는 것이 매핑과 분석기입니다. token으로 문서를 찾는 표의 구조는 [역색인](./inverted-index.md)에 있습니다.
 
 ## text와 keyword
 
