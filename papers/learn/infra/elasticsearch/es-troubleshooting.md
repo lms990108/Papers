@@ -1,6 +1,6 @@
 ---
 title: 장애 대응 (Elasticsearch troubleshooting)
-sidebar_position: 13
+sidebar_position: 15
 sidebar_custom_props:
   short: ES 장애 대응
 mdx:

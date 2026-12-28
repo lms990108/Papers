@@ -76,7 +76,7 @@ title: Infra
 
 ### 8단계: 검색 엔진
 
-- [문서와 인덱스](./elasticsearch/documents.md), [역색인](./elasticsearch/inverted-index.md), [BM25 점수](./elasticsearch/bm25.md), [저장 구조](./elasticsearch/segments.md): 글을 찾고 순서를 매기고 저장하는 원리
+- [문서와 인덱스](./elasticsearch/documents.md), [역색인](./elasticsearch/inverted-index.md), [BM25 점수](./elasticsearch/bm25.md), [저장 구조](./elasticsearch/segments.md), [segment별 검색](./elasticsearch/segment-search.md), [refresh와 merge](./elasticsearch/refresh-merge.md): 글을 찾고 순서를 매기고 저장하는 원리
 - [매핑과 분석기](./elasticsearch/mapping-analyzer.md), [검색 쿼리](./elasticsearch/query-dsl.md), [점수와 랭킹 튜닝](./elasticsearch/relevance-tuning.md): 한국어 형태소 분석, 쿼리를 짜고 순위를 재며 고치기
 - [클러스터 구조](./elasticsearch/architecture.md), [색인 운영](./elasticsearch/indexing-ops.md), [샤드 설계와 클러스터 운영](./elasticsearch/shard-cluster-ops.md), [ILM과 스냅샷](./elasticsearch/lifecycle-snapshot.md): 노드·shard·요청 흐름, 무중단 재색인, shard 수 계산, 보관과 백업
 - [쿠버네티스에서 운영하기](./elasticsearch/eck.md), [장애 대응](./elasticsearch/es-troubleshooting.md): ECK 오퍼레이터, red 클러스터와 느린 검색

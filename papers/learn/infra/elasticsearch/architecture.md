@@ -1,6 +1,6 @@
 ---
 title: 클러스터 구조 (cluster architecture)
-sidebar_position: 8
+sidebar_position: 10
 sidebar_custom_props:
   short: 클러스터 구조
 mdx:

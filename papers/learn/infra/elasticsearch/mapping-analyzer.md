@@ -1,6 +1,6 @@
 ---
 title: 매핑과 분석기 (mapping, analyzer)
-sidebar_position: 5
+sidebar_position: 7
 sidebar_custom_props:
   short: 매핑·분석기
 mdx:

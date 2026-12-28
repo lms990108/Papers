@@ -10,7 +10,7 @@ const GROUPS = [
 
 // Elasticsearch 묶음은 문서가 많아 한 번 더 나눈다. 문서를 더하면 여기에도 넣는다(빠지면 빌드가 멈춘다).
 const ES_GROUPS = [
-  {label: '기초 개념', ids: ['documents', 'inverted-index', 'bm25', 'segments']},
+  {label: '기초 개념', ids: ['documents', 'inverted-index', 'bm25', 'segments', 'segment-search', 'refresh-merge']},
   {label: '검색 만들기', ids: ['mapping-analyzer', 'query-dsl', 'relevance-tuning']},
   {label: '클러스터와 운영', ids: ['architecture', 'indexing-ops', 'shard-cluster-ops', 'lifecycle-snapshot']},
   {label: '배포와 장애', ids: ['eck', 'es-troubleshooting']},

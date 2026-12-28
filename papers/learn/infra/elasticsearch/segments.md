@@ -10,16 +10,15 @@ mdx:
 import Quiz from '@site/src/components/viz/Quiz';
 import StorageLayers from '@site/src/components/viz/infra/es/StorageLayers';
 import SegmentStores from '@site/src/components/viz/infra/es/SegmentStores';
-import SegmentLife from '@site/src/components/viz/ops/SegmentLife';
+import SegmentDocIds from '@site/src/components/viz/infra/es/SegmentDocIds';
 import Term from '@site/src/components/Term';
 
-Elasticsearch의 인덱스는 디스크에서 두 층으로 나뉩니다. 인덱스를 나눈 조각이 <Term>shard</Term>이고, shard 안에 쌓이는 파일 묶음이 <Term>segment</Term>입니다. 앞에서 본 [역색인](./inverted-index.md)은 이 segment 안에 들어 있습니다. 이 페이지에서는 인덱스에서 파일까지 한 층씩 내려가 본 다음, 문서를 넣고 고칠 때 이 구조가 어떻게 바뀌는지 봅니다.
+Elasticsearch의 인덱스는 디스크에서 두 층으로 나뉩니다. 인덱스를 나눈 조각이 <Term>shard</Term>이고, shard 안에 쌓이는 파일 묶음이 <Term>segment</Term>입니다. 앞에서 본 [역색인](./inverted-index.md)도, 문서 원문도 모두 이 segment 안에 들어 있습니다. 이 페이지에서는 인덱스에서 파일까지 한 층씩 내려가면서 무엇이 어디에 저장되는지 봅니다.
 
 이런 상황에서 쓰입니다.
 
-- **저장하고 바로 검색하는 테스트가 가끔 실패할 때**
-- **문서를 많이 지웠는데 디스크 사용량이 그대로일 때**
-- **필드 하나만 고치는데도 색인 부하가 클 때**
+- **인덱스, shard, segment가 각각 무엇인지 헷갈릴 때**
+- **역색인의 `1, 3` 같은 숫자가 무엇을 가리키는지 궁금할 때**
 - **`text` 필드로 정렬하려다 오류가 날 때**
 
 ## 배경
@@ -48,19 +47,7 @@ shard 안에서 문서는 다시 segment로 나뉩니다. 그림에서는 문서
 
 문서가 들어올 때마다 이렇게 할 수는 없습니다. 그래서 ES는 이미 쓴 파일을 고치지 않고, 새로 들어온 문서들만 담은 작은 segment를 하나 더 만듭니다.
 
-운영체제에서 말하는 메모리 세그먼트와는 이름만 같습니다. 여기서 segment는 디스크에 있는 파일입니다. 메모리가 끼어드는 곳은 따로 있습니다. 막 들어온 문서는 segment가 되기 전에 잠깐 메모리에 모이는데, 이 과정은 [뒤에서](#넣고-고치고-합치기) 봅니다.
-
-### 검색은 segment마다 한다
-
-역색인이 segment마다 따로 있으니 "신청"을 찾으면 두 곳을 모두 봅니다.
-
-```text
-segment _0   신청 → 1, 3
-segment _1   신청 → 4
-합친 결과    신청 → 1, 3, 4
-```
-
-[역색인](./inverted-index.md) 페이지의 `신청 → 1, 3, 4`는 이렇게 합친 결과입니다. shard가 여러 개면 shard마다 이 일을 하고 그 결과를 한 번 더 합칩니다. segment가 많을수록 볼 곳이 늘어 검색이 느려집니다.
+운영체제에서 말하는 메모리 세그먼트와는 이름만 같습니다. 여기서 segment는 디스크에 있는 파일입니다. 메모리가 끼어드는 곳은 따로 있습니다. 막 들어온 문서는 segment가 되기 전에 잠깐 메모리에 모이는데, 이 과정은 [refresh와 merge](./refresh-merge.md)에서 봅니다.
 
 ## segment 하나에 들어 있는 것
 
@@ -79,9 +66,29 @@ segment _1   신청 → 4
 
 벡터 필드가 있으면 벡터 원본과 이웃 그래프도 segment마다 들어갑니다([벡터 검색 설정](../../ai/rag/operations/elasticsearch.md#벡터-검색-설정)).
 
+### 내부 번호가 저장소를 잇는다
+
+역색인에서 문서 번호를 얻었다면 그 번호로 원문도 조회수도 찾을 수 있어야 합니다. 지금까지는 알아보기 쉽게 `_id`를 문서 번호로 적었지만, 실제 파일에는 `_id` 대신 segment 안에서 0부터 매긴 내부 번호가 들어갑니다. `_id`는 `HR-2026-0012`처럼 길 수 있어서, 역색인에 수없이 적기에는 짧은 정수가 낫습니다.
+
+아래 그림에서 문서를 하나 골라 보세요. 그 문서의 내부 번호가 저장소마다 어디에 적혀 있는지 표시됩니다.
+
+<SegmentDocIds />
+
+`_id`가 3인 글은 `_0`의 세 번째 문서라 내부 번호가 2입니다. 검색어 "절차"로 이 글을 찾는 과정은 이렇습니다.
+
+| 저장소 | 읽는 값 | 하는 일 |
+| --- | --- | --- |
+| 역색인 | 절차 → 2 | 단어로 내부 번호를 얻음 |
+| doc values | 2 → 120 | 조회수로 정렬할 때 읽음 |
+| 원문 | 2 → `_id` 3, "연차 신청 절차" | 결과에 돌려줌 |
+
+`_id` 4를 고르면 내부 번호가 다시 0입니다. 번호를 segment마다 새로 매기기 때문이고, 그래서 `_0`의 0번과 `_1`의 0번은 다른 글입니다. segment가 합쳐지면 번호도 새로 매겨집니다. 이렇게 바뀌는 값이라 응답에는 나오지 않고, 우리는 변하지 않는 `_id`만 씁니다.
+
+반대로 `GET posts/_doc/3`처럼 `_id`로 찾을 때는 `_id`에서 내부 번호를 찾는 역색인을 먼저 봅니다. `_id`도 단어 하나처럼 색인되어 있습니다.
+
 ### 요청 하나가 읽는 순서
 
-"제목에 연차가 있고 조회수가 100 이상인 글을 조회수 많은 순으로" 찾는 요청을 따라가 봅니다.
+"제목에 연차가 있고 조회수가 100 이상인 글을 조회수 많은 순으로" 찾는 요청을 따라가 봅니다. 여기서도 문서를 `_id`로 부르고, 네 건이 segment 하나에 있다고 하겠습니다.
 
 ```json
 GET posts/_search
@@ -104,108 +111,60 @@ GET posts/_search
 
 `title`로 정렬하면 오류가 나는 이유도 표에 있습니다. `text` 필드에는 doc values가 없어 4단계에서 읽을 값이 없습니다. 제목순 정렬이 필요하면 같은 값을 `keyword`로 한 번 더 넣습니다([multi-field](./mapping-analyzer.md#한-필드를-두-방식으로-multi-field)).
 
-## 넣고, 고치고, 합치기
+## 폴더를 열어 보면
 
-여기까지가 멈춰 있는 모습입니다. 문서가 계속 들어오면 이 구조도 움직입니다. 게시글 5번을 넣고 바로 검색해 보면 이상한 일이 생깁니다.
-
-```text
-PUT posts/_doc/5   {"title": "경조 휴가 규정", ...}    → "result": "created"
-GET posts/_search  title에서 "경조" 찾기               → 0건
-GET posts/_doc/5                                       → 문서가 나옴
-(1초쯤 뒤)
-GET posts/_search  title에서 "경조" 찾기               → 1건
-```
-
-넣는 데 성공했고 번호로도 읽히는데 검색에만 안 나옵니다. 문서가 사라진 것이 아니라, 5번이 든 segment가 아직 만들어지지 않은 것입니다. 아래 그림에서 segment가 생기고 합쳐지는 과정을 따라가 봅니다.
-
-그림의 칸 하나가 문서 하나입니다. 단계를 넘기면서 맨 아래 디스크 합계를 함께 보세요. HNSW 표시는 벡터 필드가 있을 때만 생기는 그래프이니 지금은 넘어가도 됩니다.
-
-<SegmentLife />
-
-### 1~3단계: refresh가 돌아야 검색된다
-
-들어온 문서는 먼저 메모리에 모입니다. 이때는 역색인이 아직 없어 검색되지 않습니다. 모인 문서로 새 segment를 만들어 검색에 여는 작업이 <Term>refresh</Term>이고 기본으로 1초마다 돕니다. 앞에서 5번 글이 1초쯤 뒤에 나온 까닭입니다. 번호로 읽는 `GET posts/_doc/5`는 역색인을 거치지 않으므로 바로 됩니다.
-
-저장 직후 검색 결과가 꼭 필요하면 색인 요청에 `refresh=wait_for`를 붙입니다. 다음 refresh가 끝난 뒤에 응답이 옵니다.
-
-```json
-PUT posts/_doc/5?refresh=wait_for
-{ "title": "경조 휴가 규정", "category": "HR", "view_count": 0 }
-```
-
-테스트나 관리 화면에는 알맞지만 대량으로 넣는 요청에는 붙이지 않습니다. refresh 간격을 조정하는 방법은 [색인 운영](./indexing-ops.md#refresh와-대량-적재)에 있습니다.
-
-메모리에 있는 동안 서버가 꺼져도 문서는 사라지지 않습니다. 받은 작업을 따로 적어 두는 로그(translog)가 있기 때문이고, 자세한 흐름은 [클러스터 구조의 쓰기 경로](./architecture.md#쓰기-경로)에서 봅니다.
-
-### 4단계: 고치면 새로 쓰고, 옛것에는 표시만 한다
-
-segment는 고칠 수 없으니 문서를 수정하면 옛 문서에 삭제 표시를 붙이고 새 문서를 새 segment에 씁니다. 그림에서 문서 3개를 고쳤더니 합계가 14개에서 17개로 늘었습니다. 검색할 때는 표시된 문서를 빼고 보여 줍니다.
-
-조회수 하나만 바꾸는 `_update`도 마찬가지입니다. `_source`에서 원문을 읽어 값을 고친 뒤 **문서 전체**를 다시 색인합니다. 본문이 길거나 벡터가 있으면 숫자 하나 때문에 그것까지 다시 넣습니다. 조회수처럼 자주 바뀌는 값을 매번 보내지 않고 모아서 반영하거나 DB에 두는 이유입니다.
-
-삭제도 표시만 합니다. 그래서 문서를 지운 직후에는 디스크가 줄지 않습니다.
-
-### 5~6단계: merge가 공간을 돌려준다
-
-refresh가 1초마다 돌면 작은 segment가 계속 쌓입니다. 검색은 segment를 모두 찾아야 하니 개수가 많으면 느려집니다. <Term k="segment merge">merge</Term>는 작은 segment 여러 개를 큰 것 하나로 다시 쓰는 작업이고 ES가 뒤에서 알아서 합니다. 이때 삭제 표시된 문서를 빼므로 디스크 공간이 돌아옵니다.
-
-합치는 동안에는 옛것과 새것이 함께 있어 디스크를 잠깐 더 씁니다. 그림에서도 merge 중에 31개로 가장 커졌다가 끝나고 14개가 됩니다. 디스크를 빠듯하게 채우면 안 되는 이유입니다.
-
-지금 segment가 몇 개이고 삭제 표시된 문서가 얼마나 남았는지는 이렇게 봅니다.
+지금까지 본 것이 서버의 데이터 폴더에는 이런 파일로 놓여 있습니다.
 
 ```text
-GET _cat/segments/posts?v&h=segment,docs.count,docs.deleted,size
-GET _cat/indices/posts?v&h=index,docs.count,docs.deleted,store.size
+indices/
+└─ Xk3f9.../              인덱스 posts (이름 대신 고유 번호)
+   └─ 0/                  shard 0
+      ├─ index/
+      │   ├─ _0.tim       segment _0의 단어 목록
+      │   ├─ _0.doc       단어마다 딸린 내부 번호와 나온 횟수
+      │   ├─ _0.pos       단어가 나온 위치
+      │   ├─ _0.dvd       doc values
+      │   ├─ _0.kdd       BKD tree
+      │   ├─ _0.fdt       원문(_source)과 _id
+      │   ├─ _1.tim       segment _1의 단어 목록
+      │   ├─ ...
+      │   └─ segments_3   지금 쓰는 segment 목록
+      └─ translog/        받은 작업을 적어 두는 로그
 ```
 
-## 흔한 실수
+인덱스와 shard는 폴더이고, segment는 폴더가 아니라 `_0`, `_1`처럼 앞 이름이 같은 파일 한 벌입니다. "절차"를 찾으면 `_0.tim`에서 단어를 찾고, `_0.doc`에서 내부 번호 2를 읽고, `_0.fdt`에서 2번 원문을 읽습니다.
 
-- **넣고 나서 `sleep(1)`을 둡니다.** refresh가 늦으면 여전히 실패합니다. `refresh=wait_for`를 씁니다.
-- **문서를 넣을 때마다 `refresh=true`를 붙입니다.** 문서 하나짜리 segment가 쏟아져 merge가 바빠집니다.
-- **디스크가 찼다고 문서를 지웁니다.** 표시만 붙어 바로 줄지 않습니다. 오래된 인덱스를 통째로 지우면 바로 비워집니다.
-- **쓰기가 계속되는 인덱스에 `_forcemerge`를 돌립니다.** 아주 큰 segment가 생기면 그 뒤에 쌓이는 삭제 표시가 잘 정리되지 않습니다. 더 쓰지 않는 인덱스에만 씁니다.
+파일은 압축된 형식이라 열어도 사람이 읽을 수 없습니다. 작은 segment는 이 파일들을 `.cfs` 하나로 묶어 두기도 하고 파일 이름은 버전마다 조금씩 달라서, 위와 똑같이 보이지 않을 수 있습니다.
 
 ## 정리
 
 1. 인덱스 → shard → segment → 파일
    - 인덱스는 이름으로 부르는 묶음, shard는 서버에 놓이는 폴더이자 완전한 검색 엔진 하나
-   - segment는 고치지 않는 파일 묶음. 새 문서는 새 segment로 들어가고 검색은 모든 segment를 찾아 합침
+   - segment는 고치지 않는 파일 한 벌. 역색인뿐 아니라 원문까지 모두 들어 있음
 2. 같은 문서를 쓰임새별로 저장
    - 단어 찾기는 역색인, 범위는 BKD tree, 정렬·집계는 doc values, 원문은 `_source`
    - `text`에는 doc values가 없어 정렬·집계가 안 됨
-3. refresh가 돌아야 검색에 보임
-   - 기본 1초. 바로 봐야 하면 `refresh=wait_for`, 번호로 읽기는 바로 됨
-4. 수정은 다시 쓰기, 삭제는 표시만 하기
-   - 필드 하나를 고쳐도 문서 전체를 다시 색인
-   - 공간은 merge가 끝나야 돌아오고, merge 중에는 디스크를 더 씀
+3. 저장소끼리는 내부 번호로 이어짐
+   - segment마다 0부터 매기고, 밖에서는 `_id`만 씀
+
+다음 페이지에서는 [검색이 여러 segment를 찾아 합치는 과정](./segment-search.md)을 봅니다.
 
 ## 퀴즈
 
 <Quiz items={[
-  {ask: '게시글 100만 건 중 30만 건을 조건으로 지웠습니다. 검색에서는 사라졌는데 디스크 사용량은 그대로입니다. 왜 그렇습니까?', opts: ['삭제가 실패했다', '삭제 표시만 붙었고 merge가 돌아야 공간이 돌아온다', 'DB의 원본이 남아 있어서다'], ans: 1, why: 'segment는 고칠 수 없어 삭제도 표시만 붙입니다. 검색은 표시된 문서를 빼고 보여 주므로 결과에서는 바로 사라집니다. 실제 공간은 merge가 표시된 문서를 빼고 새 segment를 다 쓴 뒤에 돌아옵니다.'},
-  {ask: '글을 열 때마다 앱이 _update로 view_count를 1씩 올립니다. 본문은 그대로인데 색인 부하가 큽니다. 원인은 무엇입니까?', opts: ['doc values는 숫자 필드에 없어서', '필드 하나만 바꿔도 문서 전체를 다시 색인하기 때문', 'refresh가 멈춰서'], ans: 1, why: '_update는 _source를 읽어 고친 문서 전체를 새 segment에 다시 씁니다. 본문 분석과 벡터 색인도 다시 합니다. 조회수를 몇 분 단위로 모아 반영하거나 DB에서 읽어 보여 주면 부하가 줄어듭니다.'},
+  {ask: 'segment _0의 역색인에 "신청 → 0, 2"가 있고 segment _1의 역색인에 "신청 → 0"이 있습니다. 두 0은 같은 문서입니까?', opts: ['같은 문서다', '다른 문서다. 내부 번호는 segment마다 0부터 매긴다', '_id가 0인 문서다'], ans: 1, why: '내부 번호는 그 segment 안에서만 뜻이 있습니다. _0의 0번은 _id 1인 글이고 _1의 0번은 _id 4인 글입니다.'},
+  {ask: '검색 결과를 title 필드로 정렬했더니 오류가 났습니다. view_count로는 정렬이 됩니다. 왜 그렇습니까?', opts: ['title의 역색인이 깨졌다', 'text 필드에는 정렬할 때 읽을 doc values가 없다', '한글은 정렬할 수 없다'], ans: 1, why: '정렬은 문서 번호로 값을 읽는 일이라 doc values를 씁니다. text 필드에는 doc values가 없으므로 같은 값을 keyword로 한 번 더 넣어 그 필드로 정렬합니다.'},
 ]} />
 
 <details>
-<summary>더 깊이: refresh가 쉬는 경우, 디스크 확정, merge를 정하는 기준, 참고한 문서</summary>
+<summary>더 깊이: 폴더 이름 찾기, 참고한 문서</summary>
 
-**30초 동안 검색이 없으면 refresh가 쉽니다.** `index.refresh_interval`을 직접 정하지 않은 인덱스는 최근 30초 안에 검색 요청이 있어야 1초마다 refresh합니다. 쉬던 인덱스는 다음 검색이 올 때 refresh합니다.
-
-**refresh는 디스크 확정이 아닙니다.** 새 segment는 먼저 운영체제의 파일 캐시에 쓰이고 그 상태로 검색됩니다. 디스크에 확실히 남기는 작업은 flush라고 따로 부릅니다.
-
-**번호로 읽기가 바로 되는 이유.** 아직 segment에 없는 문서도 메모리와 translog의 위치를 기억해 두었다가 찾아 줍니다. 여러 문서를 한 번에 읽는 `_mget`도 같습니다.
-
-**어떤 segment를 합칠지.** 크기가 비슷한 것끼리 모아 합치고, 기본 설정에서는 5GB쯤을 넘는 segment를 만들지 않습니다. `_forcemerge`로 이보다 큰 segment를 만들면 자동 merge 대상에서 한동안 빠져 삭제 표시가 쌓입니다.
-
-**디스크의 실제 경로.** 서버의 데이터 폴더 아래 `indices/<인덱스 고유 번호>/<shard 번호>/`가 shard 하나의 폴더이고, 그 안의 `index/`에 segment 파일이, `translog/`에 로그가 있습니다. 폴더 이름은 `posts`가 아니라 ES가 붙인 고유 번호라 `GET _cat/indices?v&h=index,uuid`로 확인합니다. 작은 segment는 역색인과 doc values 같은 파일을 하나로 묶어 저장하기도 합니다. 파일을 직접 고치거나 지우면 인덱스가 깨지므로 구경만 합니다.
-
-**점수에 쓰는 통계는 shard 단위입니다.** [BM25](./bm25.md)의 전체 글 수와 단어가 든 글 수는 segment마다 따로 쓰지 않고 shard 안의 segment를 모두 합쳐 셉니다.
+**인덱스 폴더 이름.** `posts`가 아니라 ES가 붙인 고유 번호라 `GET _cat/indices?v&h=index,uuid`로 확인합니다. 파일을 직접 고치거나 지우면 인덱스가 깨지므로 구경만 합니다.
 
 참고한 문서 (2026년 12월 확인)
 
-- Near real-time search: https://www.elastic.co/docs/manage-data/data-store/near-real-time-search
 - doc_values: https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/doc-values
 - `_source` field: https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/mapping-source-field
-- Force merge API: https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-indices-forcemerge
+- Lucene 파일 형식: https://lucene.apache.org/core/10_0_0/core/org/apache/lucene/codecs/lucene100/package-summary.html
 
 </details>

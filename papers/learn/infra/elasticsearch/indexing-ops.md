@@ -1,6 +1,6 @@
 ---
 title: 색인 운영 (indexing operations)
-sidebar_position: 9
+sidebar_position: 11
 sidebar_custom_props:
   short: 색인 운영
 mdx:

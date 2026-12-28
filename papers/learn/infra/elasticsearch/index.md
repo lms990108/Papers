@@ -14,7 +14,9 @@ RAG 검색에서 키워드 검색과 벡터 검색을 한 곳에서 처리할 �
 | ES에 무엇을 어떤 모양으로 넣는지, DB와 무엇이 다른지 모르겠다 | [문서와 인덱스](./documents.md) |
 | `LIKE` 검색이 느리다, 본문에 있는 말인데 검색이 안 된다 | [역색인](./inverted-index.md) |
 | 검색 결과가 왜 이 순서인지, `_score`가 무슨 뜻인지 모르겠다 | [BM25 점수](./bm25.md) |
-| 인덱스가 디스크에 어떻게 저장되는지 모르겠다, 넣은 문서가 바로 안 나온다, 지웠는데 디스크가 그대로다 | [저장 구조](./segments.md) |
+| 인덱스가 디스크에 어떻게 저장되는지 모르겠다 | [저장 구조](./segments.md) |
+| segment가 나뉘어 있는데 검색은 어떻게 한 번에 되는지 모르겠다 | [segment별 검색](./segment-search.md) |
+| 넣은 문서가 바로 안 나온다, 지웠는데 디스크가 그대로다 | [refresh와 merge](./refresh-merge.md) |
 | "연차휴가"로 찾으면 나오는데 "연차"로는 안 나온다, 필드가 수천 개로 늘었다 | [매핑과 분석기](./mapping-analyzer.md) |
 | 필터를 걸면 점수가 이상해진다, 10,000번째 결과 뒤로 페이지를 못 넘긴다 | [검색 쿼리](./query-dsl.md) |
 | 원하는 문서가 3위 밖으로 밀린다, boost를 어디까지 올려야 할지 모르겠다 | [점수와 랭킹 튜닝](./relevance-tuning.md) |
@@ -27,7 +29,7 @@ RAG 검색에서 키워드 검색과 벡터 검색을 한 곳에서 처리할 �
 
 ## 읽는 순서
 
-1. 기초 개념: [문서와 인덱스](./documents.md) → [역색인](./inverted-index.md) → [BM25 점수](./bm25.md) → [저장 구조](./segments.md)
+1. 기초 개념: [문서와 인덱스](./documents.md) → [역색인](./inverted-index.md) → [BM25 점수](./bm25.md) → [저장 구조](./segments.md) → [segment별 검색](./segment-search.md) → [refresh와 merge](./refresh-merge.md)
 2. 검색 만들기: [매핑과 분석기](./mapping-analyzer.md) → [검색 쿼리](./query-dsl.md) → [점수와 랭킹 튜닝](./relevance-tuning.md)
 3. 클러스터와 운영: [클러스터 구조](./architecture.md) → [색인 운영](./indexing-ops.md) → [샤드 설계와 클러스터 운영](./shard-cluster-ops.md) → [ILM과 스냅샷](./lifecycle-snapshot.md)
 4. 배포와 장애: [쿠버네티스에서 운영하기](./eck.md) → [장애 대응](./es-troubleshooting.md)
