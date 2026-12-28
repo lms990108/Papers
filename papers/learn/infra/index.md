@@ -16,7 +16,7 @@ title: Infra
 
 ### 데이터 인프라
 
-- [Elasticsearch](./elasticsearch/): 클러스터 구조, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
+- [Elasticsearch](./elasticsearch/): 역색인과 BM25, segment, 매핑과 nori 분석기, Query DSL, 랭킹 튜닝, 클러스터 구조, 색인·샤드 운영, ILM과 스냅샷, ECK, 장애 대응입니다.
 - [Apache Kafka](./kafka/): 토픽·파티션·컨슈머 그룹, 전달 보장, 복제와 KRaft, 토픽 설계, Kafka Connect와 CDC, Strimzi, 장애 대응입니다.
 - [Apache Parquet](./parquet.md): 표 데이터를 작게 저장하고 필요한 열만 읽는 파일 형식입니다. CSV와의 차이, 파일 구조, Python과 SQL로 다루는 법입니다.
 
@@ -74,11 +74,11 @@ title: Infra
 
 - [CKA·CKAD 범위 지도](./certification/cka-ckad.md): 시험 도메인별로 읽을 페이지와 공부 순서
 
-### 8단계: 검색 엔진 운영
+### 8단계: 검색 엔진
 
-- [클러스터 구조](./elasticsearch/architecture.md), [매핑과 분석기](./elasticsearch/mapping-analyzer.md): 노드·shard·요청 흐름, 한국어 형태소 분석
-- [검색 쿼리](./elasticsearch/query-dsl.md), [점수와 랭킹 튜닝](./elasticsearch/relevance-tuning.md): 쿼리를 짜고 순위를 재며 고치기
-- [색인 운영](./elasticsearch/indexing-ops.md), [샤드 설계와 클러스터 운영](./elasticsearch/shard-cluster-ops.md), [ILM과 스냅샷](./elasticsearch/lifecycle-snapshot.md): 무중단 재색인, shard 수 계산, 보관과 백업
+- [문서와 인덱스](./elasticsearch/documents.md), [역색인](./elasticsearch/inverted-index.md), [BM25 점수](./elasticsearch/bm25.md), [segment와 저장 구조](./elasticsearch/segments.md): 글을 찾고 순서를 매기고 저장하는 원리
+- [매핑과 분석기](./elasticsearch/mapping-analyzer.md), [검색 쿼리](./elasticsearch/query-dsl.md), [점수와 랭킹 튜닝](./elasticsearch/relevance-tuning.md): 한국어 형태소 분석, 쿼리를 짜고 순위를 재며 고치기
+- [클러스터 구조](./elasticsearch/architecture.md), [색인 운영](./elasticsearch/indexing-ops.md), [샤드 설계와 클러스터 운영](./elasticsearch/shard-cluster-ops.md), [ILM과 스냅샷](./elasticsearch/lifecycle-snapshot.md): 노드·shard·요청 흐름, 무중단 재색인, shard 수 계산, 보관과 백업
 - [쿠버네티스에서 운영하기](./elasticsearch/eck.md), [장애 대응](./elasticsearch/es-troubleshooting.md): ECK 오퍼레이터, red 클러스터와 느린 검색
 
 ### 9단계: 메시지 파이프라인

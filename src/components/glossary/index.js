@@ -39,6 +39,7 @@ import parquet from './parquet';
 import esA from './es-a';
 import esB from './es-b';
 import esC from './es-c';
+import esD from './es-d';
 import kafkaA from './kafka-a';
 import kafkaB from './kafka-b';
 import kafkaC from './kafka-c';
@@ -52,5 +53,5 @@ export default {
   ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
   ...infraA, ...infraB, ...infraC, ...infraD,
   ...infraE, ...infraF, ...infraG, ...infraH, ...infraI, ...infraJ, ...infraK, ...infraL, ...infraM, ...infraN, ...infraO, ...infraP, ...infraQ,
-  ...esA, ...esB, ...esC, ...kafkaA, ...kafkaB, ...kafkaC, ...embA, ...embB, ...embC,
+  ...esA, ...esB, ...esC, ...esD, ...kafkaA, ...kafkaB, ...kafkaC, ...embA, ...embB, ...embC,
 };

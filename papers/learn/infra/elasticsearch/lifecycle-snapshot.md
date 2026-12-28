@@ -1,6 +1,6 @@
 ---
 title: ILM과 스냅샷 (ILM, snapshot)
-sidebar_position: 7
+sidebar_position: 11
 sidebar_custom_props:
   short: ILM·스냅샷
 mdx:

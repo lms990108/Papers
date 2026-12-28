@@ -1,6 +1,6 @@
 ---
 title: 샤드 설계와 클러스터 운영 (shard design, cluster operations)
-sidebar_position: 6
+sidebar_position: 10
 sidebar_custom_props:
   short: 샤드·클러스터 운영
 mdx:
