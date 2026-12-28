@@ -9,6 +9,7 @@ mdx:
 
 import Quiz from '@site/src/components/viz/Quiz';
 import DocumentJourney from '@site/src/components/viz/infra/es/DocumentJourney';
+import DocumentTableView from '@site/src/components/viz/infra/es/DocumentTableView';
 import Term from '@site/src/components/Term';
 
 Elasticsearch(ES)는 글을 JSON으로 받아 두고, 검색어가 들어오면 잘 맞는 순서로 돌려주는 검색 서버입니다. JSON 한 덩어리를 <Term k="ES 문서">문서</Term>, 문서를 모아 두는 곳을 <Term k="ES 인덱스">인덱스</Term>라고 부릅니다. 이 페이지에서는 게시글 네 건을 넣고 찾아보면서 이 두 가지가 무엇인지, 관계형 DB와 어떻게 다르게 써야 하는지 봅니다.
@@ -39,6 +40,10 @@ DB의 일반 조회는 조건에 맞는 행을 찾는 일이고, 잘 맞는 순�
 
 `title`, `category`, `view_count`를 **필드**라고 부릅니다. 문서마다 고유한 번호 `_id`가 붙고, 직접 정하지 않으면 ES가 만들어 줍니다. DB의 글 번호를 `_id`로 쓰면 같은 글을 다시 보냈을 때 새 문서가 생기지 않고 덮어써집니다.
 
+JSON만 보면 DB의 테이블이 떠오르지 않지만, 같은 인덱스를 필드별로 줄 맞춰 놓으면 테이블과 거의 같은 모양입니다. 맨 위 칸이 필드 이름과 타입을 정한 것으로, DB의 스키마에 해당하고 **매핑**(mapping)이라고 부릅니다.
+
+<DocumentTableView />
+
 관계형 DB의 말로 옮기면 이렇습니다.
 
 | 관계형 DB | Elasticsearch | 다른 점 |
@@ -53,7 +58,7 @@ DB의 일반 조회는 조건에 맞는 행을 찾는 일이고, 잘 맞는 순�
 
 ## 인덱스를 만들고 문서 넣기
 
-ES에는 HTTP로 JSON을 보냅니다. 아래 예시는 Kibana의 Dev Tools에 그대로 붙여 넣는 모양입니다. 먼저 `posts` 인덱스를 만들면서 필드 타입을 정합니다. 이 타입 정의가 매핑입니다.
+ES에는 HTTP로 JSON을 보냅니다. ES 서버 자체에는 화면이 없어서 보통 Kibana라는 웹 화면을 함께 띄워 씁니다. 아래 예시는 Kibana의 Dev Tools에 그대로 붙여 넣는 모양입니다. 먼저 `posts` 인덱스를 만들면서 필드 타입을 정합니다. 앞의 그림에서 맨 위 칸을 만드는 요청입니다.
 
 ```json
 PUT posts
@@ -129,6 +134,47 @@ GET posts/_search
 
 `WHERE`에 해당하는 조건, 정렬, 집계는 [검색 쿼리](./query-dsl.md)에 있습니다.
 
+## 스키마와 데이터를 눈으로 보기
+
+DBeaver 같은 도구로 DB의 테이블을 열어 보듯이, ES의 인덱스는 Kibana에서 열어 봅니다.
+
+| 보고 싶은 것 | Kibana에서 | 요청으로 |
+| --- | --- | --- |
+| 인덱스 목록 | Index Management | `GET _cat/indices?v` |
+| 매핑(스키마) | Index Management에서 인덱스를 누르고 Mappings 탭 | `GET posts/_mapping` |
+| 데이터를 표로 | Discover | ES\|QL 질의(아래) |
+
+**Discover**는 문서 하나를 한 행으로 보여 주는 화면입니다. 왼쪽 필드 목록에서 `title`, `category`, `view_count`를 고르면 그림의 가운데 표처럼 열이 놓입니다.
+
+Dev Tools에서는 **ES|QL**로 표를 바로 받을 수 있습니다. ES|QL은 `|`로 처리를 이어 붙이는 질의 언어입니다. `?format=txt`를 붙이면 결과가 글자로 그린 표로 옵니다.
+
+```text
+POST _query?format=txt
+{
+  "query": """
+    FROM posts METADATA _id
+    | KEEP _id, title, category, view_count
+    | SORT _id
+    | LIMIT 10
+  """
+}
+```
+
+돌아오는 표의 내용은 이렇습니다.
+
+| _id | title | category | view_count |
+| --- | --- | --- | --- |
+| 1 | 휴가 신청 방법 | HR | 80 |
+| 2 | 연차 휴가 일수 | HR | 210 |
+| 3 | 연차 신청 절차 | HR | 120 |
+| 4 | 출장 신청 방법 출장 신청 서식 | 총무 | 45 |
+
+- `FROM posts`는 볼 인덱스입니다. `_id`는 필드가 아니라서 `METADATA _id`로 따로 불러옵니다.
+- 따옴표 세 개(`"""`)는 여러 줄을 그대로 적는 Dev Tools의 표기입니다.
+- `KEEP`은 SQL의 `SELECT`처럼 보여 줄 열을 고르고, `SORT`와 `LIMIT`은 순서와 개수를 정합니다.
+
+표로 보인다고 해서 DB 테이블과 똑같지는 않습니다. 문서에 없는 필드는 빈칸으로 나오고, 한 칸에 값이 여러 개 들어 있기도 합니다. 테이블 사이의 관계를 그린 ERD에 해당하는 화면도 없습니다. 인덱스끼리 외래 키로 잇지 않기 때문인데, 그 대신 어떻게 하는지는 다음 절에서 봅니다.
+
 ## DB와 다르게 설계하는 부분
 
 DB 테이블을 그대로 옮기면 곧 막히는 곳이 있습니다. 게시글 테이블에 부서 이름이 아니라 `dept_id: 17`만 있는 경우입니다. DB에서는 부서 테이블과 조인(join)해서 이름을 가져오지만, 평소 쓰는 ES 검색은 문서 하나하나를 따로 보고 맞는지 판단합니다. "인사팀"으로 찾으려면 그 말이 문서 안에 들어 있어야 합니다.
@@ -177,6 +223,7 @@ ES 하나로 DB까지 대신하기 어려운 이유도 비슷합니다.
 1. 문서는 JSON 한 덩어리, 인덱스는 문서를 모아 둔 곳
    - 문서마다 `_id`가 있고 같은 `_id`로 보내면 덮어씀
    - 필드 타입을 정한 것이 매핑. `text`는 단어로 잘라 넣고 `keyword`는 통째로 넣음
+   - 표로 보려면 Kibana의 Discover나 ES|QL, 스키마는 `GET posts/_mapping`
 2. 번호를 알면 `GET posts/_doc/3`, 단어로 찾으면 `_search`
    - 결과는 `_score`가 높은 순서
 3. 원본은 DB, ES는 검색용 사본
@@ -199,8 +246,13 @@ ES 하나로 DB까지 대신하기 어려운 이유도 비슷합니다.
 
 **문서의 모양이 조금씩 달라도 됩니다.** 필드가 빠진 문서도 들어가고, 매핑에 없는 필드가 오면 기본 설정에서는 타입을 추측해 매핑에 더합니다. 이 동작을 막는 방법은 [매핑과 분석기](./mapping-analyzer.md#dynamic-mapping의-함정)에 있습니다.
 
+**Kibana 없이 보기.** Elasticvue는 인덱스와 문서를 표로 보여 주는 오픈 소스 도구입니다. 데스크톱 앱, 브라우저 확장, Docker로 쓸 수 있습니다. 문서를 고치거나 지우는 기능도 있으니 운영 서버에는 읽기 전용 계정으로 접속합니다.
+
 참고한 문서 (2026년 12월 확인)
 
+- Discover: https://www.elastic.co/docs/explore-analyze/discover/discover-get-started
+- ES|QL REST API: https://www.elastic.co/docs/reference/query-languages/esql/esql-rest
+- Elasticvue: https://github.com/cars10/elasticvue
 - Index fundamentals: https://www.elastic.co/docs/manage-data/data-store/index-basics
 - Near real-time search: https://www.elastic.co/docs/manage-data/data-store/near-real-time-search
 - `_source` field: https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/mapping-source-field
