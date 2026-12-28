@@ -22,7 +22,7 @@ title: Infra
 
 ### 실무
 
-- [명령어와 시나리오](./practice/): 실무에서 자주 쓰는 Docker, Kubernetes, containerd, Linux, sh, vim 명령어와 Kubernetes 매니페스트, 배포와 트러블슈팅 시나리오입니다. 누르면 설명과 대표 옵션, 예시가 펼쳐집니다.
+- [명령어와 시나리오](./practice/): 실무에서 자주 쓰는 Docker, Kubernetes, containerd, Elasticsearch, Linux, sh, vim 명령어와 Kubernetes 매니페스트, 배포와 트러블슈팅 시나리오입니다. 누르면 설명과 대표 옵션, 예시가 펼쳐집니다.
 
 ## 학습 pipeline
 

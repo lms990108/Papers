@@ -28,4 +28,4 @@ RAG 검색에서 키워드 검색과 벡터 검색을 한 곳에서 처리할 �
 3. 운영: [색인 운영](./indexing-ops.md) → [샤드 설계와 클러스터 운영](./shard-cluster-ops.md) → [ILM과 스냅샷](./lifecycle-snapshot.md)
 4. 배포와 장애: [쿠버네티스에서 운영하기](./eck.md) → [장애 대응](./es-troubleshooting.md)
 
-쿠버네티스 페이지는 [StatefulSet](../workloads/daemonset-statefulset.md)과 [CRD](../workloads/api-and-crd.md)를 안다고 보고 씁니다. 검색 품질을 숫자로 재는 법은 [검색 지표](../../ai/evaluation/retrieval-metrics.md)에 있습니다.
+자주 보내는 요청과 복사해서 쓰는 쿼리는 [Elasticsearch 실무](../practice/elasticsearch/)에 있습니다. 쿠버네티스 페이지는 [StatefulSet](../workloads/daemonset-statefulset.md)과 [CRD](../workloads/api-and-crd.md)를 안다고 보고 씁니다. 검색 품질을 숫자로 재는 법은 [검색 지표](../../ai/evaluation/retrieval-metrics.md)에 있습니다.
