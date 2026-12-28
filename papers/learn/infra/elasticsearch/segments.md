@@ -1,18 +1,19 @@
 ---
-title: segment와 저장 구조 (segment, doc values)
+title: 저장 구조 (shard, segment)
 sidebar_position: 4
 sidebar_custom_props:
-  short: segment·저장 구조
+  short: 저장 구조
 mdx:
   format: mdx
 ---
 
 import Quiz from '@site/src/components/viz/Quiz';
+import StorageLayers from '@site/src/components/viz/infra/es/StorageLayers';
 import SegmentStores from '@site/src/components/viz/infra/es/SegmentStores';
 import SegmentLife from '@site/src/components/viz/ops/SegmentLife';
 import Term from '@site/src/components/Term';
 
-<Term>segment</Term>는 Elasticsearch가 문서를 디스크에 담아 두는 파일 묶음입니다. 인덱스 하나에는 segment가 여러 개 있고, 한 번 만든 segment는 고치지 않습니다. 넣은 문서가 왜 바로 검색되지 않는지, 지웠는데 왜 디스크가 줄지 않는지가 모두 이 규칙에서 나옵니다.
+Elasticsearch의 인덱스는 디스크에서 두 층으로 나뉩니다. 인덱스를 나눈 조각이 <Term>shard</Term>이고, shard 안에 쌓이는 파일 묶음이 <Term>segment</Term>입니다. 앞에서 본 [역색인](./inverted-index.md)은 이 segment 안에 들어 있습니다. 이 페이지에서는 인덱스에서 파일까지 한 층씩 내려가 본 다음, 문서를 넣고 고칠 때 이 구조가 어떻게 바뀌는지 봅니다.
 
 이런 상황에서 쓰입니다.
 
@@ -21,25 +22,49 @@ import Term from '@site/src/components/Term';
 - **필드 하나만 고치는데도 색인 부하가 클 때**
 - **`text` 필드로 정렬하려다 오류가 날 때**
 
-## 문제점
+## 배경
 
-게시글 5번을 넣고 바로 검색해 봅니다.
+지금까지 `posts`는 표 하나처럼 그렸습니다. 게시글 네 건을 넣었고, 역색인도 하나였습니다. 실제 서버의 디스크를 열어 보면 `posts`라는 파일은 없고 이런 구조가 있습니다.
+
+<StorageLayers />
+
+바깥에서 안으로 한 층씩 봅니다.
+
+## 인덱스에서 파일까지
+
+### 인덱스: 이름으로 부르는 묶음
+
+인덱스는 shard 여러 개를 한 이름으로 부르는 묶음입니다. 매핑과 설정이 인덱스에 붙지만 데이터 자체는 shard에 있습니다. 검색을 `posts`로 보내면 ES가 그 이름에 속한 shard를 모두 찾아 결과를 합칩니다.
+
+### shard: 서버에 놓이는 단위
+
+shard는 디스크의 폴더 하나입니다. 자기 문서와 역색인을 모두 갖고 있어서 혼자서도 검색이 되는 완전한 검색 엔진입니다. 정확히는 ES가 쓰는 검색 라이브러리 <Term>Lucene</Term>의 인덱스 하나입니다.
+
+`posts`는 따로 정하지 않았으니 shard가 기본값인 하나입니다. 문서가 많아 서버 한 대에 담기 어려울 것 같으면 처음부터 shard를 여러 개로 만듭니다. 그러면 문서가 shard에 나뉘어 들어가고 서버마다 shard를 나눠 가집니다. 어느 서버에 어떻게 놓이고 복사본은 어떻게 두는지는 [클러스터 구조](./architecture.md)에서 다룹니다. 여기서는 shard 하나 안을 들여다봅니다.
+
+### segment: 고치지 않는 파일 묶음
+
+shard 안에서 문서는 다시 segment로 나뉩니다. 그림에서는 문서 1~3이 `_0`에, 나중에 들어온 문서 4가 `_1`에 있습니다. 파일 하나에 모두 담지 않는 이유는 역색인 파일의 모양에 있습니다. 단어를 정렬하고 문서 번호를 촘촘히 눌러 담은 파일이라, 가운데에 단어 하나를 끼워 넣으려면 뒤를 모두 밀어 다시 써야 합니다.
+
+문서가 들어올 때마다 이렇게 할 수는 없습니다. 그래서 ES는 이미 쓴 파일을 고치지 않고, 새로 들어온 문서들만 담은 작은 segment를 하나 더 만듭니다.
+
+운영체제에서 말하는 메모리 세그먼트와는 이름만 같습니다. 여기서 segment는 디스크에 있는 파일입니다. 메모리가 끼어드는 곳은 따로 있습니다. 막 들어온 문서는 segment가 되기 전에 잠깐 메모리에 모이는데, 이 과정은 [뒤에서](#넣고-고치고-합치기) 봅니다.
+
+### 검색은 segment마다 한다
+
+역색인이 segment마다 따로 있으니 "신청"을 찾으면 두 곳을 모두 봅니다.
 
 ```text
-PUT posts/_doc/5   {"title": "경조 휴가 규정", ...}    → "result": "created"
-GET posts/_search  title에서 "경조" 찾기               → 0건
-GET posts/_doc/5                                       → 문서가 나옴
-(1초쯤 뒤)
-GET posts/_search  title에서 "경조" 찾기               → 1건
+segment _0   신청 → 1, 3
+segment _1   신청 → 4
+합친 결과    신청 → 1, 3, 4
 ```
 
-넣는 데 성공했고 번호로도 읽히는데 검색에만 안 나옵니다. 문서가 사라진 것이 아니라 [역색인](./inverted-index.md)에 아직 들어가지 않은 것입니다.
-
-역색인 파일은 단어를 정렬하고 문서 번호를 촘촘히 눌러 담은 모양입니다. 가운데에 단어 하나를 끼워 넣으려면 뒤를 모두 밀어 다시 써야 합니다. 문서가 들어올 때마다 이렇게 할 수는 없어서, ES는 있는 파일을 고치지 않고 새 문서들만 담은 작은 역색인을 하나 더 만듭니다. 이 작은 묶음이 segment입니다. 검색할 때는 segment를 모두 찾아 결과를 합칩니다.
+[역색인](./inverted-index.md) 페이지의 `신청 → 1, 3, 4`는 이렇게 합친 결과입니다. shard가 여러 개면 shard마다 이 일을 하고 그 결과를 한 번 더 합칩니다. segment가 많을수록 볼 곳이 늘어 검색이 느려집니다.
 
 ## segment 하나에 들어 있는 것
 
-segment 안에는 역색인만 있지 않습니다. 같은 문서를 쓰임새에 맞춰 여러 모양으로 저장합니다. 아래 그림은 게시글 3번의 각 필드가 어디로 들어가는지 보여 줍니다.
+한 층 더 내려가 segment의 파일을 봅니다. segment 안에는 역색인만 있지 않습니다. 같은 문서를 쓰임새에 맞춰 여러 모양으로 저장합니다. 아래 그림은 게시글 3번의 각 필드가 어디로 들어가는지 보여 줍니다. 알아보기 쉽게 네 건이 segment 하나에 모여 있다고 하고 그렸습니다.
 
 <SegmentStores />
 
@@ -81,7 +106,19 @@ GET posts/_search
 
 ## 넣고, 고치고, 합치기
 
-이제 segment가 만들어지고 사라지는 과정을 봅니다. 아래 그림에서 칸 하나가 문서 하나입니다. 단계를 넘기면서 맨 아래 디스크 합계를 함께 보세요. HNSW 표시는 벡터 필드가 있을 때만 생기는 그래프이니 지금은 넘어가도 됩니다.
+여기까지가 멈춰 있는 모습입니다. 문서가 계속 들어오면 이 구조도 움직입니다. 게시글 5번을 넣고 바로 검색해 보면 이상한 일이 생깁니다.
+
+```text
+PUT posts/_doc/5   {"title": "경조 휴가 규정", ...}    → "result": "created"
+GET posts/_search  title에서 "경조" 찾기               → 0건
+GET posts/_doc/5                                       → 문서가 나옴
+(1초쯤 뒤)
+GET posts/_search  title에서 "경조" 찾기               → 1건
+```
+
+넣는 데 성공했고 번호로도 읽히는데 검색에만 안 나옵니다. 문서가 사라진 것이 아니라, 5번이 든 segment가 아직 만들어지지 않은 것입니다. 아래 그림에서 segment가 생기고 합쳐지는 과정을 따라가 봅니다.
+
+그림의 칸 하나가 문서 하나입니다. 단계를 넘기면서 맨 아래 디스크 합계를 함께 보세요. HNSW 표시는 벡터 필드가 있을 때만 생기는 그래프이니 지금은 넘어가도 됩니다.
 
 <SegmentLife />
 
@@ -130,8 +167,9 @@ GET _cat/indices/posts?v&h=index,docs.count,docs.deleted,store.size
 
 ## 정리
 
-1. segment는 고치지 않는 파일 묶음
-   - 새 문서는 새 segment로 들어가고 검색은 모든 segment를 찾아 합침
+1. 인덱스 → shard → segment → 파일
+   - 인덱스는 이름으로 부르는 묶음, shard는 서버에 놓이는 폴더이자 완전한 검색 엔진 하나
+   - segment는 고치지 않는 파일 묶음. 새 문서는 새 segment로 들어가고 검색은 모든 segment를 찾아 합침
 2. 같은 문서를 쓰임새별로 저장
    - 단어 찾기는 역색인, 범위는 BKD tree, 정렬·집계는 doc values, 원문은 `_source`
    - `text`에는 doc values가 없어 정렬·집계가 안 됨
@@ -159,7 +197,9 @@ GET _cat/indices/posts?v&h=index,docs.count,docs.deleted,store.size
 
 **어떤 segment를 합칠지.** 크기가 비슷한 것끼리 모아 합치고, 기본 설정에서는 5GB쯤을 넘는 segment를 만들지 않습니다. `_forcemerge`로 이보다 큰 segment를 만들면 자동 merge 대상에서 한동안 빠져 삭제 표시가 쌓입니다.
 
-**segment는 shard 안에 있습니다.** 인덱스는 shard로 나뉘고 shard마다 segment가 여러 개 있습니다. 게시글처럼 작은 인덱스는 shard가 하나라 이 페이지에서는 구별하지 않았습니다. shard는 [클러스터 구조](./architecture.md)에서 다룹니다.
+**디스크의 실제 경로.** 서버의 데이터 폴더 아래 `indices/<인덱스 고유 번호>/<shard 번호>/`가 shard 하나의 폴더이고, 그 안의 `index/`에 segment 파일이, `translog/`에 로그가 있습니다. 폴더 이름은 `posts`가 아니라 ES가 붙인 고유 번호라 `GET _cat/indices?v&h=index,uuid`로 확인합니다. 작은 segment는 역색인과 doc values 같은 파일을 하나로 묶어 저장하기도 합니다. 파일을 직접 고치거나 지우면 인덱스가 깨지므로 구경만 합니다.
+
+**점수에 쓰는 통계는 shard 단위입니다.** [BM25](./bm25.md)의 전체 글 수와 단어가 든 글 수는 segment마다 따로 쓰지 않고 shard 안의 segment를 모두 합쳐 셉니다.
 
 참고한 문서 (2026년 12월 확인)
 
