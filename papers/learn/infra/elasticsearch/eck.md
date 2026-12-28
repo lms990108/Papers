@@ -1,6 +1,6 @@
 ---
 title: 쿠버네티스에서 운영하기 (ECK)
-sidebar_position: 12
+sidebar_position: 14
 sidebar_custom_props:
   short: ECK
 mdx:

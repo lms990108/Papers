@@ -1,6 +1,6 @@
 ---
 title: 점수와 랭킹 튜닝 (relevance tuning)
-sidebar_position: 7
+sidebar_position: 9
 sidebar_custom_props:
   short: 랭킹 튜닝
 mdx:

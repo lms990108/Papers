@@ -1,6 +1,6 @@
 ---
 title: 검색 쿼리 (Query DSL)
-sidebar_position: 6
+sidebar_position: 8
 sidebar_custom_props:
   short: Query DSL
 mdx:

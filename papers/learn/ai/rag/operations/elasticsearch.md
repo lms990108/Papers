@@ -39,7 +39,7 @@ ES의 기초는 Infra 섹션에서 게시글 네 건으로 따라갑니다. 여�
 - **segment**: shard 안의 파일 묶음입니다. 한 번 쓰면 고치지 않습니다. 벡터 그래프도 segment마다 따로 만들어집니다.
 - **merge**: 작은 segment를 큰 segment로 합치고 삭제 표시된 문서를 버리는 작업입니다.
 
-segment를 고치지 않는다는 점이 디스크 용량에 두 가지로 영향을 줍니다. 문서를 수정하면 옛 문서가 삭제 표시만 단 채 남아 디스크가 늘고, merge 중에는 옛 segment와 새 segment가 함께 있어 한 번 더 늘어납니다. 단계별 그림은 [저장 구조](../../../infra/elasticsearch/segments.md#넣고-고치고-합치기)에 있습니다.
+segment를 고치지 않는다는 점이 디스크 용량에 두 가지로 영향을 줍니다. 문서를 수정하면 옛 문서가 삭제 표시만 단 채 남아 디스크가 늘고, merge 중에는 옛 segment와 새 segment가 함께 있어 한 번 더 늘어납니다. 단계별 그림은 [refresh와 merge](../../../infra/elasticsearch/refresh-merge.md)에 있습니다.
 
 ## 디스크가 커지는 이유
 
