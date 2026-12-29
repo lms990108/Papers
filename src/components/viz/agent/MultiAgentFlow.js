@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// 같은 질문("세 경쟁사의 가격 정책을 조사해 비교해 줘")을 세 방식으로 한 걸음씩 처리한다.
+// 같은 질문("세 경쟁사의 가격 정책을 조사해 비교해 줘")을 세 방식으로 한 단계씩 처리한다.
 //  - 에이전트 하나: 검색 결과 3건이 한 context에 모두 쌓인다.
 //  - orchestrator-worker: 하위 에이전트 3개가 각자 context에서 검색하고 요약 500 token만 lead에 올린다.
 //  - handoff: 접수 에이전트가 제어권을 조사 에이전트에 넘기고 멈춘다. 받은 쪽은 앞 대화 200을 받고 혼자 일한다.
@@ -20,7 +20,7 @@ const STEP_MS = 2200;
 const hpx = (t) => (t / MAXTOK) * MAXH;
 const num = (n) => n.toLocaleString('en-US');
 
-// 막대를 이루는 조각. step은 그 조각이 context에 붙는 걸음.
+// 막대를 이루는 조각. step은 그 조각이 context에 붙는 step.
 const FIX = {kind: 'fix', tokens: 3000, step: 0, label: '시스템 prompt와 도구 정의'};
 const mk = (kind, tokens, step, label) => ({kind, tokens, step, label});
 
@@ -150,11 +150,11 @@ const AGENT_TIP = {
 };
 const subTip = (n) => `회사 ${n}만 조사하는 하위 에이전트입니다. 자기 context에서 검색하고, 끝나면 요약 500 token만 lead에 돌려줍니다.`;
 const STATUS_TIP = {
-  run: '지금 이 걸음에서 일하고 있습니다.',
+  run: '지금 이 step에서 일하고 있습니다.',
   wait: '하위 에이전트의 결과를 기다리는 중입니다. 다음 호출 때 이 context가 그대로 다시 들어갑니다.',
   done: '일을 끝냈습니다.',
   stop: '제어권을 넘기고 멈췄습니다. context는 더 늘지 않습니다.',
-  none: '이 걸음까지는 아직 만들어지지 않았습니다.',
+  none: '이 step까지는 아직 만들어지지 않았습니다.',
 };
 const CTX_TIP = '이 에이전트의 context에 지금까지 쌓인 token 수입니다.';
 const ARROW_TIP = {
@@ -262,7 +262,7 @@ export default function MultiAgentFlow() {
   return (
     <Viz
       title="context를 나누면 무엇이 줄고 무엇이 늘어나는가"
-      caption="막대 하나가 에이전트 하나의 context입니다. 회색은 system prompt와 도구 정의, 파랑은 질문·위임·앞 대화, 주황은 검색 결과, 초록은 요약과 최종 답입니다. 굵은 테두리는 이번 걸음에 새로 붙은 조각입니다. token 값은 설명용입니다."
+      caption="막대 하나가 에이전트 하나의 context입니다. 회색은 system prompt와 도구 정의, 파랑은 질문·위임·앞 대화, 주황은 검색 결과, 초록은 요약과 최종 답입니다. 굵은 테두리는 이번 step에 새로 붙은 조각입니다. token 값은 설명용입니다."
     >
       <Controls>
         <span className={s.ts}>처리 방식</span>
@@ -272,8 +272,8 @@ export default function MultiAgentFlow() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => (playing ? setPlaying(false) : step >= M.last ? restart() : setPlaying(true))}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => manual(step + 1)}>다음 걸음</Btn>
-        <Btn onClick={() => manual(step - 1)}>이전 걸음</Btn>
+        <Btn onClick={() => manual(step + 1)}>Next</Btn>
+        <Btn onClick={() => manual(step - 1)}>Prev</Btn>
         <Btn onClick={restart}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -350,7 +350,7 @@ export default function MultiAgentFlow() {
         <Stat label="총 token (모든 에이전트 합)" value={num(total)} tone={atEnd && total > 33600 ? 'bad' : undefined} />
         <Stat label={mode === 'orch' ? 'lead의 context' : '답을 쓰는 에이전트의 context'} value={num(answerCtx)} tone={atEnd && answerCtx < 33600 ? 'good' : undefined} />
         <Stat label="가장 큰 한 context" value={num(maxCtx)} />
-        <Stat label="걸음" value={`${step} / ${M.last}`} />
+        <Stat label="step" value={`${step} / ${M.last}`} />
       </Stats>
       <Note>{M.notes[step]}</Note>
     </Viz>

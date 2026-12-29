@@ -107,7 +107,7 @@ AdaBoost(adaptive boosting)는 예시마다 가중치를 두고 라운드마다 
 
 XGBoost, LightGBM, scikit-learn의 기울기 부스팅에서 이 문서의 값이 파라미터로 나옵니다. scikit-learn 방식 API에서는 `n_estimators`가 라운드 수(만들 트리 수)입니다. `learning_rate`는 위 표의 0.5에 해당하는 반영 비율입니다.
 
-표에서는 다음 모델이 남은 오차를 정확히 맞힌다고 했지만, 실제 트리는 근사만 합니다. 한 걸음에 다 반영하면 그 근사의 오류까지 따라갑니다. 그래서 `learning_rate`를 작게 두고 라운드를 늘리는 것이 보통입니다.
+표에서는 다음 모델이 남은 오차를 정확히 맞힌다고 했지만, 실제 트리는 근사만 합니다. 한 step에 다 반영하면 그 근사의 오류까지 따라갑니다. 그래서 `learning_rate`를 작게 두고 라운드를 늘리는 것이 보통입니다.
 
 라운드를 얼마나 돌릴지는 [데이터 분리](./data-split.md)의 <Term k="검증 세트">검증 집합</Term>으로 정합니다. 검증 오류가 더 줄지 않으면 멈추는 <Term k="early stopping">조기 종료</Term>(early stopping) 옵션이 이 용도입니다. <Term k="시험 세트">시험 집합</Term>으로 라운드를 고르면 점수가 부풀려집니다.
 

@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// 조정 루프(reconcile loop)를 한 걸음씩 보여 주는 단계형 그림.
+// 조정 루프(reconcile loop)를 한 단계씩 보여 주는 단계형 그림.
 // replicas: 3을 적용 -> 컨트롤러가 파드 3개를 만듦 -> 스케줄러가 노드 배정 -> kubelet이 실행
 // -> 노드 2 멈춤 -> 5분 뒤 그 노드의 파드가 쫓겨남(2개) -> 컨트롤러가 1개를 더 만듦 -> 배정·실행(다시 3개).
 // 색: 지금 일하는 주체를 파랑(--va)으로 강조. 파드 상태: 실행 초록(--vok), 노드 미정·준비 중 주황(--vb), 응답 없음·사라짐 빨강(--vbad).
@@ -193,8 +193,8 @@ export default function ClusterReconcileLoop() {
       caption="위 줄 왼쪽은 사람이 적은 원하는 상태, 오른쪽은 실제로 실행 중인 파드 수이고, 가운데 컨트롤러가 둘을 비교합니다. 파란 테두리가 지금 일하는 주체입니다. 초록은 실행 중, 주황 점선은 노드 미정이거나 준비 중, 빨강 점선은 노드가 응답하지 않는 파드입니다. 노드 수와 파드 이름은 설명을 위한 예입니다."
     >
       <Controls>
-        <Btn onClick={() => setStep(Math.max(0, step - 1))}>이전 걸음</Btn>
-        <Btn onClick={() => setStep(Math.min(last, step + 1))}>다음 걸음</Btn>
+        <Btn onClick={() => setStep(Math.max(0, step - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep(Math.min(last, step + 1))}>Next</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -280,7 +280,7 @@ export default function ClusterReconcileLoop() {
         {tipLayer}
       </div>
       <Stats>
-        <Stat label="걸음" value={`${step + 1} / ${STEPS.length}`} />
+        <Stat label="step" value={`${step + 1} / ${STEPS.length}`} />
         <Stat label="일하는 주체" value={ACTOR_LABEL[cur.actor]} />
         <Stat label="컨트롤러가 본 차이" value={`${cur.desired} − ${cur.seen} = ${gap}`} tone={gap === 0 ? 'good' : 'bad'} />
         <Stat label="실행 중" value={`${running} / ${cur.desired}`} tone={running === cur.desired ? 'good' : undefined} />

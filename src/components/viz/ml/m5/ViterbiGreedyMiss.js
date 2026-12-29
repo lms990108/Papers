@@ -18,7 +18,7 @@ const A = weatherA(0.7, 0.6);
 const tr = trellis(A, 3);
 const V = tr.v;
 const argmax = (xs) => (xs[1] > xs[0] ? 1 : 0);
-const mult = (r, st, t) => A[r][st] * weatherEmit(st, t); // 한 걸음의 곱: 전이 x 방출
+const mult = (r, st, t) => A[r][st] * weatherEmit(st, t); // 한 step의 곱: 전이 x 방출
 
 // 시각마다 가장 큰 칸을 잇는 경로: 시각 1, 2는 칸 값이 가장 큰 상태, 시각 3은 그 칸에서 가장 큰 후보
 const g1 = argmax(V[0]);
@@ -61,7 +61,7 @@ export default function ViterbiGreedyMiss() {
         const f = same ? 0.5 : 0.28;
         const m = mult(r, st, t);
         const cand = V[t - 1][r] * m;
-        let tip = `${t}번째 걸음, ${nameOf(r)}에서 ${nameOf(st)}${euro(nameOf(st))} 가는 호입니다. 전이 ${fp(A[r][st])} × 방출(${W_OBS[t]}${eul(W_OBS[t])} 할 확률) ${fp(weatherEmit(st, t))} = ${fp(m)}이고, 앞 칸의 ${fp(V[t - 1][r])}에 곱하면 후보는 ${fp(cand)}입니다.`;
+        let tip = `${t}번째 step, ${nameOf(r)}에서 ${nameOf(st)}${euro(nameOf(st))} 가는 호입니다. 전이 ${fp(A[r][st])} × 방출(${W_OBS[t]}${eul(W_OBS[t])} 할 확률) ${fp(weatherEmit(st, t))} = ${fp(m)}이고, 앞 칸의 ${fp(V[t - 1][r])}에 곱하면 후보는 ${fp(cand)}입니다.`;
         if (g) tip += ' 시각마다 큰 칸을 잇는 방법이 지나는 호입니다.';
         if (b) tip += ' 끝까지 보고 고른 최적 경로가 지나는 호입니다.';
         edges.push({
@@ -91,20 +91,20 @@ export default function ViterbiGreedyMiss() {
       color: BAD,
       label: `시각마다 큰 칸을 이으면 ${seq(GREEDY)}`,
       calc: `${fp(V[0][g1])} × ${fp(mult(g1, g2, 1))} × ${fp(mult(g2, g3, 2))} = ${fp(greedyP)}`,
-      tip: `시각 1의 큰 칸 ${nameOf(g1)}에서 시각 2의 큰 칸 ${nameOf(g2)}${eul(nameOf(g2))} 잇고, 시각 3에서는 거기서 가장 큰 후보 ${nameOf(g3)}${euro(nameOf(g3))} 갑니다. 확률은 ${fp(V[0][g1])}에 두 걸음의 곱 ${fp(mult(g1, g2, 1))}, ${fp(mult(g2, g3, 2))}를 곱한 ${fp(greedyP)}입니다.`,
+      tip: `시각 1의 큰 칸 ${nameOf(g1)}에서 시각 2의 큰 칸 ${nameOf(g2)}${eul(nameOf(g2))} 잇고, 시각 3에서는 거기서 가장 큰 후보 ${nameOf(g3)}${euro(nameOf(g3))} 갑니다. 확률은 ${fp(V[0][g1])}에 두 step의 곱 ${fp(mult(g1, g2, 1))}, ${fp(mult(g2, g3, 2))}를 곱한 ${fp(greedyP)}입니다.`,
     },
     {
       color: OK,
       label: `끝까지 보고 고르면 ${seq(BEST)}`,
       calc: `${fp(V[0][BEST[0]])} × ${fp(mult(BEST[0], BEST[1], 1))} × ${fp(mult(BEST[1], BEST[2], 2))} = ${fp(bestP)}`,
-      tip: `시각 2에서는 값이 작은 ${nameOf(BEST[1])}(${fp(V[1][BEST[1]])})${eul(nameOf(BEST[1]))} 지나지만, 다음 걸음의 곱이 ${fp(mult(BEST[1], BEST[2], 2))}로 더 커서 최종 확률은 ${fp(bestP)}입니다. 이것이 비터비가 구하는 경로입니다.`,
+      tip: `시각 2에서는 값이 작은 ${nameOf(BEST[1])}(${fp(V[1][BEST[1]])})${eul(nameOf(BEST[1]))} 지나지만, 다음 step의 곱이 ${fp(mult(BEST[1], BEST[2], 2))}로 더 커서 최종 확률은 ${fp(bestP)}입니다. 이것이 비터비가 구하는 경로입니다.`,
     },
   ];
 
   return (
     <Viz
       title="시각마다 큰 칸만 이으면 최적 경로를 놓칩니다"
-      caption={`칸의 숫자는 그 칸까지 오는 가장 좋은 경로의 확률이고, 호 위의 숫자는 전이 확률 × 도착 칸의 방출 확률입니다. 시각 2에서는 ${nameOf(g2)}(${fp(V[1][g2])})이 ${nameOf(1 - g2)}(${fp(V[1][1 - g2])})보다 크지만, 시각 3으로 가는 걸음의 곱이 ${fp(mult(g2, g3, 2))}과 ${fp(mult(BEST[1], BEST[2], 2))}로 달라서 결과가 뒤집힙니다.`}
+      caption={`칸의 숫자는 그 칸까지 오는 가장 좋은 경로의 확률이고, 호 위의 숫자는 전이 확률 × 도착 칸의 방출 확률입니다. 시각 2에서는 ${nameOf(g2)}(${fp(V[1][g2])})이 ${nameOf(1 - g2)}(${fp(V[1][1 - g2])})보다 크지만, 시각 3으로 가는 step의 곱이 ${fp(mult(g2, g3, 2))}과 ${fp(mult(BEST[1], BEST[2], 2))}로 달라서 결과가 뒤집힙니다.`}
     >
       <div className={s.tipWrap}>
         <svg

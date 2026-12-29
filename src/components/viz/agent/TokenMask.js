@@ -2,9 +2,9 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// schema {"age": 정수}에서 {"age": 32}를 token 한 걸음씩 쓴다.
-// 매 걸음 후보 10칸의 비율(소프트맥스)과, 문법이 허용하지 않는 칸을 가린 뒤 다시 계산한 비율을 보여 준다.
-// 네 번째 걸음(값 자리)의 logit은 structured-output 문서의 계산 예와 같다: " 3.0, 3 2.0, 2 1.0, N 0.0.
+// schema {"age": 정수}에서 {"age": 32}를 token 한 단계씩 쓴다.
+// 매 step 후보 10칸의 비율(소프트맥스)과, 문법이 허용하지 않는 칸을 가린 뒤 다시 계산한 비율을 보여 준다.
+// 네 번째 step(값 자리)의 logit은 structured-output 문서의 계산 예와 같다: " 3.0, 3 2.0, 2 1.0, N 0.0.
 // 문서 예의 후보 4개 밖의 칸은 logit -6으로 두어 비율이 0에 가깝다(소수 셋째 자리까지 문서 숫자와 같다).
 
 const VOCAB = ['{', '"age"', ':', '"', '2', '3', 'N', ',', '}', '<끝>'];
@@ -54,11 +54,11 @@ function noteOff(i, f) {
   if (!f.valid) {
     return '가장 높은 칸이 값 자리의 따옴표(0.644)입니다. 정수 자리에 문자열이 시작되어 {"age": "서른"} 같은 출력이 됩니다. 파싱은 되어도 schema에는 어긋납니다. 여기서 출력이 깨져 더 진행하지 않습니다.';
   }
-  return `마스크가 없어도 이번 걸음은 가장 높은 칸이 문법 안에 있어 지나갑니다. 다만 문법 밖 token에도 비율 합 ${fmt(f.outside, 3)}이 남아 있어서, 이 비율이 큰 걸음에서는 언제든 문법 밖 칸이 뽑힐 수 있습니다.`;
+  return `마스크가 없어도 이번 step은 가장 높은 칸이 문법 안에 있어 지나갑니다. 다만 문법 밖 token에도 비율 합 ${fmt(f.outside, 3)}이 남아 있어서, 이 비율이 큰 step에서는 언제든 문법 밖 칸이 뽑힐 수 있습니다.`;
 }
 
 // hover 설명
-const TIP_OUT = '지금까지 모델이 쓴 글입니다. 굵은 글자가 이번 걸음에 뽑힌 token이고, 뒤의 ▌는 다음에 올 자리입니다.';
+const TIP_OUT = '지금까지 모델이 쓴 글입니다. 굵은 글자가 이번 step에 뽑힌 token이고, 뒤의 ▌는 다음에 올 자리입니다.';
 const TIP_STATE = 'schema를 문법으로 바꾼 것이 지금 어느 자리에 와 있는지입니다. 이 자리에서 올 수 있는 token이 정해집니다.';
 const tokTip = (i, allowed, mask) => {
   const kind = HINT[i] || '숫자 token';
@@ -72,7 +72,7 @@ const tipQ = (q) => `허용된 칸의 합이 1이 되도록 다시 계산한 비
 const tipNum = (mask) => (mask ? '왼쪽 숫자는 모델이 준 비율, 오른쪽 숫자는 가린 뒤 다시 계산한 비율입니다. 0이면 이 칸은 뽑힐 수 없습니다.' : '모델이 준 비율입니다. 마스크가 꺼져 있어 이 비율이 그대로 뽑는 근거가 됩니다.');
 const tipTag = (hidden, bad, isPick) => {
   const what = hidden ? '가림: 문법이 허용하지 않아 마스크가 지운 칸입니다.' : bad ? '문법 밖: 문법이 허용하지 않는데 마스크가 없어 남아 있는 칸입니다.' : '허용: 이 자리에서 문법이 허용하는 칸입니다.';
-  return isPick ? `${what} 뽑힘: 이번 걸음에 남은 칸 중 비율이 가장 높아 뽑혔습니다.` : what;
+  return isPick ? `${what} 뽑힘: 이번 step에 남은 칸 중 비율이 가장 높아 뽑혔습니다.` : what;
 };
 const TIP_LEG_P = '위쪽 막대입니다. 모델이 준 logit에 소프트맥스를 적용한 비율입니다.';
 const TIP_LEG_Q = '아래쪽 초록 막대입니다. 문법이 허용하지 않는 칸을 가린 뒤, 남은 칸의 합이 1이 되도록 다시 계산한 비율입니다.';
@@ -119,7 +119,7 @@ export default function TokenMask() {
   return (
     <Viz
       title="문법이 다음 token 후보를 지우는 과정"
-      caption={'schema {"age": 정수}에서 {"age": 32}를 쓰는 일곱 걸음입니다. 위쪽 막대는 모델이 준 비율, 초록 막대는 허용되지 않는 칸을 가린 뒤 다시 계산한 비율입니다. 회색 취소선 칸이 가려진 token이고, 굵은 테두리가 이번에 뽑힌 칸입니다. 숫자는 설명용이고 뽑기는 남은 칸 중 가장 높은 것으로 고정했습니다.'}
+      caption={'schema {"age": 정수}에서 {"age": 32}를 쓰는 일곱 step입니다. 위쪽 막대는 모델이 준 비율, 초록 막대는 허용되지 않는 칸을 가린 뒤 다시 계산한 비율입니다. 회색 취소선 칸이 가려진 token이고, 굵은 테두리가 이번에 뽑힌 칸입니다. 숫자는 설명용이고 뽑기는 남은 칸 중 가장 높은 것으로 고정했습니다.'}
     >
       <Controls>
         <span className={s.ts}>문법 마스크</span>
@@ -128,8 +128,8 @@ export default function TokenMask() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>다음 걸음</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>Next</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>Prev</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -220,7 +220,7 @@ export default function TokenMask() {
       {tipLayer}
       </div>
       <Stats>
-        <Stat label="걸음" value={mask ? `${cur + 1} / ${STEPS.length}` : `${cur + 1} / ${BREAK_OFF + 1} (중단)`} />
+        <Stat label="step" value={mask ? `${cur + 1} / ${STEPS.length}` : `${cur + 1} / ${BREAK_OFF + 1} (중단)`} />
         <Stat label="문법이 허용한 칸" value={`${f.allowN} / ${VOCAB.length}`} />
         <Stat label="문법 밖 비율 합" value={fmt(f.outside, 3)} tone={mask ? undefined : 'bad'} />
         <Stat label="결과" value={broken ? 'schema 위반' : '문법 안'} tone={broken ? 'bad' : 'good'} />

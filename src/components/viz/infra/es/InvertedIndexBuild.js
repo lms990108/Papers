@@ -23,7 +23,7 @@ const QUERY = ['연차', '신청'];
 const MAXSTEP = 5;
 
 const NOTES = [
-  '아직 넣은 문서가 없어서 단어 표가 비어 있습니다. 다음 걸음을 눌러 문서를 하나씩 넣습니다.',
+  '아직 넣은 문서가 없어서 단어 표가 비어 있습니다. Next를 눌러 문서를 하나씩 넣습니다.',
   '문서 1을 공백에서 잘라 token 3개를 얻습니다. 세 단어 모두 처음 나와서 줄이 새로 생기고, 각 줄의 문서 목록에 1을 적습니다.',
   '"휴가"는 이미 줄이 있으므로 목록에 2만 덧붙입니다. "연차"와 "일수"는 줄을 새로 만듭니다.',
   '"연차"와 "신청" 목록에 3을 덧붙이고, "절차" 줄을 새로 만듭니다.',
@@ -64,11 +64,11 @@ export default function InvertedIndexBuild() {
   return (
     <Viz
       title="문서를 하나씩 넣으며 역색인 만들기"
-      caption="token은 공백에서 잘랐습니다. 주황은 이번 걸음에 표에 추가된 항목입니다. 목록의 4×2는 4번 문서에 그 단어가 두 번 나온다는 뜻입니다."
+      caption="token은 공백에서 잘랐습니다. 주황은 이번 step에 표에 추가된 항목입니다. 목록의 4×2는 4번 문서에 그 단어가 두 번 나온다는 뜻입니다."
     >
       <Controls>
-        <Btn onClick={() => setStep(Math.min(MAXSTEP, step + 1))}>다음 걸음</Btn>
-        <Btn onClick={() => setStep(Math.max(0, step - 1))}>이전 걸음</Btn>
+        <Btn onClick={() => setStep(Math.min(MAXSTEP, step + 1))}>Next</Btn>
+        <Btn onClick={() => setStep(Math.max(0, step - 1))}>Prev</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
         <span>{step} / {MAXSTEP}</span>
       </Controls>

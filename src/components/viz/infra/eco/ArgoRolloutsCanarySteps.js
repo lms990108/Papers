@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// Rollout ingest-api(replicas 10, traffic router 없음)의 canary steps 를 한 걸음씩 따라가는 그림.
+// Rollout ingest-api(replicas 10, traffic router 없음)의 canary steps 를 한 단계씩 따라가는 그림.
 // steps: setWeight 10 → pause 5m → analysis(ingest-success-rate) → setWeight 50 → pause {} → (promote) 100%.
 // 분석: interval 1m, count 3, successCondition result[0] >= 0.99, failureLimit 1 (실패가 1번을 넘으면 Failed).
 //   ok  : 0.996, 0.995, 0.997 → Successful → 계속 진행.
@@ -93,7 +93,7 @@ export default function ArgoRolloutsCanarySteps() {
 
   return (
     <Viz
-      title="canary steps를 한 걸음씩: Rollout ingest-api, replicas 10"
+      title="canary steps를 한 단계씩: Rollout ingest-api, replicas 10"
       caption="traffic router 없이 파드 수로 비율을 맞추는 canary입니다. 왼쪽은 Rollout의 steps, 오른쪽 위는 파드 10개(파랑은 옛 tag, 주황은 새 tag), 가운데 막대는 새 버전으로 가는 요청 비율, 아래는 분석 결과입니다. 분석 기준은 성공률 0.99 이상, 실패는 1번까지만 봐 줍니다."
     >
       <Controls>
@@ -102,15 +102,15 @@ export default function ArgoRolloutsCanarySteps() {
       </Controls>
       <Controls>
         <Btn onClick={() => setStep(0)}>처음</Btn>
-        <Btn onClick={() => setStep(Math.max(0, cur - 1))}>이전 걸음</Btn>
-        <Btn onClick={() => setStep(Math.min(last, cur + 1))}>다음 걸음</Btn>
+        <Btn onClick={() => setStep(Math.max(0, cur - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep(Math.min(last, cur + 1))}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label={`canary 걸음 ${cur + 1}: ${st.t}. 새 버전 파드 ${newCount}개, 옛 버전 파드 ${oldCount}개, 새 버전으로 가는 요청 ${st.w}%, Rollout 상태 ${st.status}.`}
+          aria-label={`canary step ${cur + 1}: ${st.t}. 새 버전 파드 ${newCount}개, 옛 버전 파드 ${oldCount}개, 새 버전으로 가는 요청 ${st.w}%, Rollout 상태 ${st.status}.`}
         >
           <g {...tipProps('Rollout ingest-api: Deployment 대신 쓰는 Argo Rollouts의 객체입니다. replicas 10이고 traffic router를 붙이지 않았으므로 요청 비율은 파드 수로만 조절됩니다.')}>
             <rect x={8} y={6} width={W - 16} height={36} rx={8} fill={tint('var(--vc)', 10)} stroke="var(--vc)" strokeWidth={1.3} pointerEvents="all" />
@@ -251,12 +251,12 @@ export default function ArgoRolloutsCanarySteps() {
         }}
       >
         <div style={{fontSize: '0.85rem', fontWeight: 700}}>
-          걸음 {cur + 1} · {st.t}
+          step {cur + 1} · {st.t}
         </div>
         <div style={{fontSize: '0.82rem', marginTop: 2}}>{st.msg}</div>
       </div>
       <Stats>
-        <Stat label="걸음" value={`${cur + 1} / ${steps.length}`} />
+        <Stat label="step" value={`${cur + 1} / ${steps.length}`} />
         <Stat label="새 버전 파드" value={`${newCount}개`} />
         <Stat label="Rollout 상태" value={st.status} tone={st.status === 'Degraded' ? 'bad' : undefined} />
       </Stats>

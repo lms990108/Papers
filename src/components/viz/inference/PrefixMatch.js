@@ -30,7 +30,7 @@ const kindOf = (id) => KIND_OF[id[0]] || id;
 const TIP_CHAIN = '이전 요청의 token 열을 4 token씩 잘라 블록으로 만들고 블록마다 hash를 붙여 저장해 둔 것입니다. 가득 찬 블록만 저장됩니다.';
 const TIP_STORED = (id, hash) => `${id}: 저장된 블록입니다. ${kindOf(id)} 내용이고, 아래 ${hash}는 처음부터 이 블록까지를 대표하는 hash입니다.`;
 const TIP_TAIL = `블록을 다 채우지 못한 마지막 ${TAIL} token입니다. 가득 찬 블록만 캐시하므로 같아도 매번 다시 계산합니다.`;
-const TIP_UNSEEN = '아직 조회하지 않은 블록입니다. 걸음을 진행하면 앞에서부터 하나씩 hash를 계산해 저장된 목록에서 찾습니다.';
+const TIP_UNSEEN = '아직 조회하지 않은 블록입니다. step을 진행하면 앞에서부터 하나씩 hash를 계산해 저장된 목록에서 찾습니다.';
 const TIP_SEEN = {
   hit: (r) => `${r.id}: hash ${r.hash}가 저장된 목록에 있어서 hit입니다. 이 블록의 key와 value는 다시 계산하지 않습니다.`,
   changed: (r) => `${r.id}: 내용이 저장된 것과 달라 처음으로 miss가 난 블록입니다. 사슬이 여기서 끊깁니다.`,
@@ -79,7 +79,7 @@ export default function PrefixMatch() {
 
   let note;
   if (step === 0) {
-    note = `${sc.label}. 위 줄이 이전 요청이 저장해 둔 블록 사슬이고 아래 줄이 이번 요청입니다. 앞에서부터 블록 hash를 계산해 저장된 목록에 있는지 봅니다. 다음 걸음을 눌러 보세요.`;
+    note = `${sc.label}. 위 줄이 이전 요청이 저장해 둔 블록 사슬이고 아래 줄이 이번 요청입니다. 앞에서부터 블록 hash를 계산해 저장된 목록에 있는지 봅니다. Next를 눌러 보세요.`;
   } else if (!done) {
     const r = res.rows[step - 1];
     const prev = step === 1 ? '비어 있는 시작값' : `앞 블록 hash ${res.rows[step - 2].hash}`;
@@ -107,7 +107,7 @@ export default function PrefixMatch() {
   return (
     <Viz
       title="앞이 바뀌면 어디까지 hit인가"
-      caption="블록 하나는 4 token이고 글자는 블록의 내용(T 도구 정의, S system, U user, A assistant, R 도구 결과, D 시각, 작은 따옴표는 고친 내용)입니다. 그 아래의 네 자리 값이 hash입니다. 아래 버튼으로 변경을 고르고 걸음을 눌러 가며 hit가 어디서 끊기는지 비교해 보세요."
+      caption="블록 하나는 4 token이고 글자는 블록의 내용(T 도구 정의, S system, U user, A assistant, R 도구 결과, D 시각, 작은 따옴표는 고친 내용)입니다. 그 아래의 네 자리 값이 hash입니다. 아래 버튼으로 변경을 고르고 step을 눌러 가며 hit가 어디서 끊기는지 비교해 보세요."
     >
       <Controls>
         {SCENARIOS.map((x) => (
@@ -118,8 +118,8 @@ export default function PrefixMatch() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(n, step + 1)); }}>다음 걸음</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>이전 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(n, step + 1)); }}>Next</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>Prev</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -210,7 +210,7 @@ export default function PrefixMatch() {
       {tipLayer}
       </div>
       <Stats>
-        <Stat label="걸음" value={`${step} / ${n}`} />
+        <Stat label="step" value={`${step} / ${n}`} />
         <Stat label="재사용 token" value={`${reuse} / ${total}`} tone={reuse > 0 ? 'good' : undefined} />
         <Stat label="새로 계산할 token" value={done ? `${total - finalReuse}` : '조회 중'} tone={done && finalReuse < total / 2 ? 'bad' : undefined} />
         <Stat label="적중률" value={done ? `${Math.round((finalReuse / total) * 100)}%` : '—'} tone={done ? (finalReuse >= total / 2 ? 'good' : 'bad') : undefined} />

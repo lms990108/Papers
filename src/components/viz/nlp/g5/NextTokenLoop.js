@@ -3,7 +3,7 @@ import {Viz, Controls, Btn, Stats, Stat, Note, fmt, styles as s} from '../../Viz
 import {VOCAB, ROUNDS, PROMPT, TEMPS, simulate} from './nextTokenLoopSim';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// 점수 -> 비율 -> 하나 고르기 -> 이어 붙이기를 세 바퀴 돌린다. 한 걸음 = 한 단계, 12걸음.
+// 점수 -> 비율 -> 하나 고르기 -> 이어 붙이기를 세 바퀴 돌린다. 한 step = 한 단계, 12 step.
 // 점수와 뽑는 위치 u는 round마다 고정한 설명용 값이다. 계산은 nextTokenLoopSim.js에 있다.
 
 const W = 520;
@@ -113,12 +113,12 @@ export default function NextTokenLoop() {
   return (
     <Viz
       title="다음 token 반복 세 바퀴"
-      caption="점수와 뽑는 위치(0.4, 0.55, 0.62)는 설명용으로 정한 값이고 사전은 본문의 네 단어에 <끝>을 더한 다섯 칸입니다. 모델이 실제로 이런 점수를 내는 것은 아닙니다. 둘째 바퀴의 점수만 본문과 같습니다. 재생하거나 다음 걸음으로 한 바퀴를 따라간 뒤, T 버튼으로 같은 점수에서 비율이 어떻게 달라지는지 보세요."
+      caption="점수와 뽑는 위치(0.4, 0.55, 0.62)는 설명용으로 정한 값이고 사전은 본문의 네 단어에 <끝>을 더한 다섯 칸입니다. 모델이 실제로 이런 점수를 내는 것은 아닙니다. 둘째 바퀴의 점수만 본문과 같습니다. 재생하거나 다음 step으로 한 바퀴를 따라간 뒤, T 버튼으로 같은 점수에서 비율이 어떻게 달라지는지 보세요."
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => goto(step - 1)}>이전 걸음</Btn>
-        <Btn onClick={() => goto(step + 1)}>다음 걸음</Btn>
+        <Btn onClick={() => goto(step - 1)}>Prev</Btn>
+        <Btn onClick={() => goto(step + 1)}>Next</Btn>
         {TEMPS.map((v) => (
           <Btn key={v} on={T === v} onClick={() => setT(v)}>T = {v}</Btn>
         ))}

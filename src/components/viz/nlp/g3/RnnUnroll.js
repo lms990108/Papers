@@ -82,7 +82,7 @@ export default function RnnUnroll() {
     >
       <Controls>
         <Btn onClick={() => setT(Math.min(3, t + 1))}>다음 token</Btn>
-        <Btn onClick={() => setT(Math.max(0, t - 1))}>이전</Btn>
+        <Btn onClick={() => setT(Math.max(0, t - 1))}>Prev</Btn>
         <Btn onClick={() => setT(0)}>처음으로</Btn>
       </Controls>
 

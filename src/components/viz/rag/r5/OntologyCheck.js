@@ -172,7 +172,7 @@ export default function OntologyCheck() {
 
   let note;
   if (!cur) {
-    note = '아직 검사 전입니다. 재생하거나 다음 걸음을 누르면 트리플이 한 개씩 검사됩니다.';
+    note = '아직 검사 전입니다. 재생하거나 Next를 누르면 트리플이 한 개씩 검사됩니다.';
   } else if (cur.verdict === 'reject') {
     note = `${step}번째 트리플은 거절됩니다. ${cur.reason}.`;
   } else if (cur.t.ok) {
@@ -204,8 +204,8 @@ export default function OntologyCheck() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={play}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={prev}>이전 걸음</Btn>
-        <Btn onClick={next}>다음 걸음</Btn>
+        <Btn onClick={prev}>Prev</Btn>
+        <Btn onClick={next}>Next</Btn>
         <Btn onClick={reset}>처음으로</Btn>
       </Controls>
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 12, alignItems: 'start'}}>

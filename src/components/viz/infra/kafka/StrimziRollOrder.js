@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Viz, Controls, Btn, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// Strimzi Cluster Operator가 설정 변경 후 노드 6개(controller 0·1·2, broker 3·4·5)를 재시작하는 순서를 한 걸음씩 따라가는 그림.
+// Strimzi Cluster Operator가 설정 변경 후 노드 6개(controller 0·1·2, broker 3·4·5)를 재시작하는 순서를 한 단계씩 따라가는 그림.
 // 규칙(KafkaRoller): controller 먼저, broker 나중. active controller는 controller 중 마지막.
 // broker는 내려도 모든 partition의 ISR이 min.insync.replicas(2) 이상일 때만 재시작하고, 아니면 미룬다. 한 번에 하나씩.
 // 지켜보는 partition: docs.ingest partition 1, 복제본 broker 3·4·5.
@@ -57,19 +57,19 @@ export default function StrimziRollOrder() {
   return (
     <Viz
       title="Strimzi가 노드 6개를 재시작하는 순서"
-      caption="controller 0·1·2와 broker 3·4·5가 설정 변경으로 모두 재시작해야 하는 상황입니다. 아래 줄은 docs.ingest partition 1(복제본 broker 3·4·5, min.insync.replicas 2)의 ISR입니다. 걸음을 넘기면 Operator가 active controller를 마지막에 두고, broker는 ISR이 2 밑으로 떨어지지 않을 때만 재시작하는 것을 볼 수 있습니다."
+      caption="controller 0·1·2와 broker 3·4·5가 설정 변경으로 모두 재시작해야 하는 상황입니다. 아래 줄은 docs.ingest partition 1(복제본 broker 3·4·5, min.insync.replicas 2)의 ISR입니다. step을 넘기면 Operator가 active controller를 마지막에 두고, broker는 ISR이 2 밑으로 떨어지지 않을 때만 재시작하는 것을 볼 수 있습니다."
     >
       <Controls>
         <Btn onClick={() => setStep(0)}>처음</Btn>
-        <Btn onClick={() => setStep(Math.max(0, step - 1))}>이전 걸음</Btn>
-        <Btn onClick={() => setStep(Math.min(last, step + 1))}>다음 걸음</Btn>
+        <Btn onClick={() => setStep(Math.max(0, step - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep(Math.min(last, step + 1))}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label={`걸음 ${step + 1}: ${cur.t}. 노드 상태는 controller 0, 1, 2와 broker 3, 4, 5 순서로 ${Array.from(cur.st).map((c) => STATE[c].label).join(', ')}. active controller는 ${cur.active}번. partition 1의 ISR은 ${cur.isr.join(', ')}.`}
+          aria-label={`step ${step + 1}: ${cur.t}. 노드 상태는 controller 0, 1, 2와 broker 3, 4, 5 순서로 ${Array.from(cur.st).map((c) => STATE[c].label).join(', ')}. active controller는 ${cur.active}번. partition 1의 ISR은 ${cur.isr.join(', ')}.`}
         >
           <g {...tipProps('controller 노드 풀(roles: controller). KRaft 메타데이터를 관리합니다. 3대 중 과반인 2대가 살아 있어야 합니다.')}>
             <rect x={10} y={10} width={208} height={18} fill="none" pointerEvents="all" />
@@ -151,7 +151,7 @@ export default function StrimziRollOrder() {
         }}
       >
         <div style={{fontSize: '0.85rem', fontWeight: 700}}>
-          걸음 {step + 1}/{STEPS.length} · {cur.t}
+          step {step + 1}/{STEPS.length} · {cur.t}
         </div>
         <div style={{fontSize: '0.85rem', marginTop: 4}}>{cur.msg}</div>
       </div>

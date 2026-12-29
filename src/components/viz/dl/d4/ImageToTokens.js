@@ -120,8 +120,8 @@ export default function ImageToTokens() {
     >
       <Controls>
         <span className={s.ts}>{step}/{STEPS} 단계</span>
-        <Btn onClick={() => setStep((v) => Math.max(1, v - 1))}>이전 단계</Btn>
-        <Btn onClick={() => setStep((v) => (v >= STEPS ? 1 : v + 1))}>{step >= STEPS ? '처음부터' : '다음 단계'}</Btn>
+        <Btn onClick={() => setStep((v) => Math.max(1, v - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep((v) => (v >= STEPS ? 1 : v + 1))}>{step >= STEPS ? '처음부터' : 'Next'}</Btn>
         <Btn on={!big} onClick={() => setSize('small')}>작은 이미지 (2×2)</Btn>
         <Btn on={big} onClick={() => setSize('large')}>큰 이미지 (4×4)</Btn>
       </Controls>

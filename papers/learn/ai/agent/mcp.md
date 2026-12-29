@@ -129,9 +129,9 @@ stdio 서버는 stdout에 MCP 메시지 말고는 아무것도 쓰면 안 됩니
     "capabilities": { "tools": { "listChanged": true } }, "serverInfo": { "name": "leave", "version": "1.0.0" } } }
 ```
 
-아래 그림은 이 메시지들이 host, client, server 사이를 오가는 순서입니다. 맨 아래 "모델 입력의 도구"가 모델이 실제로 아는 도구 수입니다. 그림은 stdio 기준이고 Streamable HTTP에서도 JSON 본문은 같으며 첫 걸음(프로세스 실행 대신 인증)과 줄 끝 표시(stdin·stdout 대신 POST와 응답)만 다릅니다.
+아래 그림은 이 메시지들이 host, client, server 사이를 오가는 순서입니다. 맨 아래 "모델 입력의 도구"가 모델이 실제로 아는 도구 수입니다. 그림은 stdio 기준이고 Streamable HTTP에서도 JSON 본문은 같으며 첫 step(프로세스 실행 대신 인증)과 줄 끝 표시(stdin·stdout 대신 POST와 응답)만 다릅니다.
 
-먼저 모델 입력의 도구가 0에서 1이 되는 걸음을 찾아보세요. MCP 메시지가 아니라 host가 모델 입력을 만드는 걸음입니다. 다음으로 마지막 네 걸음에서 목록 알림이 와도 이 숫자가 바로 2가 되지 않는 이유를 보세요. 위쪽 단추로 프로토콜을 바꾸면 `initialize` 걸음이 어디에 끼는지 보입니다.
+먼저 모델 입력의 도구가 0에서 1이 되는 step을 찾아보세요. MCP 메시지가 아니라 host가 모델 입력을 만드는 step입니다. 다음으로 마지막 네 step에서 목록 알림이 와도 이 숫자가 바로 2가 되지 않는 이유를 보세요. 위쪽 단추로 프로토콜을 바꾸면 `initialize` step이 어디에 끼는지 보입니다.
 
 <McpFlow />
 

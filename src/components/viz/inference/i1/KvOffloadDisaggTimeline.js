@@ -22,7 +22,7 @@ const D_PITCH = 28;
 export default function KvOffloadDisaggTimeline() {
   const {tipProps, tipLayer} = useSvgTip();
   const B = 'kodArrowKv';
-  const dTip = '모델을 한 번 돌려 token 하나를 만드는 decode 한 걸음입니다. 사용자가 보기에는 token이 나오는 간격입니다.';
+  const dTip = '모델을 한 번 돌려 token 하나를 만드는 decode 한 step입니다. 사용자가 보기에는 token이 나오는 간격입니다.';
 
   return (
     <Viz
@@ -81,7 +81,7 @@ export default function KvOffloadDisaggTimeline() {
 
           <Txt x={12} y={208} anchor="start" small t="decode 서버" tip={tipProps('메모리 읽기가 시간을 정하는 decode만 하는 서버입니다.')} />
           {Array.from({length: 13}).map((_, k) => (
-            <rect key={`c-${k}`} x={LX + k * D_PITCH} y={192} width={D_W} height={26} rx={4} fill={tint(C.decode, 30)} stroke={C.decode} strokeWidth={1.5} {...tipProps('decode 한 걸음입니다. 이 서버에는 prefill이 끼지 않아서 token 간격이 일정하게 이어집니다.')} />
+            <rect key={`c-${k}`} x={LX + k * D_PITCH} y={192} width={D_W} height={26} rx={4} fill={tint(C.decode, 30)} stroke={C.decode} strokeWidth={1.5} {...tipProps('decode 한 step입니다. 이 서버에는 prefill이 끼지 않아서 token 간격이 일정하게 이어집니다.')} />
           ))}
           <Txt x={W - 12} y={240} anchor="end" small fill={C.ok} t="token 간격이 일정하게 이어짐" tip={tipProps('prefill이 다른 서버에서 돌기 때문에 decode 요청의 token 간격이 흔들리지 않습니다. 대신 전송 비용이 붙고, 동시 요청이 적으면 합친 구성이 나을 수 있습니다.')} />
 
@@ -89,7 +89,7 @@ export default function KvOffloadDisaggTimeline() {
           <rect x={12} y={250} width={12} height={12} rx={3} fill={tint(C.prefill, 30)} stroke={C.prefill} strokeWidth={1.5} />
           <Txt x={30} y={260} anchor="start" small t="prefill" tip={tipProps('prompt를 한꺼번에 읽는 구간입니다.')} />
           <rect x={100} y={250} width={12} height={12} rx={3} fill={tint(C.decode, 30)} stroke={C.decode} strokeWidth={1.5} />
-          <Txt x={118} y={260} anchor="start" small t="decode 한 걸음 (token 하나)" tip={tipProps(dTip)} />
+          <Txt x={118} y={260} anchor="start" small t="decode 한 step (token 하나)" tip={tipProps(dTip)} />
           <line x1={282} y1={256} x2={304} y2={256} stroke={C.kv} strokeWidth={2} />
           <Txt x={310} y={260} anchor="start" small t="KV 전송" tip={tipProps('prefill 서버가 만든 KV를 decode 서버로 옮기는 일입니다.')} />
         </svg>

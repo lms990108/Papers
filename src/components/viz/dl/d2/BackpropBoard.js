@@ -1,7 +1,7 @@
 import React from 'react';
 import Blackboard, {CHALK} from '../../Blackboard';
 
-// backpropagation.md: 층이 둘인 망(x = 1, w₁ = 0.5, w₂ = 1, t = 0)의 순방향, 칸마다의 변화율, 역방향, 경사하강법 한 걸음을 칠판 판서로 따라간다.
+// backpropagation.md: 층이 둘인 망(x = 1, w₁ = 0.5, w₂ = 1, t = 0)의 순방향, 칸마다의 변화율, 역방향, 경사하강법 한 step을 칠판 판서로 따라간다.
 // 값은 소수 넷째 자리까지 반올림해 적었고, 계산은 반올림 전 값으로 했다(h = 0.46212, h² = 0.21355).
 const P = (t) => `\\textcolor{${CHALK.pink}}{${t}}`;
 const Y = (t) => `\\textcolor{${CHALK.yellow}}{${t}}`;
@@ -39,7 +39,7 @@ const parts = [
     ],
   },
   {
-    head: '경사하강법 한 걸음: learning rate 0.1',
+    head: '경사하강법 한 step: learning rate 0.1',
     lines: [
       {lhs: 'w_1', rhs: '\\leftarrow 0.5 - 0.1 \\times 0.7269 = 0.4273', note: '기울기를 빼서 고친다'},
       {lhs: 'w_2', rhs: '\\leftarrow 1 - 0.1 \\times 0.4271 = 0.9573'},
@@ -53,7 +53,7 @@ const parts = [
 export default function BackpropBoard() {
   return (
     <Blackboard
-      title="순방향에서 역방향, 한 걸음까지 한 줄씩"
+      title="순방향에서 역방향, 한 step까지 한 줄씩"
       caption="값은 소수 넷째 자리까지 반올림해 적었고 계산은 반올림 전 값으로 했습니다. 그래서 곱셈이 끝자리에서 1쯤 어긋날 수 있습니다."
       parts={parts}
     />

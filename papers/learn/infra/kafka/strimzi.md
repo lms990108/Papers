@@ -255,7 +255,7 @@ kubectl -n rag get kafkatopic docs.ingest -o jsonpath='{.status.conditions}'
 
 <StrimziRollOrder />
 
-그림에서 걸음을 넘기며 보면 3번 규칙이 실제로 작동하는 지점이 있습니다. `broker-3`이 다시 뜬 직후 `docs.ingest`의 partition 1은 ISR이 `{4, 5}` 둘뿐입니다. 이때 `broker-4`를 내리면 ISR이 1이 되므로 Operator는 기다립니다. `broker-3`이 따라잡아 ISR이 `{3, 4, 5}`가 된 뒤에야 `broker-4`를 내립니다. 앞의 StatefulSet 그림과 다른 점이 이것입니다.
+그림에서 step을 넘기며 보면 3번 규칙이 실제로 작동하는 지점이 있습니다. `broker-3`이 다시 뜬 직후 `docs.ingest`의 partition 1은 ISR이 `{4, 5}` 둘뿐입니다. 이때 `broker-4`를 내리면 ISR이 1이 되므로 Operator는 기다립니다. `broker-3`이 따라잡아 ISR이 `{3, 4, 5}`가 된 뒤에야 `broker-4`를 내립니다. 앞의 StatefulSet 그림과 다른 점이 이것입니다.
 
 이 확인은 topic 설정이 맞을 때만 의미가 있습니다. `replicas: 3`, `min.insync.replicas: 2`면 한 대씩 내려도 쓰기가 계속됩니다. `replicas: 2`, `min.insync.replicas: 2`인 topic이 있으면 어느 브로커도 내릴 수 없어 롤링이 멈춥니다. `replicas: 1`인 topic은 그 브로커가 내려간 동안 읽기도 쓰기도 안 됩니다.
 

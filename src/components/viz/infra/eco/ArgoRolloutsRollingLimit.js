@@ -91,7 +91,7 @@ export default function ArgoRolloutsRollingLimit() {
             <path d={path(DEPLOY)} fill="none" stroke="transparent" strokeWidth={12} pointerEvents="stroke" />
           </g>
           {DEPLOY.slice(1, 5).map((p) => (
-            <g key={`d-${p[0]}`} {...tipProps(`${p[0]}분: 새 버전 파드 ${p[1]}%, 전체 오류율 ${p[1]}% × 4% = ${p[2].toFixed(1)}%. readiness는 통과했으므로 Deployment는 다음 걸음으로 넘어갑니다.`)}>
+            <g key={`d-${p[0]}`} {...tipProps(`${p[0]}분: 새 버전 파드 ${p[1]}%, 전체 오류율 ${p[1]}% × 4% = ${p[2].toFixed(1)}%. readiness는 통과했으므로 Deployment는 다음 단계로 넘어갑니다.`)}>
               <circle cx={px(p[0])} cy={py(p[2])} r={4} fill="var(--vbad)" pointerEvents="all" />
               <text x={px(p[0]) - 4} y={py(p[2]) - 8} textAnchor="end" className={s.ts} style={{fontSize: 10, fill: 'var(--vbad)', fontWeight: 600}}>
                 {p[1]}%

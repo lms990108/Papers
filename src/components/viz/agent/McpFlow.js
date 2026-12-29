@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// 연결 직후부터 도구 목록이 바뀌는 순간까지, host / client / server 사이를 오가는 메시지를 한 걸음씩 따라간다.
+// 연결 직후부터 도구 목록이 바뀌는 순간까지, host / client / server 사이를 오가는 메시지를 한 단계씩 따라간다.
 // 메시지 이름과 JSON 요지는 mcp.md 본문 예시와 같다(연차 조회 도구 get_leave_balance, id 순서도 같음).
 //   (전송은 stdio로 고정한다. HTTP와의 차이는 줄 끝 표시뿐이고 JSON 본문은 같아서 본문 표로 다룬다.)
 //   modern : 프로토콜 2026-07-28. initialize 없이 요청마다 _meta. 목록 변경 알림은 subscriptions/listen을 연 경우에만.
@@ -333,7 +333,7 @@ export default function McpFlow() {
   return (
     <Viz
       title="연결 직후 모델은 도구를 어떻게 알게 되는가"
-      caption="host, client, server 세 칸 사이를 메시지가 한 줄씩 오갑니다. 전송은 stdio로 고정했고 줄 끝의 stdin·stdout은 그 파이프의 어느 쪽에 쓰는지 가리킵니다. 파랑이 client의 요청, 초록이 서버의 응답, 주황 점선이 응답을 기다리지 않는 알림이고, 보라는 MCP 메시지가 아니라 host 안에서 일어나는 일입니다. 진하게 칠한 줄이 지금 걸음이고 옅은 줄은 아직 오지 않은 메시지입니다. 맨 아래 숫자는 모델 입력에 실제로 들어 있는 도구 수입니다."
+      caption="host, client, server 세 칸 사이를 메시지가 한 줄씩 오갑니다. 전송은 stdio로 고정했고 줄 끝의 stdin·stdout은 그 파이프의 어느 쪽에 쓰는지 가리킵니다. 파랑이 client의 요청, 초록이 서버의 응답, 주황 점선이 응답을 기다리지 않는 알림이고, 보라는 MCP 메시지가 아니라 host 안에서 일어나는 일입니다. 진하게 칠한 줄이 지금 step이고 옅은 줄은 아직 오지 않은 메시지입니다. 맨 아래 숫자는 모델 입력에 실제로 들어 있는 도구 수입니다."
     >
       <Controls>
         <span className={s.ts}>프로토콜</span>
@@ -342,8 +342,8 @@ export default function McpFlow() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>다음 걸음</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>Next</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>Prev</Btn>
       </Controls>
       <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="host, client, server 사이에서 연결 설정, 도구 목록 조회, 도구 호출, 목록 변경 알림이 차례로 오가는 순서도">
@@ -410,7 +410,7 @@ export default function McpFlow() {
         }}
       >
         <div style={{fontSize: '0.85rem', fontWeight: 700, color: COLOR[row.k]}}>
-          걸음 {cur + 1} · {PHASE[row.ph]}: {row.label}
+          step {cur + 1} · {PHASE[row.ph]}: {row.label}
         </div>
         {row.wire ? (
           <div style={{fontSize: '0.78rem', margin: '2px 0 4px', color: 'var(--ifm-color-emphasis-700)'}}>{row.wire}</div>
@@ -432,7 +432,7 @@ export default function McpFlow() {
         </pre>
       </div>
       <Stats>
-        <Stat label="걸음" value={`${cur + 1} / ${rows.length}`} />
+        <Stat label="step" value={`${cur + 1} / ${rows.length}`} />
         <Stat label="오간 MCP 메시지" value={`${mcpCount}개`} />
         <Stat label="모델 입력의 도구" value={`${known}개`} tone={known > 0 ? 'good' : undefined} />
       </Stats>

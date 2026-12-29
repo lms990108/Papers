@@ -636,8 +636,8 @@ export default function AttentionMatrixAnim({variant = 'two'}) {
     <Viz title={cfg.title} caption={cfg.caption}>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, idx - 1)); }}>이전</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, idx + 1)); }}>다음</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, idx - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, idx + 1)); }}>Next</Btn>
         <Btn onClick={() => setI(0)}>처음으로</Btn>
         <span className={s.ts}>{idx + 1} / {phases.length}</span>
       </Controls>

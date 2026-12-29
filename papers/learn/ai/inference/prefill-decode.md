@@ -29,7 +29,7 @@ LLM은 token을 하나씩 이어 쓰고([다음 token](../nlp/next-token.md)), �
 
 prefill은 모델 한 번에 token 4개를 함께 처리하고 decode는 token마다 모델을 한 번씩 돌립니다. 이 차이가 뒤에서 시간 차이의 이유가 됩니다.
 
-두 구간은 <Term>KV cache</Term>로 이어집니다. 그림의 보라색 칸이 KV cache입니다. prefill이 prompt를 읽으며 token마다 <Term>key</Term>와 <Term>value</Term>([셀프 어텐션](../nlp/self-attention.md)에서 <Term>어텐션</Term> 점수와 출력을 만드는 데 쓰는 값)를 만들어 <Term>GPU</Term> 메모리에 남깁니다. 앞 token의 key와 value는 뒤에 무엇이 붙어도 바뀌지 않습니다. 그래서 decode는 한 걸음마다 새 token의 몫만 계산해 덧붙이고(주황색 칸) 앞의 것은 남겨 둔 값을 읽습니다. 그 계산과 메모리는 [KV 캐시](./kv-cache.md)에서 다룹니다.
+두 구간은 <Term>KV cache</Term>로 이어집니다. 그림의 보라색 칸이 KV cache입니다. prefill이 prompt를 읽으며 token마다 <Term>key</Term>와 <Term>value</Term>([셀프 어텐션](../nlp/self-attention.md)에서 <Term>어텐션</Term> 점수와 출력을 만드는 데 쓰는 값)를 만들어 <Term>GPU</Term> 메모리에 남깁니다. 앞 token의 key와 value는 뒤에 무엇이 붙어도 바뀌지 않습니다. 그래서 decode는 한 step마다 새 token의 몫만 계산해 덧붙이고(주황색 칸) 앞의 것은 남겨 둔 값을 읽습니다. 그 계산과 메모리는 [KV 캐시](./kv-cache.md)에서 다룹니다.
 
 ## 계산
 

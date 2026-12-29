@@ -3,7 +3,7 @@ import {Viz, Controls, Btn, Note, fmt, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
 // 날씨(가운데 단어), 좋다(창 안의 옆 단어), 자동차(창 밖에서 무작위로 뽑은 단어)를 2차원 화살표로 놓고,
-// 본문 "곱을 키우고 줄이기"의 학습 규칙을 두 걸음 적용한다. 수치는 설명용이다.
+// 본문 "곱을 키우고 줄이기"의 학습 규칙을 두 step 적용한다. 수치는 설명용이다.
 // 오차 L = -log σ(좋다·날씨) - log σ(-자동차·날씨)를 줄이는 방향으로 세 벡터를 함께 옮긴다(learning rate 0.5).
 
 const LR = 0.5;
@@ -49,20 +49,20 @@ const TIP_LEG = {
   g: '좋다: 날씨에서 양옆으로 window 안에 있어 실제로 이웃이었던 단어입니다. 맞는 쌍의 한쪽입니다.',
   c: '자동차: window 밖에서 무작위로 뽑은 단어입니다. 이웃이 아니었다는 점에서 틀린 쌍의 한쪽입니다.',
 };
-const TIP_TRAIL = '점선: 걸음마다 화살표 끝이 옮겨 간 자리를 이은 선입니다. 속이 빈 점이 지나온 자리입니다.';
+const TIP_TRAIL = '점선: step마다 화살표 끝이 옮겨 간 자리를 이은 선입니다. 속이 빈 점이 지나온 자리입니다.';
 const TIP_AXIS = '축: 2차원 평면의 가로축과 세로축입니다. 화살표 끝의 좌표가 그 단어 벡터의 두 칸 값입니다. 실제 벡터는 100~300칸이라 그릴 수 없어서 2칸으로 줄였습니다.';
 const TIP_ORIGIN = '원점: 모든 화살표가 출발하는 점입니다.';
 const TIP_PTITLE = '날씨와의 곱: 날씨 벡터와 다른 단어 벡터의 내적(칸끼리 곱해 더한 값)입니다. 두 화살표가 같은 방향이고 길수록 큽니다.';
 const TIP_STEPCOL = [
   '시작: 학습하기 전의 값입니다. 좋다의 곱이 0.40, 자동차의 곱이 0.50이라 오히려 자동차가 더 큽니다.',
-  '1걸음: 쌍 하나로 벡터를 한 번 고친 뒤의 값입니다.',
-  '2걸음: 같은 쌍으로 한 번 더 고친 뒤의 값입니다.',
+  '1 step: 쌍 하나로 벡터를 한 번 고친 뒤의 값입니다.',
+  '2 step: 같은 쌍으로 한 번 더 고친 뒤의 값입니다.',
 ];
 const TIP_ROW = {
-  g: '좋다 줄: 날씨와 좋다의 곱입니다. 맞는 쌍이라 걸음마다 커지는 것이 목표입니다.',
-  c: '자동차 줄: 날씨와 자동차의 곱입니다. 무작위로 뽑은 단어라 걸음마다 작아지는 것이 목표입니다.',
+  g: '좋다 줄: 날씨와 좋다의 곱입니다. 맞는 쌍이라 step마다 커지는 것이 목표입니다.',
+  c: '자동차 줄: 날씨와 자동차의 곱입니다. 무작위로 뽑은 단어라 step마다 작아지는 것이 목표입니다.',
 };
-const STEP_NAME = ['시작', '1걸음', '2걸음'];
+const STEP_NAME = ['시작', '1 step', '2 step'];
 const tipVal = (name, step, v) => `${STEP_NAME[step]}에서 날씨와 ${name}의 곱은 ${v}입니다.`;
 
 const STEP_MS = 2400;
@@ -157,11 +157,11 @@ export default function SkipgramPull() {
   const colX = [396, 440, 484];
   let note;
   if (step === 0) {
-    note = `시작 상태입니다. 날씨 옆에 좋다가 나온 쌍 하나와 무작위로 뽑은 자동차 하나를 봅니다. 아직 학습 전이라 날씨와 좋다의 곱은 ${fmt(pg(S0))}이고, 자동차와의 곱은 ${fmt(pc(S0))}로 오히려 더 큽니다. 다음 걸음을 눌러 보세요.`;
+    note = `시작 상태입니다. 날씨 옆에 좋다가 나온 쌍 하나와 무작위로 뽑은 자동차 하나를 봅니다. 아직 학습 전이라 날씨와 좋다의 곱은 ${fmt(pg(S0))}이고, 자동차와의 곱은 ${fmt(pc(S0))}로 오히려 더 큽니다. Next를 눌러 보세요.`;
   } else if (step === 1) {
-    note = `한 걸음 학습하자 좋다가 날씨 쪽으로 당겨져 날씨와의 곱이 ${fmt(pg(S0))}에서 ${fmt(pg(S1))}로 올랐습니다. 자동차는 날씨의 반대쪽으로 밀려나 곱이 ${fmt(pc(S0))}에서 ${fmt(pc(S1))}로 내려갔습니다. 날씨도 좋다 쪽으로 조금 움직였습니다.`;
+    note = `한 step 학습하자 좋다가 날씨 쪽으로 당겨져 날씨와의 곱이 ${fmt(pg(S0))}에서 ${fmt(pg(S1))}로 올랐습니다. 자동차는 날씨의 반대쪽으로 밀려나 곱이 ${fmt(pc(S0))}에서 ${fmt(pc(S1))}로 내려갔습니다. 날씨도 좋다 쪽으로 조금 움직였습니다.`;
   } else {
-    note = `한 걸음 더 학습하면 좋다와 날씨는 한 방향으로 거의 겹치고(곱 ${fmt(pg(S2))}) 자동차는 반대쪽으로 더 멀어집니다(곱 ${fmt(pc(S2))}). 큰 글에서는 이런 걸음이 쌍마다 쌓입니다.`;
+    note = `한 step 더 학습하면 좋다와 날씨는 한 방향으로 거의 겹치고(곱 ${fmt(pg(S2))}) 자동차는 반대쪽으로 더 멀어집니다(곱 ${fmt(pc(S2))}). 큰 글에서는 이런 step이 쌍마다 쌓입니다.`;
   }
 
   const go = (v) => {
@@ -176,12 +176,12 @@ export default function SkipgramPull() {
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => go(step - 1)}>이전 걸음</Btn>
-        <Btn onClick={() => go(step + 1)}>다음 걸음</Btn>
+        <Btn onClick={() => go(step - 1)}>Prev</Btn>
+        <Btn onClick={() => go(step + 1)}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
       <div style={{overflowX: 'auto'}}>
-        <svg viewBox="0 0 500 300" style={{minWidth: 440}} className={s.svg} role="img" aria-label="날씨, 좋다, 자동차 세 단어의 벡터를 2차원 화살표로 놓고, 학습 두 걸음 동안 좋다는 날씨 쪽으로 다가가고 자동차는 날씨의 반대쪽으로 멀어지는 모습을 보여 주는 그림">
+        <svg viewBox="0 0 500 300" style={{minWidth: 440}} className={s.svg} role="img" aria-label="날씨, 좋다, 자동차 세 단어의 벡터를 2차원 화살표로 놓고, 학습 두 step 동안 좋다는 날씨 쪽으로 다가가고 자동차는 날씨의 반대쪽으로 멀어지는 모습을 보여 주는 그림">
           {/* 축 */}
           <g {...tipProps(TIP_AXIS)}>
             <line x1={10} y1={OY} x2={238} y2={OY} stroke="var(--ifm-color-emphasis-300)" />

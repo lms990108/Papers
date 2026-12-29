@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// 큐가 밀렸다가 비는 동안 파드 층(KEDA/HPA)과 노드 층(Karpenter)이 차례로 움직이는 과정을 한 걸음씩 따라가는 그림.
+// 큐가 밀렸다가 비는 동안 파드 층(KEDA/HPA)과 노드 층(Karpenter)이 차례로 움직이는 과정을 한 단계씩 따라가는 그림.
 // 노드 하나에 파드 4개가 들어간다고 단순화했다. 칸 상태:
 //   i: ingest-api, a: agent-api, w: index-worker Running, s: index-worker 준비 중(이미지 받는 중), -: 빈 칸
 // pending: 스케줄되지 못한 index-worker 수. nodeC: 'none' | 'launch'(인스턴스 생성 중) | 'ready' | 'drain'(비우고 지우는 중)
@@ -150,15 +150,15 @@ export default function KedaKarpenterPendingFlow() {
     >
       <Controls>
         <Btn onClick={() => setStep(0)}>처음</Btn>
-        <Btn onClick={() => setStep(Math.max(0, step - 1))}>이전 걸음</Btn>
-        <Btn onClick={() => setStep(Math.min(last, step + 1))}>다음 걸음</Btn>
+        <Btn onClick={() => setStep(Math.max(0, step - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep(Math.min(last, step + 1))}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label={`걸음 ${step + 1}: ${st.t}. lag ${st.lag}, 원하는 index-worker ${st.want}개, Pending ${st.pending}개, 노드 ${nodeCount}대.`}
+          aria-label={`step ${step + 1}: ${st.t}. lag ${st.lag}, 원하는 index-worker ${st.want}개, Pending ${st.pending}개, 노드 ${nodeCount}대.`}
         >
           <text x={16} y={18} className={s.ts} style={{fontWeight: 700}}>
             파드 층
@@ -252,12 +252,12 @@ export default function KedaKarpenterPendingFlow() {
         }}
       >
         <div style={{fontSize: '0.85rem', fontWeight: 700}}>
-          걸음 {step + 1} · {st.t}
+          step {step + 1} · {st.t}
         </div>
         <div style={{fontSize: '0.82rem', marginTop: 2}}>{st.msg}</div>
       </div>
       <Stats>
-        <Stat label="걸음" value={`${step + 1} / ${STEPS.length}`} />
+        <Stat label="step" value={`${step + 1} / ${STEPS.length}`} />
         <Stat label="index-worker (뜬 것 / 원하는 수)" value={`${running} / ${st.want}`} />
         <Stat label="Pending" value={`${st.pending}개`} tone={st.pending ? 'bad' : undefined} />
         <Stat label="노드" value={`${nodeCount}대`} />

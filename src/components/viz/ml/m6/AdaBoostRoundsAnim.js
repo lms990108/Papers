@@ -150,8 +150,8 @@ export default function AdaBoostRoundsAnim() {
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
         <Btn onClick={() => setK(0)}>처음으로</Btn>
-        <Btn onClick={() => { setPlaying(false); setK(Math.max(0, k - 1)); }}>이전</Btn>
-        <Btn onClick={() => { setPlaying(false); setK(Math.min(LAST, k + 1)); }}>다음</Btn>
+        <Btn onClick={() => { setPlaying(false); setK(Math.max(0, k - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setK(Math.min(LAST, k + 1)); }}>Next</Btn>
         <span className={s.ts}>{k + 1} / {LAST + 1}</span>
       </Controls>
       <div style={{fontSize: '0.85rem', margin: '4px 0'}}>

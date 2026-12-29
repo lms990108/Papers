@@ -135,8 +135,8 @@ export default function CnnPipeline() {
         {Object.keys(IMAGES).map((k) => (
           <Btn key={k} on={kind === k} onClick={() => setKind(k)}>{IMAGES[k].label}</Btn>
         ))}
-        <Btn onClick={() => setSt(Math.max(0, st - 1))}>이전</Btn>
-        <Btn onClick={() => setSt(Math.min(5, st + 1))}>다음</Btn>
+        <Btn onClick={() => setSt(Math.max(0, st - 1))}>Prev</Btn>
+        <Btn onClick={() => setSt(Math.min(5, st + 1))}>Next</Btn>
         <Btn onClick={() => setSt(5)}>끝까지</Btn>
         <Btn onClick={() => setSt(0)}>처음으로</Btn>
         <span className={s.ts}>{st + 1} / 6단계: {STAGE[st]}</span>
