@@ -46,8 +46,15 @@ import kafkaC from './kafka-c';
 import embA from './emb-a';
 import embB from './emb-b';
 import embC from './emb-c';
+import csDs from './cs-ds';
+import csOs from './cs-os';
+import csNet from './cs-net';
+import csDb from './cs-db';
+import csDist from './cs-dist';
+import csComp from './cs-comp';
 
 export default {
+  ...csDs, ...csOs, ...csNet, ...csDb, ...csDist, ...csComp,
   ...paper, ...parquet, ...infraR,
   ...ml, ...dl, ...nlp, ...inference, ...evaluation, ...agent, ...rag,
   ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
