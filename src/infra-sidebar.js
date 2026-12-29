@@ -4,7 +4,7 @@ const INFRA = 'learn/infra/index';
 const ES = 'learn/infra/elasticsearch/index';
 const GROUPS = [
   {label: '쿠버네티스', slug: '/learn/infra/k8s', description: '처음 배우는 기초부터 워크로드, 클러스터 운영, 생태계 도구, 자격증 순서로 이어집니다.', ids: ['kubernetes/index', 'workloads/index', 'cluster/index', 'ecosystem/index', 'certification/index']},
-  {label: '데이터 인프라', slug: '/learn/infra/data', description: '데이터를 검색하고, 흘려보내고, 파일로 보관하는 도구입니다.', ids: ['elasticsearch/index', 'kafka/index', 'parquet']},
+  {label: '데이터 인프라', slug: '/learn/infra/data', description: '데이터를 검색하고, 흘려보내고, 파일로 보관하는 도구입니다.', ids: ['elasticsearch/index', 'vector-db/index', 'kafka/index', 'parquet']},
   {ids: ['practice/index']},
 ];
 

@@ -19,7 +19,7 @@ Milvus는 <Term>벡터 검색</Term> 전용으로 만든 분산 데이터베이�
 - **<Term>mmap</Term>·<Term>Tiered Storage</Term>**: 메모리를 줄이는 대신 지연을 내주는 설정입니다.
 - **재시작 후 지연**: 서비스를 올렸는데 load가 끝날 때까지 검색이 안 됩니다.
 
-이 문서는 2026년 12월 기준 문서의 최신 계열(v3.0.x, 가장 최근 확인한 릴리스는 v3.0.5)로 확인했습니다. 버전마다 다른 항목은 따로 적었습니다. ES 쪽 사정은 [Elasticsearch·OpenSearch](./elasticsearch.md)를 봅니다.
+이 문서는 2026년 12월 기준 문서의 최신 계열(v3.0.x, 가장 최근 확인한 릴리스는 v3.0.5)로 확인했습니다. 버전마다 다른 항목은 따로 적었습니다. ES 쪽 사정은 [Elasticsearch·OpenSearch](./elasticsearch.md)를, 설치와 코드는 [Milvus 설치와 사용](../../../infra/vector-db/milvus.md)을 봅니다.
 
 ## 배경
 
