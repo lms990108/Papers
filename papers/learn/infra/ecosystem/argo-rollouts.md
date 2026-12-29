@@ -25,7 +25,7 @@ Argo Rollouts는 CKA·CKAD 시험 범위가 아닙니다. 다만 CKAD에는 "쿠
 
 ## 한계
 
-[파드와 디플로이먼트](../kubernetes/pod-deployment.md)의 롤링 업데이트는 옛 파드를 새 파드로 조금씩 바꿉니다. 조절할 수 있는 것은 `maxSurge`와 `maxUnavailable`, 즉 속도뿐입니다. 다음 걸음으로 넘어갈지는 새 파드가 Ready인지로만 정하고 Ready는 readiness probe가 판단합니다. 예제의 readiness probe는 `/health`에 200이 오는지만 봅니다.
+[파드와 디플로이먼트](../kubernetes/pod-deployment.md)의 롤링 업데이트는 옛 파드를 새 파드로 조금씩 바꿉니다. 조절할 수 있는 것은 `maxSurge`와 `maxUnavailable`, 즉 속도뿐입니다. 다음 단계로 넘어갈지는 새 파드가 Ready인지로만 정하고 Ready는 readiness probe가 판단합니다. 예제의 readiness probe는 `/health`에 200이 오는지만 봅니다.
 
 새 `ingest-api` 이미지에 `config.xml`의 특정 항목을 잘못 읽는 버그가 있어, `/health`는 정상인데 실제 수신 요청의 약 4%가 500으로 실패한다고 합시다. replicas 10인 Deployment에 이 이미지를 배포하면 아래 그림의 빨간 선처럼 됩니다.
 
@@ -94,7 +94,7 @@ Rollout도 template마다 ReplicaSet을 만들고 파드는 ReplicaSet이 만듭
 - **pause**: 멈춥니다. `duration`이 있으면 그만큼 기다렸다 넘어가고 `pause: {}`처럼 비워 두면 사람이 `kubectl argo rollouts promote`를 할 때까지 무기한 기다립니다.
 - **analysis**: 지표를 재는 단계입니다. 성공하면 넘어가고 실패하면 Rollout 전체를 되돌립니다. 다음 절에서 다룹니다.
 
-image tag를 바꾼 뒤 위 steps가 어떻게 흘러가는지 아래 그림에서 한 걸음씩 넘겨 볼 수 있습니다.
+image tag를 바꾼 뒤 위 steps가 어떻게 흘러가는지 아래 그림에서 한 단계씩 넘겨 볼 수 있습니다.
 
 <ArgoRolloutsCanarySteps />
 
@@ -333,7 +333,7 @@ kubectl -n rag get endpointslices -l kubernetes.io/service-name=ingest-api   # �
 
 - **`pause: {}`를 넣고 잊음**: 기간 없는 pause는 누가 promote할 때까지 멈춰 있습니다. 밤에 배포를 걸어 두고 아침에 보니 canary 10%로 밤새 돌고 있는 일이 생깁니다.
 - **전체 요청으로 분석**: canary만 고르지 않으면 stable에 희석되어 문제를 놓칩니다. `podTemplateHashValue: Latest`나 canaryService 이름으로 canary만 잽니다.
-- **readiness probe를 빼 버림**: Rollouts도 파드가 Ready인지로 다음 걸음을 정합니다. 분석이 readiness를 대신하지 않습니다.
+- **readiness probe를 빼 버림**: Rollouts도 파드가 Ready인지로 다음 step을 정합니다. 분석이 readiness를 대신하지 않습니다.
 - **abort 뒤 그대로 둠**: abort된 Rollout은 `Degraded`로 남고 다음 배포가 올 때까지 경보가 계속 울립니다. git의 tag를 정리합니다.
 - **DB나 파일 형식 변경과 canary**: 새 버전이 덤프 파일을 새 형식으로 쓰는데 옛 `agent-api`가 그 파일을 읽으면, canary 10% 동안 옛 버전이 깨집니다. 형식은 앞뒤로 읽을 수 있게 먼저 바꾸고 배포합니다.
 

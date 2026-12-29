@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// kubectl apply 한 번이 컨테이너가 되기까지의 경로를 한 걸음씩 보여 주는 단계형 그림.
+// kubectl apply 한 번이 컨테이너가 되기까지의 경로를 한 단계씩 보여 주는 단계형 그림.
 // kubectl -> API 서버(인증 -> 인가 -> admission -> 저장) -> etcd
 // -> 컨트롤러가 watch로 깨어나 ReplicaSet과 파드 오브젝트 생성 -> 스케줄러가 node-2에 바인딩
 // -> node-2 kubelet: CSI로 볼륨 마운트 -> CRI(containerd)로 샌드박스 -> CNI로 IP -> 이미지 받고 컨테이너 시작, Ready 보고.
@@ -178,8 +178,8 @@ export default function ArchitectureApplyPath() {
       caption="ingest-api의 이미지 tag를 바꿔 apply했을 때 요청이 지나가는 길입니다. 파란 테두리가 지금 일하는 곳, 점선은 watch(바뀐 것을 흘려 받는 연결)입니다. 노드 이름, IP, ReplicaSet 이름은 설명을 위한 예입니다."
     >
       <Controls>
-        <Btn onClick={() => setStep(Math.max(0, step - 1))}>이전 걸음</Btn>
-        <Btn onClick={() => setStep(Math.min(last, step + 1))}>다음 걸음</Btn>
+        <Btn onClick={() => setStep(Math.max(0, step - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep(Math.min(last, step + 1))}>Next</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -300,7 +300,7 @@ export default function ArchitectureApplyPath() {
         {tipLayer}
       </div>
       <Stats>
-        <Stat label="걸음" value={`${step + 1} / ${STEPS.length}`} />
+        <Stat label="step" value={`${step + 1} / ${STEPS.length}`} />
         <Stat label="일하는 곳" value={ACTOR[cur.on[0]]} />
         <Stat label="kubectl" value={done ? 'configured, 끝남' : '응답 대기'} tone={done ? 'good' : undefined} />
         <Stat label="새 파드" value={POD_STATE[cur.pod]} tone={cur.pod === 'ready' ? 'good' : undefined} />

@@ -186,8 +186,8 @@ export default function BlockFlowAnim({variant = 'pre'}) {
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
         <Btn onClick={() => { setI(0); }}>처음으로</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, i - 1)); }}>이전</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, i + 1)); }}>다음</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, i - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, i + 1)); }}>Next</Btn>
         <span className={s.ts}>{i + 1} / {phases.length}</span>
       </Controls>
       <div style={{fontSize: '0.85rem', margin: '4px 0'}}>

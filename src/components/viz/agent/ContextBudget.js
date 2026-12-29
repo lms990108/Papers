@@ -3,10 +3,10 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 import {buildFrames, LIMIT, TRIG, SYS, RES, SUMM} from './contextBudgetSim';
 
-// 코딩 에이전트의 12단계 작업을 한 걸음씩 따라가며 context가 자라는 모습을 전략 세 가지로 비교한다.
+// 코딩 에이전트의 12단계 작업을 한 단계씩 따라가며 context가 자라는 모습을 전략 세 가지로 비교한다.
 // 계산은 contextBudgetSim.js에 있고 문서 "계산" 절의 표와 같은 값이다(모두 설명용 가정).
 //   시스템·도구 정의 6,000 / 단계마다 대화 500 + 도구 결과 3,000 / 한계 40,000
-// 막대 하나가 한 걸음 뒤의 context 전체다. 이미 지난 걸음은 옅게 남겨 자라는 흐름을 보인다.
+// 막대 하나가 한 step 뒤의 context 전체다. 이미 지난 step은 옅게 남겨 자라는 흐름을 보인다.
 
 // 폭 420 안에 14칸을 넣어 휴대폰(약 330px)에서도 스크롤 없이 글자가 9px 안팎으로 보이게 한다.
 const W = 420;
@@ -16,7 +16,7 @@ const X1 = 408; // 마지막 막대 영역 오른쪽
 const BASE = 188; // 막대 바닥선
 const MAXH = 170; // 44,000 token 높이(가장 높은 막대 41,000 위에 숫자 자리가 남는다)
 const MAXTOK = 44000;
-const SLOTS = 14; // 가장 긴 전략(compaction)의 걸음 수
+const SLOTS = 14; // 가장 긴 전략(compaction)의 step 수
 const SLOT = (X1 - X0) / SLOTS;
 const BW = 19;
 const STEP_MS = 1900;
@@ -65,7 +65,7 @@ const segTip = (seg) => {
 };
 const TIP_LIMIT = `context 한계입니다. 이 설명용 예에서는 ${num(LIMIT)} token이고 입력이 이보다 크면 요청을 보낼 수 없습니다. 실제 모델의 한도는 더 큽니다.`;
 const TIP_TRIG = `compaction이 작동하는 기준선입니다. context가 ${num(TRIG)} token 이상이 되면 기록을 요약합니다.`;
-const TIP_AXIS = '모델을 한 번 부르고 도구 결과를 받아 붙인 것이 한 걸음입니다. 막대 하나는 그 걸음이 끝난 뒤의 context 전체입니다.';
+const TIP_AXIS = '모델을 한 번 부르고 도구 결과를 받아 붙인 것이 한 step입니다. 막대 하나는 그 step이 끝난 뒤의 context 전체입니다.';
 const tipStep = (label) =>
   label === '요약'
     ? '요약이 끝난 직후의 막대입니다. 바로 앞 막대의 기록이 초록 요약 한 칸으로 줄었습니다.'
@@ -132,7 +132,7 @@ export default function ContextBudget() {
   return (
     <Viz
       title="같은 12단계 작업에서 context는 어떻게 자라고, 줄이면 무엇이 달라지는가"
-      caption="막대 하나가 한 걸음 뒤의 context 전체이고 가장 최근 막대만 진하게 그립니다. 회색은 시스템 prompt와 도구 정의, 파랑은 모델 출력, 주황은 도구 결과, 초록은 요약입니다. 점선 테두리의 옅은 조각은 지워진 도구 결과이거나 요약 대상이고, 가로축의 '요약'은 compaction이 끝난 직후의 막대입니다. token 값과 한계는 모두 설명용입니다."
+      caption="막대 하나가 한 step 뒤의 context 전체이고 가장 최근 막대만 진하게 그립니다. 회색은 시스템 prompt와 도구 정의, 파랑은 모델 출력, 주황은 도구 결과, 초록은 요약입니다. 점선 테두리의 옅은 조각은 지워진 도구 결과이거나 요약 대상이고, 가로축의 '요약'은 compaction이 끝난 직후의 막대입니다. token 값과 한계는 모두 설명용입니다."
     >
       <Controls>
         <span className={s.ts}>전략</span>
@@ -142,10 +142,10 @@ export default function ContextBudget() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => (playing ? setPlaying(false) : idx >= last ? restart() : setPlaying(true))}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => manual(idx + 1)}>다음 걸음</Btn>
+        <Btn onClick={() => manual(idx + 1)}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
-      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${MODES[mode]} 전략으로 12단계 작업을 할 때 걸음마다의 context 크기`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`${MODES[mode]} 전략으로 12단계 작업을 할 때 step마다의 context 크기`}>
         <line x1={X0 - 6} y1={BASE} x2={X1} y2={BASE} stroke="var(--ifm-color-emphasis-500)" />
         {[0, 20000].map((t) => (
           <text key={t} x={X0 - 10} y={BASE - hpx(t) + 4} textAnchor="end" className={s.ts}>{t === 0 ? '0' : '20k'}</text>
@@ -204,8 +204,8 @@ export default function ContextBudget() {
         })}
         <g {...tipProps(TIP_AXIS)}>
           <rect x={(X0 + X1) / 2 - 36} y={BASE + 21} width={72} height={16} fill="none" pointerEvents="all" />
-          <text x={(X0 + X1) / 2} y={BASE + 33} textAnchor="middle" className={s.ts}>걸음(단계)</text>
-          <TipMark x={(X0 + X1) / 2} y={BASE + 33} text="걸음(단계)" size={11.5} />
+          <text x={(X0 + X1) / 2} y={BASE + 33} textAnchor="middle" className={s.ts}>step(단계)</text>
+          <TipMark x={(X0 + X1) / 2} y={BASE + 33} text="step(단계)" size={11.5} />
         </g>
         {[['sys', 8], ['chat', 142], ['res', 222], ['sum', 302]].map(([k, lx]) => (
           <g key={k} transform={`translate(${lx}, ${H - 18})`} {...tipProps(TIP_LEGEND[k])}>
@@ -221,7 +221,7 @@ export default function ContextBudget() {
         <Stat label="현재 context (token)" value={num(f.ctx)} tone={f.over ? 'bad' : undefined} />
         <Stat label="누적 입력 token" value={num(f.cum)} />
         <Stat label={`한계 ${num(LIMIT)}`} value={f.over ? '초과, 작업 중단' : `여유 ${num(LIMIT - f.ctx)}`} tone={f.over ? 'bad' : atEnd ? 'good' : undefined} />
-        <Stat label="걸음" value={`${idx} / ${last}`} />
+        <Stat label="step" value={`${idx} / ${last}`} />
       </Stats>
       <Note>{f.note}</Note>
       {f.lost ? <Note>{`잃은 것: ${f.lost}`}</Note> : null}

@@ -109,8 +109,8 @@ export default function SegmentSearch() {
         ))}
       </Controls>
       <Controls>
-        <Btn onClick={() => setStep(Math.min(MAXSTEP, step + 1))}>다음 걸음</Btn>
-        <Btn onClick={() => setStep(Math.max(0, step - 1))}>이전 걸음</Btn>
+        <Btn onClick={() => setStep(Math.min(MAXSTEP, step + 1))}>Next</Btn>
+        <Btn onClick={() => setStep(Math.max(0, step - 1))}>Prev</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
         <span>{step} / {MAXSTEP}</span>
       </Controls>

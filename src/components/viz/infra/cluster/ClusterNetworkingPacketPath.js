@@ -3,8 +3,8 @@ import {Viz, Controls, Btn, Stats, Stat, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
 // ingest-api(node1)가 http://agent-api:18081 로 연결할 때 첫 패킷(SYN)이 node2의 agent-api 파드에 도착하고 응답이 돌아오기까지를
-// 한 걸음씩 따라가는 그림. CNI는 Flannel의 VXLAN 백엔드, kube-proxy는 iptables 모드라고 가정한다.
-// 걸음마다 지금 패킷이 있는 곳(정류장)을 칠하고, 그림 아래 표에 안쪽 패킷(파드가 보낸 것)과 바깥 헤더(VXLAN)를 보여 준다.
+// 한 단계씩 따라가는 그림. CNI는 Flannel의 VXLAN 백엔드, kube-proxy는 iptables 모드라고 가정한다.
+// step마다 지금 패킷이 있는 곳(정류장)을 칠하고, 그림 아래 표에 안쪽 패킷(파드가 보낸 것)과 바깥 헤더(VXLAN)를 보여 준다.
 // 주소: ingest-api 10.244.1.5, agent-api 10.244.2.8, Service ClusterIP 10.96.12.40, CoreDNS 10.96.0.10,
 //       node1 192.168.10.11, node2 192.168.10.12. VXLAN은 UDP 8472(리눅스 커널 기본, Flannel 기본).
 
@@ -172,15 +172,15 @@ export default function ClusterNetworkingPacketPath() {
     >
       <Controls>
         <Btn onClick={() => setStep(0)}>처음</Btn>
-        <Btn onClick={() => setStep(Math.max(0, step - 1))}>이전 걸음</Btn>
-        <Btn onClick={() => setStep(Math.min(last, step + 1))}>다음 걸음</Btn>
+        <Btn onClick={() => setStep(Math.max(0, step - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep(Math.min(last, step + 1))}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label={`걸음 ${step + 1}: ${st.t}. 왼쪽 node1에는 위에서부터 ingest-api 파드, veth와 cni0 브리지, kube-proxy 규칙, flannel.1이 있고, 오른쪽 node2에는 아래에서부터 flannel.1, 경로 표, cni0 브리지, agent-api 파드가 있다. 두 노드 사이 아래에 사내망이 있다. 지금 패킷은 ${st.at.map((a) => ST[a].t).join(', ')}에 있다. 안쪽 패킷 주소는 ${st.inner}, 바깥 헤더는 ${st.outer}.`}
+          aria-label={`step ${step + 1}: ${st.t}. 왼쪽 node1에는 위에서부터 ingest-api 파드, veth와 cni0 브리지, kube-proxy 규칙, flannel.1이 있고, 오른쪽 node2에는 아래에서부터 flannel.1, 경로 표, cni0 브리지, agent-api 파드가 있다. 두 노드 사이 아래에 사내망이 있다. 지금 패킷은 ${st.at.map((a) => ST[a].t).join(', ')}에 있다. 안쪽 패킷 주소는 ${st.inner}, 바깥 헤더는 ${st.outer}.`}
         >
           <g {...tipProps('node1(노드 IP 192.168.10.11, 파드 대역 10.244.1.0/24)입니다. 패킷은 위에서 아래로 지나갑니다.')}>
             <rect x={8} y={6} width={210} height={236} rx={9} fill="none" stroke="var(--va)" strokeWidth={1.5} pointerEvents="all" />
@@ -223,14 +223,14 @@ export default function ClusterNetworkingPacketPath() {
         }}
       >
         <div style={{fontSize: '0.85rem', fontWeight: 700}}>
-          걸음 {step + 1} · {st.t}
+          step {step + 1} · {st.t}
         </div>
         {cell('안쪽 패킷 (출발 → 도착)', st.inner, st.changed === 'inner')}
         {cell('바깥 헤더 (VXLAN)', st.outer, st.changed === 'outer')}
         <div style={{fontSize: '0.82rem', marginTop: 4}}>{st.msg}</div>
       </div>
       <Stats>
-        <Stat label="걸음" value={`${step + 1} / ${STEPS.length}`} />
+        <Stat label="step" value={`${step + 1} / ${STEPS.length}`} />
         <Stat label="바깥 헤더" value={st.outer.startsWith('192.') ? '붙어 있음' : '없음'} />
       </Stats>
     </Viz>

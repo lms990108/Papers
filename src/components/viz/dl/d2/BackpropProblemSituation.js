@@ -86,12 +86,12 @@ export default function BackpropProblemSituation() {
               </g>
             );
           })}
-          <g {...tipProps('가중치가 70억 개이면 순방향이 70억 번 넘게 필요합니다. 한 걸음 고치려고 이만큼 계산하는 것은 쓸 수 없습니다.')}>
+          <g {...tipProps('가중치가 70억 개이면 순방향이 70억 번 넘게 필요합니다. 한 step 고치려고 이만큼 계산하는 것은 쓸 수 없습니다.')}>
             <rect x={24} y={R1_Y + 8 + ROW_BOX_H + 6} width={W - 48} height={20} fill="transparent" pointerEvents="all" />
             <text x={24} y={R1_Y + 8 + ROW_BOX_H + 21} className={s.t} style={{fill: CBAD, fontWeight: 700}}>
-              한 걸음에 순방향 70억 번 넘게
+              한 step에 순방향 70억 번 넘게
             </text>
-            <TipMark x={24} y={R1_Y + 8 + ROW_BOX_H + 21} text="한 걸음에 순방향 70억 번 넘게" bold anchor="start" />
+            <TipMark x={24} y={R1_Y + 8 + ROW_BOX_H + 21} text="한 step에 순방향 70억 번 넘게" bold anchor="start" />
           </g>
 
           {/* ② 역전파 */}

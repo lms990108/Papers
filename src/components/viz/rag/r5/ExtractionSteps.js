@@ -415,8 +415,8 @@ export default function ExtractionSteps() {
         <Btn on={playing} onClick={togglePlay}>
           {playing ? '일시정지' : step >= LAST ? '처음부터 재생' : '재생'}
         </Btn>
-        <Btn onClick={() => goStep(step - 1)}>이전 단계</Btn>
-        <Btn onClick={() => goStep(step + 1)}>다음 단계</Btn>
+        <Btn onClick={() => goStep(step - 1)}>Prev</Btn>
+        <Btn onClick={() => goStep(step + 1)}>Next</Btn>
         {step === LAST && M.id === 'llm' ? (
           <span {...tp('트리플마다 근거 문장이 있는지 검사합니다. 켜면 근거가 없는 트리플이 걸러집니다.')}>
             <Btn on={check} onClick={() => setCheck(!check)}>

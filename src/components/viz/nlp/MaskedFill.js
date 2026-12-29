@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Note, fmt, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// "오늘 [MASK] 좋다"의 가운데 칸을 맞히는 과정을 네 걸음으로 보여 준다.
+// "오늘 [MASK] 좋다"의 가운데 칸을 맞히는 과정을 네 step으로 보여 준다.
 // 1 [MASK] 넣기 → 2 칸이 읽는 token → 3 후보 단어별 비율 → 4 정답의 -log p.
 // 비율은 설명용 고정값이다. 양방향 정답 비율 0.5(오차 0.693)는 본문 계산과 같다.
 
@@ -92,7 +92,7 @@ export default function MaskedFill() {
   let note;
   if (step === 1) {
     note = `"오늘 날씨 좋다"의 가운데를 [MASK]로 가렸습니다. 정답은 날씨이고 모델은 이를 모른 채 맞혀야 합니다.${
-      left ? ' 앞만 보는 모델은 [MASK]의 오른쪽에 있는 좋다를 읽을 수 없어서 회색 점선으로 표시했습니다.' : ' 다음 걸음을 눌러 보세요.'
+      left ? ' 앞만 보는 모델은 [MASK]의 오른쪽에 있는 좋다를 읽을 수 없어서 회색 점선으로 표시했습니다.' : ' Next를 눌러 보세요.'
     }`;
   } else if (step === 2) {
     note = left
@@ -143,12 +143,12 @@ export default function MaskedFill() {
   return (
     <Viz
       title="[MASK] 칸을 맞히는 학습"
-      caption="비율은 설명용으로 정한 값이고, 후보는 네 단어만 둔 장난감 예입니다. 앞뒤를 모두 보는 쪽의 정답 비율 0.50과 오차 0.693은 본문 계산과 같습니다. 다음 걸음 버튼으로 한 걸음씩 보거나 재생을 누르세요. 마지막 걸음에서 '앞만 보는 모델로 보기'를 눌러 같은 정답의 오차가 어떻게 달라지는지 비교해 보세요."
+      caption="비율은 설명용으로 정한 값이고, 후보는 네 단어만 둔 장난감 예입니다. 앞뒤를 모두 보는 쪽의 정답 비율 0.50과 오차 0.693은 본문 계산과 같습니다. 다음 step 버튼으로 한 단계씩 보거나 재생을 누르세요. 마지막 step에서 '앞만 보는 모델로 보기'를 눌러 같은 정답의 오차가 어떻게 달라지는지 비교해 보세요."
     >
       <Controls>
         <Btn on={playing} onClick={play}>{playing ? '일시정지' : step >= STEPS ? '다시 재생' : '재생'}</Btn>
-        <Btn onClick={prev}>이전 걸음</Btn>
-        <Btn onClick={next}>다음 걸음</Btn>
+        <Btn onClick={prev}>Prev</Btn>
+        <Btn onClick={next}>Next</Btn>
         <Btn on={left} onClick={() => setMode(left ? 'both' : 'left')}>앞만 보는 모델로 보기</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -179,7 +179,7 @@ export default function MaskedFill() {
             ? tokBox(CX.r, '좋다', 'hidden', '안 보임', '[MASK] 오른쪽에 있는 token입니다. 앞만 보는 모델은 읽을 수 없어서 점선으로 표시했습니다.')
             : tokBox(CX.r, '좋다', 'plain', undefined, '[MASK] 오른쪽에 있는 token입니다. 앞뒤를 모두 보는 모델은 이것까지 읽어서 칸에 올 말을 좁힙니다.')}
 
-          {/* 2걸음: 칸이 읽는 token */}
+          {/* 2 step: 칸이 읽는 token */}
           {step >= 2 ? (
             <g>
               <g {...tipProps('[MASK] 칸이 왼쪽의 오늘을 읽습니다. 화살표는 정보가 들어오는 방향입니다.')}>
@@ -204,7 +204,7 @@ export default function MaskedFill() {
             </g>
           ) : null}
 
-          {/* 3걸음: 단어별 비율 */}
+          {/* 3 step: 단어별 비율 */}
           <g {...tipProps(step >= 3 ? '칸의 벡터에서 단어마다 점수를 내고 소프트맥스로 바꾼 비율입니다. 네 칸의 합은 1입니다.' : '[MASK] 자리에 들어갈 수 있는 단어들입니다. 이 예는 네 단어만 둔 장난감 사전이고 실제 모델은 수만 개입니다.')}>
             <text x={12} y={RY - 12} className={s.ts}>
               {step >= 3 ? `[MASK] 자리의 단어별 비율 (${MODE[mode].short})` : '[MASK] 자리의 후보 단어'}
@@ -244,7 +244,7 @@ export default function MaskedFill() {
             );
           })}
 
-          {/* 4걸음: 정답의 -log p */}
+          {/* 4 step: 정답의 -log p */}
           {step >= 4 ? (
             <g {...tipProps('정답에 준 비율의 −log입니다. 비율이 1이면 0이고 작을수록 커집니다. 모델은 이 오차가 줄도록 가중치를 고칩니다.')}>
               <rect x={6} y={RY + 4 * RP + 6} width={W - 12} height={34} rx={7} fill={mix('--vok', 14)} stroke="var(--vok)" pointerEvents="all" />

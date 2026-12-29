@@ -115,7 +115,7 @@ LangGraph는 스레드를 넘나드는 장기 기억용으로 Store(`InMemorySto
 
 ### 5. 그래프 DB
 
-벡터 DB는 "이 질문과 비슷한 글"을 찾고, 그래프 DB는 "이 회사의 자회사의 대표가 누구인가"처럼 관계를 따라가는 질문에 답합니다. 비슷한 글이 아무리 많아도 두세 걸음 건너야 나오는 사실은 청크 검색으로 모이지 않습니다. 그래서 개체와 관계를 저장한 [지식 그래프](../rag/graph/knowledge-graph.md)를 만들고 이를 검색에 쓰는 것이 [GraphRAG](../rag/graph/graph-rag.md)입니다. 자연어 질문을 <Term>Cypher</Term>(그래프 DB용 질의 언어) 질의로 바꾸는 부분은 [Text-to-Cypher](../rag/graph/text-to-cypher.md)를 봅니다.
+벡터 DB는 "이 질문과 비슷한 글"을 찾고, 그래프 DB는 "이 회사의 자회사의 대표가 누구인가"처럼 관계를 따라가는 질문에 답합니다. 비슷한 글이 아무리 많아도 두세 step 건너야 나오는 사실은 청크 검색으로 모이지 않습니다. 그래서 개체와 관계를 저장한 [지식 그래프](../rag/graph/knowledge-graph.md)를 만들고 이를 검색에 쓰는 것이 [GraphRAG](../rag/graph/graph-rag.md)입니다. 자연어 질문을 <Term>Cypher</Term>(그래프 DB용 질의 언어) 질의로 바꾸는 부분은 [Text-to-Cypher](../rag/graph/text-to-cypher.md)를 봅니다.
 
 | 제품 | 공식 문서에서 확인한 특성 |
 | --- | --- |

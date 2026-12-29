@@ -2,10 +2,10 @@ import React, {useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// replicas 4, maxSurge 25%(→1), maxUnavailable 25%(→1)인 Deployment의 롤링 업데이트를 한 걸음씩 따라가는 그림.
+// replicas 4, maxSurge 25%(→1), maxUnavailable 25%(→1)인 Deployment의 롤링 업데이트를 한 단계씩 따라가는 그림.
 // 두 경우를 고른다.
 //   ok   : 새 이미지가 readiness probe를 통과한다 → 옛 파드 4개가 새 파드 4개로 바뀐다.
-//   fail : 새 이미지가 readiness probe를 통과하지 못한다 → 걸음 3에서 멈추고, rollout undo로 되돌린다.
+//   fail : 새 이미지가 readiness probe를 통과하지 못한다 → step 3에서 멈추고, rollout undo로 되돌린다.
 // 파드 상태: R(Ready), S(준비 중), X(readiness 실패), T(종료 중), -(없음).
 // 셈: 파드 수 = R + S + X (종료 중은 세지 않음, 공식 문서의 availableReplicas 계산과 같음). Ready 수 = R.
 // 실제 컨트롤러는 한 번에 늘리기와 줄이기를 함께 하기도 한다. 그림은 이해를 위해 한 동작씩 나눴다.
@@ -230,15 +230,15 @@ export default function RolloutSteps() {
       </Controls>
       <Controls>
         <Btn onClick={() => setStep(0)}>처음</Btn>
-        <Btn onClick={() => setStep(Math.max(0, cur - 1))}>이전 걸음</Btn>
-        <Btn onClick={() => setStep(Math.min(last, cur + 1))}>다음 걸음</Btn>
+        <Btn onClick={() => setStep(Math.max(0, cur - 1))}>Prev</Btn>
+        <Btn onClick={() => setStep(Math.min(last, cur + 1))}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label={`롤링 업데이트 걸음 ${cur + 1}: ${st.t}. 옛 ReplicaSet과 새 ReplicaSet의 파드 상태와, 파드 수 ${total}개, Ready ${ready}개를 보여 준다.`}
+          aria-label={`롤링 업데이트 step ${cur + 1}: ${st.t}. 옛 ReplicaSet과 새 ReplicaSet의 파드 상태와, 파드 수 ${total}개, Ready ${ready}개를 보여 준다.`}
         >
           <g
             {...tipProps(
@@ -317,12 +317,12 @@ export default function RolloutSteps() {
         }}
       >
         <div style={{fontSize: '0.85rem', fontWeight: 700}}>
-          걸음 {cur + 1} · {st.t}
+          step {cur + 1} · {st.t}
         </div>
         <div style={{fontSize: '0.82rem', marginTop: 2}}>{st.msg}</div>
       </div>
       <Stats>
-        <Stat label="걸음" value={`${cur + 1} / ${steps.length}`} />
+        <Stat label="step" value={`${cur + 1} / ${steps.length}`} />
         <Stat label="파드 수 (상한 5)" value={`${total}개`} />
         <Stat label="Ready (하한 3)" value={`${ready}개`} tone={ready < READY_MIN ? 'bad' : undefined} />
       </Stats>

@@ -2,13 +2,13 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 
-// 한 칸의 밝기 x 하나가 잡음에서 데이터로 걸어가는 과정을 위에서 아래로 그린다. (가로: 값 x, 세로: 걸음)
+// 한 칸의 밝기 x 하나가 잡음에서 데이터로 걸어가는 과정을 위에서 아래로 그린다. (가로: 값 x, 세로: step)
 // 정답은 0(오른쪽 고양이)과 1(왼쪽 고양이) 두 가지다. prompt가 있으면 0만 정답이다.
-// mode="steps"    : 정답이 둘일 때(prompt 없음) 걸음 수 1/2/4/8/16에 따라 도착하는 곳이 달라진다. 시작 잡음 0.2.
-// mode="guidance" : 시작 x = 1에서 guidance 세기 0/1/2의 세 경로를 같은 걸음에 맞춰 항상 함께 그린다(고르는 버튼 없음).
+// mode="steps"    : 정답이 둘일 때(prompt 없음) step 수 1/2/4/8/16에 따라 도착하는 곳이 달라진다. 시작 잡음 0.2.
+// mode="guidance" : 시작 x = 1에서 guidance 세기 0/1/2의 세 경로를 같은 step에 맞춰 항상 함께 그린다(고르는 버튼 없음).
 //
 // 속도 규칙(설명용 장난감): 속도 = (지금 값에서 예상한 정답 − 지금 값) / 남은 시간 t.
-//   t는 시작 1에서 걸음마다 1/N씩 줄어 마지막 걸음 때 1/N이다. 걸음은 x ← x + (1/N) × 속도.
+//   t는 시작 1에서 step마다 1/N씩 줄어 마지막 step 때 1/N이다. step은 x ← x + (1/N) × 속도.
 //   조건 속도: 정답이 0 하나이므로 예상한 정답이 0이다. 무조건 속도: 정답이 0과 1 둘이라 예상이 베이즈 평균이다.
 //   실제 모델의 속도가 아니라 설명용 한 칸 계산이다.
 // ---math-start
@@ -49,7 +49,7 @@ const dec = (n) => {
 
 // 좌표 설계 (viewBox 400 x 292). 휴대폰에서도 가로로 밀지 않고 두 정답이 다 보이도록 폭을 400으로 잡았다.
 //  가로 x: 왼쪽 -0.3, 오른쪽 1.15를 L = 56 ~ R = 392에 편다. x = 0은 약 125, 0.5는 약 241, 1은 약 357.
-//  세로 걸음: 첫 줄(시작) T = 30, 마지막 줄(도착) B = 250, 줄 수는 N + 1.
+//  세로 step: 첫 줄(시작) T = 30, 마지막 줄(도착) B = 250, 줄 수는 N + 1.
 //  왼쪽 56px은 '시작/도착' 두 줄 라벨 자리, 아래 B+18은 눈금 숫자, B+34는 정답 이름 라벨이다.
 const W = 400;
 const H = 292;
@@ -67,15 +67,15 @@ const GUIDE_NAME = {0: '세기 0 (prompt 무시)', 1: '세기 1 (조건만)', 2:
 
 const MODES = {
   steps: {
-    title: '걸음 수에 따라 도착하는 곳이 달라지는 모습',
-    caption: '가로는 한 칸의 값 x, 세로는 걸음입니다. prompt가 없어서 정답은 0과 1 둘이고, 시작 잡음은 0.2입니다. 같은 시작에서 걸음 수만 바꿔 도착하는 곳을 비교합니다. 속도는 한 칸짜리 설명용 계산이며 실제 모델의 값이 아닙니다.',
-    aria: '값 0.2에서 시작해 걸음 수에 따라 0.5 근처에 멈추거나 정답 1에 도착하는 경로',
-    opts: [1, 2, 4, 8, 16].map((n) => ({id: n, label: `${n}걸음`})),
+    title: 'step 수에 따라 도착하는 곳이 달라지는 모습',
+    caption: '가로는 한 칸의 값 x, 세로는 step입니다. prompt가 없어서 정답은 0과 1 둘이고, 시작 잡음은 0.2입니다. 같은 시작에서 step 수만 바꿔 도착하는 곳을 비교합니다. 속도는 한 칸짜리 설명용 계산이며 실제 모델의 값이 아닙니다.',
+    aria: '값 0.2에서 시작해 step 수에 따라 0.5 근처에 멈추거나 정답 1에 도착하는 경로',
+    opts: [1, 2, 4, 8, 16].map((n) => ({id: n, label: `${n}step`})),
     first: 4,
   },
   guidance: {
-    title: 'guidance 세기에 따라 걸음의 방향이 달라지는 모습',
-    caption: '가로는 한 칸의 값 x, 세로는 걸음입니다. 시작은 x = 1이고 prompt가 가리키는 정답은 0입니다. 세 경로가 같은 걸음마다 함께 내려옵니다. 표의 칸은 "합친 속도 → 도착한 x"입니다. 한 칸짜리 설명용 계산이며 실제 모델의 속도가 아닙니다.',
+    title: 'guidance 세기에 따라 step의 방향이 달라지는 모습',
+    caption: '가로는 한 칸의 값 x, 세로는 step입니다. 시작은 x = 1이고 prompt가 가리키는 정답은 0입니다. 세 경로가 같은 step마다 함께 내려옵니다. 표의 칸은 "합친 속도 → 도착한 x"입니다. 한 칸짜리 설명용 계산이며 실제 모델의 속도가 아닙니다.',
     aria: '값 1에서 시작해 guidance 세기 0, 1, 2에 따라 서로 다른 방향으로 내려가는 세 경로',
     opts: [],
     first: 4,
@@ -86,19 +86,19 @@ function describe(mode, sim, cur) {
   if (mode === 'steps') {
     const r = sim.rows[cur - 1];
     if (cur === 0) return '시작: 잡음에서 뽑은 값 0.2입니다. 정답이 0과 1 둘이라, 지금은 어느 쪽으로 갈지 정해지지 않았습니다.';
-    let t = `걸음 ${cur}: ${f3(r.from)} + ${f3(sim.h)} × (${f3(r.v)}) = ${f3(r.to)}.`;
+    let t = `step ${cur}: ${f3(r.from)} + ${f3(sim.h)} × (${f3(r.v)}) = ${f3(r.to)}.`;
     if (cur === sim.N) {
       const d = nearest(r.to);
-      t += d < 0.005 ? ' 정답 1에 도착했습니다.' : ` 마지막 걸음이 끝났습니다. 가장 가까운 정답까지 ${f3(d)}가 남아, 아직 어느 쪽 정답도 아닌 흐릿한 값입니다.`;
+      t += d < 0.005 ? ' 정답 1에 도착했습니다.' : ` 마지막 step이 끝났습니다. 가장 가까운 정답까지 ${f3(d)}가 남아, 아직 어느 쪽 정답도 아닌 흐릿한 값입니다.`;
     }
     return t;
   }
   if (cur === 0) return '시작: 세 경로가 x = 1에서 같이 출발합니다. 세기 0은 무조건 속도만, 세기 1은 조건 속도만, 세기 2는 두 속도의 차이를 두 배로 키워 씁니다.';
   const r = sim[2].rows[cur - 1];
-  let t = `걸음 ${cur}, 세기 2: 무조건 속도 ${f3(r.u)}, 조건 속도 ${f3(r.c)}. ${f3(r.u)} + 2 × (${f3(r.c)} − (${f3(r.u)})) = ${f3(r.v)}. 그래서 ${f3(r.from)} + ${f3(sim[2].h)} × (${f3(r.v)}) = ${f3(r.to)}.`;
-  if (cur === 1) t += ' 본문의 −1.5이고, 한 걸음 뒤 0.625입니다.';
+  let t = `step ${cur}, 세기 2: 무조건 속도 ${f3(r.u)}, 조건 속도 ${f3(r.c)}. ${f3(r.u)} + 2 × (${f3(r.c)} − (${f3(r.u)})) = ${f3(r.v)}. 그래서 ${f3(r.from)} + ${f3(sim[2].h)} × (${f3(r.v)}) = ${f3(r.to)}.`;
+  if (cur === 1) t += ' 본문의 −1.5이고, 한 step 뒤 0.625입니다.';
   if (cur === 3) t += ' 0을 넘어 −0.13까지 지나쳤습니다.';
-  if (cur === 4) t += ` 4걸음 뒤 세기 0은 ${f3(sim[0].xs[4])}로 prompt를 무시해 다른 정답 쪽에, 세기 1은 ${f3(sim[1].xs[4])}으로 prompt가 가리키는 0에, 세기 2는 ${f3(r.to)}로 속도가 반대로 꺾이며 0으로 되돌아와 끝났습니다.`;
+  if (cur === 4) t += ` 4 step 뒤 세기 0은 ${f3(sim[0].xs[4])}로 prompt를 무시해 다른 정답 쪽에, 세기 1은 ${f3(sim[1].xs[4])}으로 prompt가 가리키는 0에, 세기 2는 ${f3(r.to)}로 속도가 반대로 꺾이며 0으로 되돌아와 끝났습니다.`;
   return t;
 }
 
@@ -124,7 +124,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
     setPlaying(!reduce);
   }, []);
 
-  // 걸음 수 8 이상이면 걸음 사이 간격을 줄여 한 바퀴가 너무 길지 않게 한다.
+  // step 수 8 이상이면 step 사이 간격을 줄여 한 바퀴가 너무 길지 않게 한다.
   const N = m === 'steps' ? opt : 4;
   const stepMs = N >= 8 ? 700 : STEP_MS;
   const last = N;
@@ -168,9 +168,9 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
         <Btn onClick={() => setI(0)}>처음으로</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, cur - 1)); }}>이전</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, cur + 1)); }}>다음</Btn>
-        <span className={s.ts}>{cur} / {last}걸음</span>
+        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, cur - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, cur + 1)); }}>Next</Btn>
+        <span className={s.ts}>{cur} / {last}step</span>
       </Controls>
       {m === 'guidance' ? (
         <div className={s.legend}>
@@ -182,7 +182,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
       <div className={s.tipWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} style={{maxWidth: 520}} role="img" aria-label={cfg.aria}>
         <style>{'@keyframes dsDraw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}'}</style>
-        {/* 걸음마다 한 줄 */}
+        {/* step마다 한 줄 */}
         {Array.from({length: N + 1}, (_, k) => (
           <line key={`row${k}`} x1={L} y1={py(k, N)} x2={R} y2={py(k, N)} stroke="var(--ifm-color-emphasis-200)" strokeWidth={k === cur ? 2 : 1} />
         ))}
@@ -191,14 +191,14 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
         <line x1={px(1)} y1={T} x2={px(1)} y2={B} stroke="var(--vok)" strokeWidth={2} strokeDasharray="5 4" />
         {m === 'steps' ? <line x1={px(0.5)} y1={T} x2={px(0.5)} y2={B} stroke="var(--vbad)" strokeWidth={1.5} strokeDasharray="2 4" /> : null}
         {/* 시작/도착 라벨 */}
-        <g {...tipProps('맨 위 줄은 걸음을 시작하기 전입니다. 무작위로 뽑은 값(잡음)에서 출발합니다.')}>
+        <g {...tipProps('맨 위 줄은 step을 시작하기 전입니다. 무작위로 뽑은 값(잡음)에서 출발합니다.')}>
           <rect x={0} y={T - 14} width={L - 4} height={30} fill="none" pointerEvents="all" />
           <text x={L - 8} y={T - 2} textAnchor="end" className={s.ts}>시작</text>
           <text x={L - 8} y={T + 12} textAnchor="end" className={s.ts}>(잡음)</text>
           <TipMark x={L - 8} y={T - 2} text="시작" size={11.5} anchor="end" />
           <TipMark x={L - 8} y={T + 12} text="(잡음)" size={11.5} anchor="end" />
         </g>
-        <g {...tipProps(`맨 아래 줄은 마지막 걸음이 끝난 뒤입니다. 걸음이 ${N}번이라 위에서 ${N}줄 내려온 자리이고, 데이터(이미지의 한 칸 값)에 도착하는 곳입니다.`)}>
+        <g {...tipProps(`맨 아래 줄은 마지막 step이 끝난 뒤입니다. step이 ${N}번이라 위에서 ${N}줄 내려온 자리이고, 데이터(이미지의 한 칸 값)에 도착하는 곳입니다.`)}>
           <rect x={0} y={B - 14} width={L - 4} height={30} fill="none" pointerEvents="all" />
           <text x={L - 8} y={B - 2} textAnchor="end" className={s.ts}>도착</text>
           <text x={L - 8} y={B + 12} textAnchor="end" className={s.ts}>(데이터)</text>
@@ -220,14 +220,14 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
           <TipMark x={px(1)} y={B + 34} text={m === 'guidance' ? '다른 정답' : '정답'} size={11.5} bold />
         </g>
         {m === 'steps' ? (
-          <g {...tipProps('두 정답 0과 1의 평균 0.5입니다. 한 걸음으로 건너뛰면 이 값에 떨어져 두 고양이가 겹친 흐릿한 그림이 됩니다.')}>
+          <g {...tipProps('두 정답 0과 1의 평균 0.5입니다. 한 step으로 건너뛰면 이 값에 떨어져 두 고양이가 겹친 흐릿한 그림이 됩니다.')}>
             <rect x={px(0.5) - 38} y={B + 20} width={76} height={18} fill="none" pointerEvents="all" />
             <text x={px(0.5)} y={B + 34} textAnchor="middle" className={s.ts} style={{fill: 'var(--vbad)', fontWeight: 700}}>평균(흐릿)</text>
             <TipMark x={px(0.5)} y={B + 34} text="평균(흐릿)" size={11.5} bold />
           </g>
         ) : null}
 
-        {/* 경로: 지난 구간은 선과 점, 이번 걸음은 그려지는 선 */}
+        {/* 경로: 지난 구간은 선과 점, 이번 step은 그려지는 선 */}
         {paths.map((p) => {
           const xs = p.sim.xs;
           const done = xs.slice(0, cur).map((v, k) => [px(v), py(k, N)]);
@@ -253,7 +253,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
                   style={still ? {} : {strokeDasharray: len + 0.5, strokeDashoffset: 0, '--len': len + 0.5, animation: `dsDraw ${ms}ms ease-out`}}
                 />
               ) : null}
-              <g {...tipProps(m === 'steps' ? `지금 값 x = ${dec(xs[cur])}인 점입니다. 걸음마다 한 줄씩 내려가며 값이 바뀝니다.` : `${GUIDE_NAME[p.key.slice(1)]} 경로의 지금 값 ${dec(xs[cur])}입니다. 세 경로가 같은 걸음마다 함께 내려옵니다.`)}>
+              <g {...tipProps(m === 'steps' ? `지금 값 x = ${dec(xs[cur])}인 점입니다. step마다 한 줄씩 내려가며 값이 바뀝니다.` : `${GUIDE_NAME[p.key.slice(1)]} 경로의 지금 값 ${dec(xs[cur])}입니다. 세 경로가 같은 step마다 함께 내려옵니다.`)}>
                 <g style={{transform: `translate(${here[0]}px, ${here[1]}px)`, transition: still ? 'none' : `transform ${ms}ms ease-out`}}>
                   <circle r={p.r} fill={p.color} stroke="var(--ifm-background-surface-color)" strokeWidth={2} />
                 </g>
@@ -266,7 +266,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
       </div>
       {m === 'steps' ? (
         <Stats>
-          <Stat label="걸음" value={`${cur} / ${last}`} />
+          <Stat label="step" value={`${cur} / ${last}`} />
           <Stat label="지금 값 x" value={dec(x)} />
           <Stat label="정답까지 거리" value={dec(nearest(x))} tone={cur === last ? (nearest(x) < 0.005 ? 'good' : 'bad') : undefined} />
         </Stats>
@@ -281,7 +281,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
       {m === 'steps' ? (
         <table className={s.grid}>
           <thead>
-            <tr><th>걸음 수</th><th>보폭</th><th>도착한 값</th><th>정답까지 거리</th></tr>
+            <tr><th>step 수</th><th>보폭</th><th>도착한 값</th><th>정답까지 거리</th></tr>
           </thead>
           <tbody>
             {[1, 2, 4, 8, 16].map((n) => {
@@ -300,7 +300,7 @@ export default function DiffusionStepsAnim({mode = 'steps'}) {
       ) : (
         <table className={s.grid}>
           <thead>
-            <tr><th>걸음</th><th>세기 0</th><th>세기 1</th><th>세기 2</th></tr>
+            <tr><th>step</th><th>세기 0</th><th>세기 1</th><th>세기 2</th></tr>
           </thead>
           <tbody>
             {[1, 2, 3, 4].map((k) => (

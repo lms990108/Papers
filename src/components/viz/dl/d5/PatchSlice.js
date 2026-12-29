@@ -69,8 +69,8 @@ export default function PatchSlice() {
       caption="패치 한 변(P)은 패치 하나의 가로(= 세로)에 든 칸 수입니다. 색은 같은 패치를 뜻합니다. 행렬 E는 계산이 보이게 고른 값이고, 실제로는 학습으로 정해집니다."
     >
       <Controls>
-        <Btn onClick={() => setSt(Math.max(0, st - 1))}>이전</Btn>
-        <Btn onClick={() => setSt(Math.min(STEPS.length - 1, st + 1))}>다음</Btn>
+        <Btn onClick={() => setSt(Math.max(0, st - 1))}>Prev</Btn>
+        <Btn onClick={() => setSt(Math.min(STEPS.length - 1, st + 1))}>Next</Btn>
         <span className={s.ts}>{st + 1} / {STEPS.length}단계</span>
       </Controls>
       <div className={s.tipWrap}>

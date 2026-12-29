@@ -5,7 +5,7 @@ import {useSvgTip, TipMark} from '../../SvgTip';
 // 경사하강법이 필요한 이유를 두 장면으로 보여 주는 정적 그림.
 // 위: 가중치마다 후보를 10개씩 잡고 전부 시도하면 조합 수가 어떻게 불어나는가(표).
 // 아래: 오차 E(w) = (w - 3)^2 의 곡선에서 w = 0 자리에 서서, w를 0.1만 올려 보고 오차가 내리막인 쪽(오른쪽)을 알아내는 장면.
-// 색: 파랑(--va) 곡선, 빨강(--vbad) 지금 자리, 보라(--vc) 조금 올려 본 자리, 초록(--vok) 기울기(접선)와 정답, 주황(--vb) 한 걸음.
+// 색: 파랑(--va) 곡선, 빨강(--vbad) 지금 자리, 보라(--vc) 조금 올려 본 자리, 초록(--vok) 기울기(접선)와 정답, 주황(--vb) 한 step.
 // 좌표: viewBox 460 x 396. 위 패널 y 0~178(표 행 y 36~170), 구분선 y 188, 아래 패널 y 200~396(축 바닥 y 352).
 
 const W = 460;
@@ -74,7 +74,7 @@ export default function GdProblemSituation() {
   return (
     <Viz
       title="모든 값을 시도해 볼 수 없을 때, 발밑의 기울기로 내려가기"
-      caption="위: 가중치마다 후보를 10개씩 잡고 전부 시도할 때 조합 수가 불어나는 모습입니다. 아래: 오차 곡선 위에서 w = 0에 서서 w를 0.1만 올려 보고, 오차가 줄어드는 쪽으로 한 걸음 가는 장면입니다. 정답 3은 이 예에서만 미리 아는 값이고, 실제 학습에서는 모릅니다."
+      caption="위: 가중치마다 후보를 10개씩 잡고 전부 시도할 때 조합 수가 불어나는 모습입니다. 아래: 오차 곡선 위에서 w = 0에 서서 w를 0.1만 올려 보고, 오차가 줄어드는 쪽으로 한 step 가는 장면입니다. 정답 3은 이 예에서만 미리 아는 값이고, 실제 학습에서는 모릅니다."
     >
       <div className={s.tipWrap}>
         <svg
@@ -82,7 +82,7 @@ export default function GdProblemSituation() {
           className={s.svg}
           style={{maxWidth: W}}
           role="img"
-          aria-label="위 표는 가중치마다 후보를 10개씩 잡을 때 조합 수를 보여 준다. 가중치 1개는 10가지, 2개는 100가지, 3개는 1000가지, 10개는 100억 가지이고, 79510개이면 10의 79510제곱 가지라서 모두 시도할 수 없다. 아래 그림은 오차 곡선 E가 w 빼기 3의 제곱일 때 w가 0인 자리에서 w를 0.1 올려 보면 오차가 9에서 8.41로 줄어드니 오른쪽이 내리막임을 알아내고 w를 0.6으로 한 걸음 옮기는 모습이다."
+          aria-label="위 표는 가중치마다 후보를 10개씩 잡을 때 조합 수를 보여 준다. 가중치 1개는 10가지, 2개는 100가지, 3개는 1000가지, 10개는 100억 가지이고, 79510개이면 10의 79510제곱 가지라서 모두 시도할 수 없다. 아래 그림은 오차 곡선 E가 w 빼기 3의 제곱일 때 w가 0인 자리에서 w를 0.1 올려 보면 오차가 9에서 8.41로 줄어드니 오른쪽이 내리막임을 알아내고 w를 0.6으로 한 step 옮기는 모습이다."
         >
           <defs>
             <marker id="gdpArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -233,14 +233,14 @@ export default function GdProblemSituation() {
             <TipMark x={CALL_X + 12} y={CALL_Y + 65} text="초록 직선이 그 자리의 기울기: −6" size={11.5} bold anchor="start" />
           </g>
 
-          {/* 한 걸음 */}
-          <g {...tipProps('내리막인 오른쪽으로 한 걸음 가는 길이입니다. learning rate 0.1에서 w = 0 − 0.1 × (−6) = 0.6으로 옮깁니다.')}>
+          {/* 한 step */}
+          <g {...tipProps('내리막인 오른쪽으로 한 step 가는 길이입니다. learning rate 0.1에서 w = 0 − 0.1 × (−6) = 0.6으로 옮깁니다.')}>
             <line x1={px(W_NOW)} y1={B - 9} x2={px(W_NEXT) - 1} y2={B - 9} stroke={CB} strokeWidth={3} markerEnd="url(#gdpArrow)" />
             <line x1={px(W_NOW)} y1={B - 9} x2={px(W_NEXT)} y2={B - 9} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
             <text x={L} y={B + 33} className={s.ts} style={{fill: CB, fontWeight: 700}}>
-              한 걸음: w를 0.6으로
+              한 step: w를 0.6으로
             </text>
-            <TipMark x={L} y={B + 33} text="한 걸음: w를 0.6으로" size={11.5} bold anchor="start" />
+            <TipMark x={L} y={B + 33} text="한 step: w를 0.6으로" size={11.5} bold anchor="start" />
           </g>
         </svg>
         {tipLayer}

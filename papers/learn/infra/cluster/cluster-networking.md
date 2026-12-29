@@ -283,16 +283,16 @@ kubectl -n kube-system logs -l k8s-app=kube-dns --tail=20
 
 ## 한 요청의 길: ingest-api에서 다른 노드의 agent-api까지
 
-지금까지의 부품을 한 요청에 꿰어 봅니다. CNI는 Flannel(VXLAN), kube-proxy는 iptables 모드, ingest-api는 node1(10.244.1.5), 고른 agent-api 파드는 node2(10.244.2.8)입니다. 아래 그림에서 "다음 걸음"을 누르며 패킷의 위치와 주소가 어떻게 바뀌는지 따라갑니다.
+지금까지의 부품을 한 요청에 꿰어 봅니다. CNI는 Flannel(VXLAN), kube-proxy는 iptables 모드, ingest-api는 node1(10.244.1.5), 고른 agent-api 파드는 node2(10.244.2.8)입니다. 아래 그림에서 "다음 step"을 누르며 패킷의 위치와 주소가 어떻게 바뀌는지 따라갑니다.
 
 <ClusterNetworkingPacketPath />
 
-그림의 걸음을 숫자로 다시 적으면 이렇습니다.
+그림의 step을 숫자로 다시 적으면 이렇습니다.
 
 1. **이름 풀기**: `agent-api`는 검색 목록 첫 항목으로 `agent-api.rag.svc.cluster.local`이 되고 CoreDNS가 10.96.12.40을 돌려줍니다.
 2. **파드가 보냄**: 첫 패킷은 `10.244.1.5:51234 → 10.96.12.40:18081`입니다.
 3. **veth를 지나 노드로**: 주소는 그대로입니다.
-4. **DNAT**: node1의 kube-proxy 규칙이 목적지를 `10.244.2.8:18081`로 바꾸고 conntrack에 적습니다. 걸음 1~8 중 안쪽 주소가 바뀌는 곳은 여기와 마지막 응답뿐입니다.
+4. **DNAT**: node1의 kube-proxy 규칙이 목적지를 `10.244.2.8:18081`로 바꾸고 conntrack에 적습니다. step 1~8 중 안쪽 주소가 바뀌는 곳은 여기와 마지막 응답뿐입니다.
 5. **감싸기**: 경로 표의 `10.244.2.0/24 → flannel.1`에 걸려 바깥 헤더 `192.168.10.11 → 192.168.10.12, UDP 8472`가 붙습니다.
 6. **사내망**: 라우터는 바깥 헤더의 노드 IP만 보고 node2로 배달합니다.
 7. **풀기와 전달**: node2가 바깥 헤더를 벗기고 브리지와 veth를 거쳐 agent-api에 넘깁니다. agent-api가 보는 보낸 쪽은 10.244.1.5입니다.

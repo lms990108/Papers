@@ -27,8 +27,8 @@ const LRS = [
   {e: 0.11, t: '발산'},
 ];
 const NOTES = {
-  0.02: 'w₂ 방향은 한 걸음에 0.6배씩 빠르게, w₁ 방향은 0.96배씩 느리게 줄어듭니다. 그래서 계곡 바닥에 먼저 내려앉은 뒤 계곡을 따라 천천히 걸어갑니다.',
-  0.05: 'w₂ 방향의 곱이 0이라 한 걸음에 계곡 바닥(w₂ = 1)에 도달합니다. 그다음에는 w₁만 0.9배씩 줄어듭니다.',
+  0.02: 'w₂ 방향은 한 step에 0.6배씩 빠르게, w₁ 방향은 0.96배씩 느리게 줄어듭니다. 그래서 계곡 바닥에 먼저 내려앉은 뒤 계곡을 따라 천천히 걸어갑니다.',
+  0.05: 'w₂ 방향의 곱이 0이라 한 step에 계곡 바닥(w₂ = 1)에 도달합니다. 그다음에는 w₁만 0.9배씩 줄어듭니다.',
   0.09: 'w₂ 방향의 곱이 -0.8이라 계곡 양쪽 벽을 번갈아 오가며 조금씩 줄어듭니다. w₁ 방향은 0.82배씩 줄어서 전체로는 지그재그로 나아갑니다.',
   0.11: 'w₂ 방향의 곱이 -1.2라 벽을 오갈 때마다 커집니다. w₁ 방향은 0.78배씩 줄고 있는데도, 가파른 쪽이 먼저 곡면 밖으로 튕겨 나갑니다.',
 };
@@ -214,7 +214,7 @@ export default function LossSurface3D() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(step >= MAXSTEP ? 0 : step + 1); }}>다음 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(step >= MAXSTEP ? 0 : step + 1); }}>Next</Btn>
         <Btn onClick={() => tiltTo(pitch >= 89 ? TILT : TOP)}>{pitch >= 89 ? '입체로 보기' : '위에서 보기 (등고선)'}</Btn>
       </Controls>
       <div className={s.tipWrap} style={{overflowX: 'auto'}}>
@@ -279,7 +279,7 @@ export default function LossSurface3D() {
           <g>
             <polyline points={inside.map((p) => { const f = floorPt(p); return `${f.X},${f.Y}`; }).join(' ')} fill="none" stroke="var(--ifm-font-color-base)" strokeOpacity={0.55} strokeDasharray="4 3" strokeWidth={1.5} />
             <polyline points={inside.map((p) => { const f = surf(p); return `${f.X},${f.Y}`; }).join(' ')} fill="none" stroke="var(--vc)" strokeWidth={2.5} />
-            <polyline points={inside.map((p) => { const f = surf(p); return `${f.X},${f.Y}`; }).join(' ')} fill="none" stroke="transparent" strokeWidth={12} pointerEvents="stroke" {...tipProps('공이 지나온 길입니다. 점 하나가 걸음 하나이고, 곡면 위에서 본 길입니다. 점선은 같은 길을 바닥 평면에 내린 그림자입니다.')} />
+            <polyline points={inside.map((p) => { const f = surf(p); return `${f.X},${f.Y}`; }).join(' ')} fill="none" stroke="transparent" strokeWidth={12} pointerEvents="stroke" {...tipProps('공이 지나온 길입니다. 점 하나가 step 하나이고, 곡면 위에서 본 길입니다. 점선은 같은 길을 바닥 평면에 내린 그림자입니다.')} />
             {inside.map((p, i) => {
               const f = surf(p);
               return <circle key={i} cx={f.X} cy={f.Y} r={3} fill="var(--vc)" />;
@@ -308,7 +308,7 @@ export default function LossSurface3D() {
       {tipLayer}
       </div>
       <Stats>
-        <Stat label="걸음 수" value={`${step} / ${MAXSTEP}`} />
+        <Stat label="step 수" value={`${step} / ${MAXSTEP}`} />
         <Stat label="위치 (w₁, w₂)" value={curIn ? `(${tr(cur[0], 3)}, ${tr(cur[1], 3)})` : '곡면 밖'} tone={curIn ? undefined : 'bad'} />
         <Stat label="오차 E" value={curIn ? tr(E2(cur[0], cur[1]), 3) : '—'} tone={curIn ? 'good' : 'bad'} />
         <Stat label="기울기 (w₁, w₂ 방향)" value={curIn ? `(${tr(g1, 2)}, ${tr(g2, 2)})` : '—'} />

@@ -3,7 +3,7 @@ import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../../Viz';
 import {useSvgTip, TipMark} from '../../SvgTip';
 import {gdPath, E1, g1, tr} from './lib';
 
-// 오차 E(w) = (w - 3)^2 의 곡선 위에서 경사하강법을 한 걸음씩 따라간다. 시작은 w = 0.
+// 오차 E(w) = (w - 3)^2 의 곡선 위에서 경사하강법을 한 단계씩 따라간다. 시작은 w = 0.
 
 const W = 560;
 const H = 300;
@@ -25,9 +25,9 @@ const LRS = [
   {e: 1.1, t: '발산'},
 ];
 const NOTES = {
-  0.1: '기울기가 줄어드는 만큼 걸음도 짧아집니다. 정답 3에 다가가지만 한 번에 도착하지는 않습니다.',
+  0.1: '기울기가 줄어드는 만큼 step도 짧아집니다. 정답 3에 다가가지만 한 번에 도착하지는 않습니다.',
   0.5: '이 곡선에서는 learning rate 0.5가 한 번에 w = 3으로 데려갑니다. 기울기 × 0.5가 정답까지의 거리와 같기 때문입니다.',
-  1.0: '걸음이 정답까지의 거리의 두 배라서, 3을 지나 반대쪽 같은 높이로 건너갑니다. 0과 6을 오가며 오차는 줄지 않습니다.',
+  1.0: 'step이 정답까지의 거리의 두 배라서, 3을 지나 반대쪽 같은 높이로 건너갑니다. 0과 6을 오가며 오차는 줄지 않습니다.',
   1.1: '건너갈 때마다 더 멀리 넘어가서 오차가 커집니다. 곡선 밖으로 나가는 것이 발산입니다.',
 };
 
@@ -85,7 +85,7 @@ export default function ParabolaDescent() {
   return (
     <Viz
       title="오차 곡선 위에서 내려가기"
-      caption="가로가 파라미터 w, 세로가 오차 E입니다. 곡선 E(w) = (w − 3)²의 가장 낮은 곳이 정답 w = 3입니다. 공(빨강)이 지금 위치이고, 초록 직선은 그 자리의 기울기(접선)입니다. 비어 있는 동그라미가 다음 위치이고, 축 위의 화살표가 이번 걸음입니다. 시작은 w = 0입니다."
+      caption="가로가 파라미터 w, 세로가 오차 E입니다. 곡선 E(w) = (w − 3)²의 가장 낮은 곳이 정답 w = 3입니다. 공(빨강)이 지금 위치이고, 초록 직선은 그 자리의 기울기(접선)입니다. 비어 있는 동그라미가 다음 위치이고, 축 위의 화살표가 이번 step입니다. 시작은 w = 0입니다."
     >
       <Controls>
         <span className={s.ts}>learning rate ε</span>
@@ -95,8 +95,8 @@ export default function ParabolaDescent() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(MAXSTEP, step + 1)); }}>다음 걸음</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>이전 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(MAXSTEP, step + 1)); }}>Next</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>Prev</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -129,7 +129,7 @@ export default function ParabolaDescent() {
         <polyline points={curve.map(([v, e]) => `${px(v)},${py(e)}`).join(' ')} fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" {...tipProps('오차 곡선 E(w) = (w − 3)²입니다. w를 정하면 오차가 이 곡선 위의 한 점으로 정해집니다.')} />
 
         {trail.map((v, i) => (
-          <g key={i} {...tipProps(i === 0 ? `출발점입니다. w = ${tr(v, 3)}, 오차 E = ${tr(E1(v), 3)}.` : `${i}번째 걸음을 마친 자리입니다. w = ${tr(v, 3)}, 오차 E = ${tr(E1(v), 3)}. 점 위의 숫자는 몇 번째 걸음에 있던 자리인지를 뜻합니다.`)}>
+          <g key={i} {...tipProps(i === 0 ? `출발점입니다. w = ${tr(v, 3)}, 오차 E = ${tr(E1(v), 3)}.` : `${i}번째 step을 마친 자리입니다. w = ${tr(v, 3)}, 오차 E = ${tr(E1(v), 3)}. 점 위의 숫자는 몇 번째 step에 있던 자리인지를 뜻합니다.`)}>
             <circle cx={px(v)} cy={py(E1(v))} r={11} fill="transparent" pointerEvents="all" />
             <circle cx={px(v)} cy={py(E1(v))} r={4} fill="var(--vc)" />
             {i < trail.length - 1 ? <text x={px(v)} y={py(E1(v)) - 8} textAnchor="middle" className={s.ts}>{i}</text> : null}
@@ -139,20 +139,20 @@ export default function ParabolaDescent() {
         {here ? (
           <g>
             <line x1={px(w)} y1={py(E1(w))} x2={px(w)} y2={B} stroke="var(--vbad)" strokeDasharray="2 3" />
-            <g {...tipProps(Math.abs(g) < 1e-9 ? '이 자리의 기울기는 0이라 직선이 평평합니다. 더 내려갈 곳이 없습니다.' : `이 자리의 기울기를 나타내는 직선(접선)입니다. 기울기가 ${tr(g, 3)}이라 ${g < 0 ? '오른쪽이' : '왼쪽이'} 내리막입니다. 직선이 가팔라 보일수록 걸음도 커집니다.`)}>
+            <g {...tipProps(Math.abs(g) < 1e-9 ? '이 자리의 기울기는 0이라 직선이 평평합니다. 더 내려갈 곳이 없습니다.' : `이 자리의 기울기를 나타내는 직선(접선)입니다. 기울기가 ${tr(g, 3)}이라 ${g < 0 ? '오른쪽이' : '왼쪽이'} 내리막입니다. 직선이 가팔라 보일수록 step도 커집니다.`)}>
               <line x1={px(tx0)} y1={py(ty(tx0))} x2={px(tx1)} y2={py(ty(tx1))} stroke="var(--vok)" strokeWidth={3} strokeLinecap="round" />
               <line x1={px(tx0)} y1={py(ty(tx0))} x2={px(tx1)} y2={py(ty(tx1))} stroke="transparent" strokeWidth={14} pointerEvents="stroke" />
             </g>
             {step < MAXSTEP ? (
               <g>
                 {nextIn ? (
-                  <g {...tipProps(`다음 걸음 뒤의 자리입니다. w = ${tr(w, 3)} − ${eps} × (${tr(g, 3)}) = ${tr(next, 3)}.`)}>
+                  <g {...tipProps(`다음 step 뒤의 자리입니다. w = ${tr(w, 3)} − ${eps} × (${tr(g, 3)}) = ${tr(next, 3)}.`)}>
                     <circle cx={px(next)} cy={py(E1(next))} r={12} fill="transparent" pointerEvents="all" />
                     <circle cx={px(next)} cy={py(E1(next))} r={6} fill="none" stroke="var(--vbad)" strokeWidth={2} strokeDasharray="3 2" />
                   </g>
                 ) : null}
                 <line x1={px(w)} y1={B - 7} x2={px(Math.max(X0, Math.min(X1, next)))} y2={B - 7} stroke="var(--vb)" strokeWidth={3} />
-                <line x1={px(w)} y1={B - 7} x2={px(Math.max(X0, Math.min(X1, next)))} y2={B - 7} stroke="transparent" strokeWidth={16} pointerEvents="stroke" {...tipProps(`이번 걸음의 방향과 길이입니다. 걸음 길이는 learning rate ${eps} × 기울기 ${tr(g, 3)}의 크기이고, 기울기의 반대쪽으로 갑니다.`)} />
+                <line x1={px(w)} y1={B - 7} x2={px(Math.max(X0, Math.min(X1, next)))} y2={B - 7} stroke="transparent" strokeWidth={16} pointerEvents="stroke" {...tipProps(`이번 step의 방향과 길이입니다. step 길이는 learning rate ${eps} × 기울기 ${tr(g, 3)}의 크기이고, 기울기의 반대쪽으로 갑니다.`)} />
                 <polygon
                   points={(() => {
                     const x = px(Math.max(X0, Math.min(X1, next)));
@@ -173,7 +173,7 @@ export default function ParabolaDescent() {
       {tipLayer}
       </div>
       <Stats>
-        <Stat label="걸음 수" value={`${step} / ${MAXSTEP}`} />
+        <Stat label="step 수" value={`${step} / ${MAXSTEP}`} />
         <Stat label="위치 w" value={here ? tr(w, 3) : '곡선 밖'} tone={here ? undefined : 'bad'} />
         <Stat label="오차 E" value={here ? tr(E1(w), 3) : '—'} tone={here ? 'good' : 'bad'} />
         <Stat label="기울기 2(w − 3)" value={here ? tr(g, 3) : '—'} />

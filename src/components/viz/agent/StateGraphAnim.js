@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// agent-workflows 문서의 두 예제를 한 걸음씩 재생한다.
+// agent-workflows 문서의 두 예제를 한 단계씩 재생한다.
 //  - 환불 문의 / 배송 문의: START → classify → (refund | faq) → END, refund는 ok=False면 자기 자신으로 되돌아감
 //  - approve에서 멈췄다 재개: prepare → approve(interrupt) → pay
 // 왼쪽은 그래프(SVG), 오른쪽은 state 상자와 checkpoint 목록. 값은 문서의 실행 결과와 같다.
@@ -46,8 +46,8 @@ const GB = {
   },
 };
 
-// ---- 재생할 걸음 -------------------------------------------------------
-// state: 이 걸음이 끝난 뒤의 값, changed: 이번 노드가 바꾼 키, cp: 이 노드가 끝나며 저장된 checkpoint 이름
+// ---- 재생할 step -------------------------------------------------------
+// state: 이 step이 끝난 뒤의 값, changed: 이번 노드가 바꾼 키, cp: 이 노드가 끝나며 저장된 checkpoint 이름
 const TX_R = '"환불해 주세요"';
 const TX_F = '"배송 언제 와요?"';
 const SCENARIOS = [
@@ -207,7 +207,7 @@ export default function StateGraphAnim() {
     setStep(0);
   };
 
-  // 지난 걸음에서 지나온 node와 edge, node별 실행 횟수, 저장된 checkpoint
+  // 지난 step에서 지나온 node와 edge, node별 실행 횟수, 저장된 checkpoint
   const past = frames.slice(0, cur);
   const doneNodes = new Set(past.map((f) => f.node));
   const doneEdges = new Set(past.map((f) => f.edge).filter(Boolean));
@@ -247,7 +247,7 @@ export default function StateGraphAnim() {
 
   return (
     <Viz
-      title="상태 그래프를 한 걸음씩 실행해 보기"
+      title="상태 그래프를 한 단계씩 실행해 보기"
       caption="왼쪽이 그래프이고 오른쪽이 state와 checkpoint입니다. 주황 테두리가 방금 실행한 노드, 파랑이 이미 지난 노드와 edge, 점선이 아직 쓰이지 않은 conditional edge입니다. state 상자에서 주황 줄이 이번 노드가 바꾼 값입니다. checkpointer를 붙여 compile했다고 가정합니다."
     >
       <Controls>
@@ -258,8 +258,8 @@ export default function StateGraphAnim() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>다음 걸음</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>이전 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, cur + 1)); }}>Next</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, cur - 1)); }}>Prev</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>
@@ -380,7 +380,7 @@ export default function StateGraphAnim() {
       {tipLayer}
       </div>
       <Stats>
-        <Stat label="걸음" value={`${cur + 1} / ${frames.length}`} />
+        <Stat label="step" value={`${cur + 1} / ${frames.length}`} />
         <Stat label="방금 실행한 노드" value={fr.node === 'start' ? 'START' : fr.node === 'end' ? 'END' : fr.node} />
         <Stat label="저장된 checkpoint" value={`${cps.length}개`} tone={cps.length ? 'good' : undefined} />
       </Stats>

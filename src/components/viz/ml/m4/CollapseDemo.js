@@ -113,19 +113,19 @@ function Curve({runs, step}) {
   const X = (i) => 40 + (i / STEPS) * (W - 60);
   const Y = (v) => H - 22 - (v / top) * (H - 40);
   const mk = (r) => r.gaps.filter((_, i) => i % 15 === 0 || i === STEPS).map((v, i) => `${i ? 'L' : 'M'}${X(i * 15).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-  const tipBad = `정답 벌점만 줄인 쪽의 곡선입니다. 두 거리의 차가 ${fmt(runs[0].gaps[step], 2)}이고 걸음이 늘수록 0에 가까워집니다. 3과 8을 거의 가르지 못한다는 뜻입니다.`;
-  const tipGood = `정답 벌점에 전체 벌점을 같이 쓴 쪽의 곡선입니다. 두 거리의 차가 ${fmt(runs[1].gaps[step], 2)}이고 걸음이 늘수록 커집니다. 3과 8이 벌어진다는 뜻입니다.`;
+  const tipBad = `정답 벌점만 줄인 쪽의 곡선입니다. 두 거리의 차가 ${fmt(runs[0].gaps[step], 2)}이고 step이 늘수록 0에 가까워집니다. 3과 8을 거의 가르지 못한다는 뜻입니다.`;
+  const tipGood = `정답 벌점에 전체 벌점을 같이 쓴 쪽의 곡선입니다. 두 거리의 차가 ${fmt(runs[1].gaps[step], 2)}이고 step이 늘수록 커집니다. 3과 8이 벌어진다는 뜻입니다.`;
   return (
     <div className={s.tipWrap}>
-    <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="걸음 수에 따른 정답 거리와 오답 거리의 차">
+    <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="step 수에 따른 정답 거리와 오답 거리의 차">
       <line x1="40" x2={W - 20} y1={H - 22} y2={H - 22} stroke="var(--ifm-color-emphasis-400)" />
       <g {...tipProps('두 거리의 차입니다. 입력에서 정답 클래스의 기준점까지의 거리와 오답 클래스의 기준점까지의 거리의 차를 4개 점에서 평균 낸 값입니다. 클수록 3과 8을 잘 가른 것입니다.')}>
         <text x="6" y="14" className={s.ts}>두 거리의 차</text>
         <TipMark x={6} y={14} text="두 거리의 차" size={11.5} anchor="start" />
       </g>
-      <g {...tipProps('가로축은 경사하강법의 걸음 수입니다. 오차를 줄이는 방향으로 한 걸음씩 값을 고치며 0부터 3000까지 갑니다.')}>
-        <text x={W - 20} y={H - 5} textAnchor="end" className={s.ts}>걸음 수 (0 ~ 3000)</text>
-        <TipMark x={W - 20} y={H - 5} text="걸음 수 (0 ~ 3000)" size={11.5} anchor="end" />
+      <g {...tipProps('가로축은 경사하강법의 step 수입니다. 오차를 줄이는 방향으로 한 단계씩 값을 고치며 0부터 3000까지 갑니다.')}>
+        <text x={W - 20} y={H - 5} textAnchor="end" className={s.ts}>step 수 (0 ~ 3000)</text>
+        <TipMark x={W - 20} y={H - 5} text="step 수 (0 ~ 3000)" size={11.5} anchor="end" />
       </g>
       <g {...tipProps(tipBad)}>
         <path d={mk(runs[0])} fill="none" stroke="var(--vbad)" strokeWidth="2.4" />
@@ -135,7 +135,7 @@ function Curve({runs, step}) {
         <path d={mk(runs[1])} fill="none" stroke="var(--vok)" strokeWidth="2.4" />
         <path d={mk(runs[1])} fill="none" stroke="transparent" strokeWidth="12" pointerEvents="stroke" />
       </g>
-      <g {...tipProps(`지금 보고 있는 걸음(${step}걸음)입니다. 슬라이더나 재생에 따라 움직이고, 위 두 그림도 이 걸음의 값을 보여 줍니다.`)}>
+      <g {...tipProps(`지금 보고 있는 step(${step} step)입니다. 슬라이더나 재생에 따라 움직이고, 위 두 그림도 이 step의 값을 보여 줍니다.`)}>
         <line x1={X(step)} x2={X(step)} y1="10" y2={H - 22} stroke="var(--ifm-color-emphasis-500)" strokeDasharray="3 3" />
         <line x1={X(step)} x2={X(step)} y1="10" y2={H - 22} stroke="transparent" strokeWidth="12" pointerEvents="stroke" />
       </g>
@@ -166,7 +166,7 @@ export default function CollapseDemo() {
     [],
   );
 
-  // 0걸음에서 시작해 자동 재생합니다. 움직임 줄이기 설정이면 멈춘 채로 둡니다.
+  // 0 step에서 시작해 자동 재생합니다. 움직임 줄이기 설정이면 멈춘 채로 둡니다.
   useEffect(() => {
     let reduce = false;
     try {
@@ -193,17 +193,17 @@ export default function CollapseDemo() {
   if (step === 0) {
     note = '두 쪽이 같은 출발점입니다. 재생하면 위쪽 동그라미 4개는 한곳으로 모이고, 아래쪽은 3 쪽과 8 쪽으로 갈라지는지 보세요.';
   } else if (step >= STEPS) {
-    note = `3000걸음에서 정답 벌점만 쓴 쪽은 오차가 ${fmt(loss(P0, false), 4)}이지만 a가 0에 가깝고 두 기준점이 겹쳐 두 거리의 차가 ${fmt(gap(P0), 4)}입니다. 전체 벌점을 같이 쓴 쪽은 오차가 ${fmt(loss(P1, true), 4)}이면서 두 기준점이 벌어져 차가 ${fmt(gap(P1), 4)}입니다. 두 거리의 차가 3과 8을 가르는 정도입니다.`;
+    note = `3000 step에서 정답 벌점만 쓴 쪽은 오차가 ${fmt(loss(P0, false), 4)}이지만 a가 0에 가깝고 두 기준점이 겹쳐 두 거리의 차가 ${fmt(gap(P0), 4)}입니다. 전체 벌점을 같이 쓴 쪽은 오차가 ${fmt(loss(P1, true), 4)}이면서 두 기준점이 벌어져 차가 ${fmt(gap(P1), 4)}입니다. 두 거리의 차가 3과 8을 가르는 정도입니다.`;
   } else {
-    note = `${step}걸음입니다. 두 쪽 모두 오차는 줄어드는데, 두 거리의 차는 위쪽(${fmt(gap(P0), 2)})이 줄고 아래쪽(${fmt(gap(P1), 2)})이 늘어납니다.`;
+    note = `${step} step입니다. 두 쪽 모두 오차는 줄어드는데, 두 거리의 차는 위쪽(${fmt(gap(P0), 2)})이 줄고 아래쪽(${fmt(gap(P1), 2)})이 늘어납니다.`;
   }
   return (
     <Viz
       title="두 오차를 같은 출발점에서 경사하강법으로 줄이기"
-      caption="입력 x는 3이 -1.2, -0.8, 8이 0.8, 1.2입니다. 동그라미는 입력에 a를 곱한 위치(3은 파랑, 8은 주황)이고 삼각형은 두 기준점 p0, p1입니다. 출발은 a = 1, p0 = -0.5, p1 = 0.5이고 걸음 크기는 0.05이며 오차는 4개 점의 평균입니다. 자동으로 재생되고, 슬라이더로 원하는 걸음에 멈출 수 있습니다."
+      caption="입력 x는 3이 -1.2, -0.8, 8이 0.8, 1.2입니다. 동그라미는 입력에 a를 곱한 위치(3은 파랑, 8은 주황)이고 삼각형은 두 기준점 p0, p1입니다. 출발은 a = 1, p0 = -0.5, p1 = 0.5이고 step 크기는 0.05이며 오차는 4개 점의 평균입니다. 자동으로 재생되고, 슬라이더로 원하는 step에 멈출 수 있습니다."
     >
       <Controls>
-        <Slider label="걸음 수" min={0} max={STEPS} step={10} value={step} onChange={(v) => { setPlay(false); setStep(v); }} />
+        <Slider label="step 수" min={0} max={STEPS} step={10} value={step} onChange={(v) => { setPlay(false); setStep(v); }} />
         <Btn on={play} onClick={() => { if (step >= STEPS) setStep(0); setPlay(!play); }}>{play ? '멈춤' : '재생'}</Btn>
         <Btn on={false} onClick={() => { setPlay(false); setStep(0); }}>처음으로</Btn>
       </Controls>

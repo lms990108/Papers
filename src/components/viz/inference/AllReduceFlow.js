@@ -153,8 +153,8 @@ export default function AllReduceFlow() {
     >
       <Controls>
         <Btn on={playing} onClick={() => { if (!playing && step >= LAST) setStep(0); setPlaying(!playing); }}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => go(step - 1)}>이전 단계</Btn>
-        <Btn onClick={() => go(step + 1)}>다음 단계</Btn>
+        <Btn onClick={() => go(step - 1)}>Prev</Btn>
+        <Btn onClick={() => go(step + 1)}>Next</Btn>
       </Controls>
       <div className={s.tipWrap}>
         <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label="GPU 두 장이 W의 열을 나눠 갖고 각자 부분 결과를 계산한 뒤, 서로 부분 결과를 보내 더해 두 장 모두 같은 [3, 7]을 얻는 과정을 단계별로 보여 주는 그림">

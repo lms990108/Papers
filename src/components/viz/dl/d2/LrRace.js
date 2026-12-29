@@ -11,11 +11,11 @@ const NSTEP = 10;
 const STEP_MS = 700;
 const GAP = 13;
 const LRS = [
-  {e: 0.01, c: 'var(--va)', tip: '걸음마다 정답까지 남은 거리에 0.98이 곱해져서 한 걸음에 2%만 줄어듭니다. 열 걸음 뒤에도 거리가 80% 넘게 남습니다.'},
-  {e: 0.1, c: 'var(--vok)', tip: '걸음마다 정답까지 남은 거리에 0.8이 곱해집니다. 조금씩 줄어서 열 걸음에 3 가까이 갑니다.'},
-  {e: 0.5, c: 'var(--vc)', tip: '걸음마다 곱해지는 값이 0이라 한 걸음에 w = 3에 도달하고 그대로 머뭅니다.'},
-  {e: 1, c: 'var(--vb)', tip: '걸음마다 곱해지는 값이 −1이라, 3을 지나 반대쪽 같은 거리로 건너갑니다. 0과 6을 오가며 오차가 줄지 않습니다.'},
-  {e: 1.1, c: 'var(--vbad)', tip: '걸음마다 곱해지는 값이 −1.2라 건널 때마다 더 멀리 넘어갑니다. 발산하는 모습입니다.'},
+  {e: 0.01, c: 'var(--va)', tip: 'step마다 정답까지 남은 거리에 0.98이 곱해져서 한 step에 2%만 줄어듭니다. 열 step 뒤에도 거리가 80% 넘게 남습니다.'},
+  {e: 0.1, c: 'var(--vok)', tip: 'step마다 정답까지 남은 거리에 0.8이 곱해집니다. 조금씩 줄어서 열 step에 3 가까이 갑니다.'},
+  {e: 0.5, c: 'var(--vc)', tip: 'step마다 곱해지는 값이 0이라 한 step에 w = 3에 도달하고 그대로 머뭅니다.'},
+  {e: 1, c: 'var(--vb)', tip: 'step마다 곱해지는 값이 −1이라, 3을 지나 반대쪽 같은 거리로 건너갑니다. 0과 6을 오가며 오차가 줄지 않습니다.'},
+  {e: 1.1, c: 'var(--vbad)', tip: 'step마다 곱해지는 값이 −1.2라 건널 때마다 더 멀리 넘어갑니다. 발산하는 모습입니다.'},
 ];
 
 // 선 끝 글자가 서로 겹치지 않게 위아래로 밀어 준다
@@ -66,7 +66,7 @@ export default function LrRace() {
   return (
     <Viz
       title="학습률 다섯 개로 달리기"
-      caption="모두 w = 0에서 시작해 목표 3을 향합니다. 재생을 누르면 다섯 선이 같은 걸음 수로 함께 달리고, 어느 선이 3에 먼저 도달하고 어느 선이 튀는지 보입니다. 선 끝의 글자가 학습률 ε입니다. 그림 범위(−4에서 11)를 벗어나는 값은 가장자리에 붙여 그립니다."
+      caption="모두 w = 0에서 시작해 목표 3을 향합니다. 재생을 누르면 다섯 선이 같은 step 수로 함께 달리고, 어느 선이 3에 먼저 도달하고 어느 선이 튀는지 보입니다. 선 끝의 글자가 학습률 ε입니다. 그림 범위(−4에서 11)를 벗어나는 값은 가장자리에 붙여 그립니다."
     >
       <Controls>
         <Btn on={playing} onClick={onPlay}>{playing ? '일시정지' : n >= NSTEP ? '다시 달리기' : n === 0 ? '재생' : '이어서'}</Btn>
@@ -93,8 +93,8 @@ export default function LrRace() {
           ))}
           <g {...tipProps('경사하강법을 몇 번 적용했는지, 곧 w를 고친 횟수입니다. 0은 출발점입니다.')}>
             <rect x={W - 118} y={H - 14} width={50} height={14} fill="transparent" pointerEvents="all" />
-            <text x={W - 70} y={H - 1} textAnchor="end" className={s.ts}>걸음 수</text>
-            <TipMark x={W - 70} y={H - 1} text="걸음 수" size={11.5} anchor="end" />
+            <text x={W - 70} y={H - 1} textAnchor="end" className={s.ts}>step 수</text>
+            <TipMark x={W - 70} y={H - 1} text="step 수" size={11.5} anchor="end" />
           </g>
           <g {...tipProps('파라미터 w의 값입니다. 다섯 선 모두 w = 0에서 출발해 목표 3을 향합니다.')}>
             <rect x={2} y={0} width={16} height={14} fill="transparent" pointerEvents="all" />

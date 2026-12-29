@@ -101,8 +101,8 @@ export default function SigmoidLoss() {
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>이전</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(MAXSTEP, step + 1)); }}>다음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(MAXSTEP, step + 1)); }}>Next</Btn>
         <Btn on={neg} onClick={() => setNeg(!neg)}>정답이 부정이면</Btn>
       </Controls>
       <div className={s.tipWrap}>

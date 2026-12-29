@@ -49,7 +49,7 @@ export default function FilterSlide() {
   );
 
   const note = !has
-    ? '입력 7칸 위에 3칸짜리 창을 놓고 한 칸씩 옮기며 출력을 만듭니다. 다음 버튼을 눌러 보세요.'
+    ? '입력 7칸 위에 3칸짜리 창을 놓고 한 칸씩 옮기며 출력을 만듭니다. Next 버튼을 눌러 보세요.'
     : shared
       ? `${p + 1}번째 출력: y${p + 1} = ${sg(A[0])}×${X[p]} + ${sg(A[1])}×${X[p + 1]} + ${sg(A[2])}×${X[p + 2]} + ${BIAS} = ${Y[p]}. 가중치 a, b, c와 바이어스 d는 앞의 자리에서 쓴 값과 같은 값입니다.`
       : `${p + 1}번째 출력: y${p + 1} = a${SUB[p]}×${X[p]} + b${SUB[p]}×${X[p + 1]} + c${SUB[p]}×${X[p + 2]} + d${SUB[p]}. 이 자리 전용으로 값 4개를 따로 둡니다. 자리가 하나 늘 때마다 학습할 값이 4개 늘어납니다.`;
@@ -62,8 +62,8 @@ export default function FilterSlide() {
       <Controls>
         <Btn on={shared} onClick={() => setShared(true)}>같은 값을 공유</Btn>
         <Btn on={!shared} onClick={() => setShared(false)}>자리마다 따로</Btn>
-        <Btn onClick={() => setSt(Math.max(0, st - 1))}>이전</Btn>
-        <Btn onClick={() => setSt(Math.min(O, st + 1))}>다음</Btn>
+        <Btn onClick={() => setSt(Math.max(0, st - 1))}>Prev</Btn>
+        <Btn onClick={() => setSt(Math.min(O, st + 1))}>Next</Btn>
         <span className={s.ts}>{st} / {O}자리</span>
       </Controls>
       <div className={s.tipWrap}>
@@ -111,7 +111,7 @@ export default function FilterSlide() {
           const on = k < st;
           const cur = k === p;
           return (
-            <g key={k} opacity={on ? 1 : 0.3} {...tipProps(on ? `y${k + 1}: ${k + 1}번째 자리의 출력입니다. 창 3칸에 도장을 곱해 더한 값이고${shared ? `, 이 그림의 값은 ${Y[k]}입니다.` : ', 이 자리 전용 값으로 계산했습니다.'}` : `y${k + 1}: 아직 창이 오지 않은 자리입니다. 다음 버튼을 누르면 계산됩니다.`)}>
+            <g key={k} opacity={on ? 1 : 0.3} {...tipProps(on ? `y${k + 1}: ${k + 1}번째 자리의 출력입니다. 창 3칸에 도장을 곱해 더한 값이고${shared ? `, 이 그림의 값은 ${Y[k]}입니다.` : ', 이 자리 전용 값으로 계산했습니다.'}` : `y${k + 1}: 아직 창이 오지 않은 자리입니다. Next 버튼을 누르면 계산됩니다.`)}>
               <rect x={outC(k) - BW / 2} y={OY} width={BW} height={BH} rx={6} fill="none" stroke="var(--ifm-font-color-base)" strokeWidth={cur ? 3.5 : 1.4} pointerEvents="all" />
               <text x={outC(k)} y={OY + 15} textAnchor="middle" className={s.ts}>y{k + 1}</text>
               <text x={outC(k)} y={OY + 31} textAnchor="middle" className={s.t} style={{fontWeight: 700}}>{on && shared ? v : on ? '✓' : '?'}</text>

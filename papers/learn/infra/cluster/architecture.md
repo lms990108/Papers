@@ -74,13 +74,13 @@ kubeadm으로 만든 클러스터에서 각 구성 요소가 어떻게 실행되
 
 ## kubectl apply 한 번이 컨테이너가 되기까지
 
-`ingest-api`의 이미지 tag를 `20261216.092613`으로 바꿔 apply했다고 합시다. 명령은 1초 안에 `deployment.apps/ingest-api configured`를 찍고 끝나지만 새 컨테이너가 요청을 받기까지는 열 단계쯤을 더 거칩니다. 아래 그림에서 단추로 한 걸음씩 넘기며 따라갑니다.
+`ingest-api`의 이미지 tag를 `20261216.092613`으로 바꿔 apply했다고 합시다. 명령은 1초 안에 `deployment.apps/ingest-api configured`를 찍고 끝나지만 새 컨테이너가 요청을 받기까지는 열 단계쯤을 더 거칩니다. 아래 그림에서 단추로 한 단계씩 넘기며 따라갑니다.
 
 <ArchitectureApplyPath />
 
-그림의 걸음을 세 구간으로 나눠 봅니다.
+그림의 step을 세 구간으로 나눠 봅니다.
 
-### API 서버 안: 인증, 인가, admission, 저장 (1~5걸음)
+### API 서버 안: 인증, 인가, admission, 저장 (1~5 step)
 
 kubectl은 kubeconfig의 현재 context에서 서버 주소 `https://10.0.0.10:6443`과 클라이언트 인증서를 꺼내 HTTPS로 PATCH 요청을 보냅니다. API 서버는 이 요청을 네 관문에 차례로 통과시킵니다.
 
@@ -105,7 +105,7 @@ kubectl -n rag describe rs -l app=ingest-api | tail -5
 #   Warning  FailedCreate  ...  replicaset-controller  Error creating: pods "ingest-api-..." is forbidden: violates PodSecurity "restricted:latest": ...
 ```
 
-### 컨트롤러와 스케줄러: watch로 깨어남 (6~7걸음)
+### 컨트롤러와 스케줄러: watch로 깨어남 (6~7 step)
 
 컨트롤러 매니저와 스케줄러는 API 서버에 주기적으로 물어보지 않습니다. 시작할 때 목록을 한 번 받고(list) 그 뒤로 바뀐 것만 흘려 받는 <Term k="쿠버네티스 watch">watch</Term> 연결을 열어 둡니다. etcd에 Deployment가 바뀌었다는 소식이 watch로 오면 이렇게 이어집니다.
 
@@ -113,9 +113,9 @@ kubectl -n rag describe rs -l app=ingest-api | tail -5
 - **ReplicaSet 컨트롤러**: 새 ReplicaSet의 원하는 수 1, 지금 수 0을 보고 파드 오브젝트 하나를 만듭니다. 이 파드의 `spec.nodeName`은 비어 있습니다.
 - **스케줄러**: nodeName이 빈 파드가 watch로 들어오면 노드를 거릅니다(filter). 자원이 모자라거나 taint를 견디지 못하는 노드를 빼고 남은 `node-1`, `node-2`에 점수를 매깁니다(score). `node-2`가 이기면 Binding이라는 하위 자원을 API 서버에 보내 `spec.nodeName: node-2`를 적게 합니다.
 
-컨트롤러도 스케줄러도 노드에 명령을 보내지 않고 API 서버에 오브젝트를 쓰기만 했다는 점을 기억합니다. 다음 걸음은 그 기록을 보는 쪽이 이어받습니다.
+컨트롤러도 스케줄러도 노드에 명령을 보내지 않고 API 서버에 오브젝트를 쓰기만 했다는 점을 기억합니다. 다음 step은 그 기록을 보는 쪽이 이어받습니다.
 
-### 노드 안: kubelet, CSI, CRI, CNI (8~10걸음)
+### 노드 안: kubelet, CSI, CRI, CNI (8~10 step)
 
 `node-2`의 kubelet은 "nodeName이 node-2인 파드"를 watch하고 있다가 새 파드를 받습니다. 이 노드에서 일은 이 순서로 진행됩니다.
 

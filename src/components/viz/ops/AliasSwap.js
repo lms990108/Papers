@@ -46,7 +46,7 @@ const COMMON = [
     title: '③ 품질 게이트',
     line: 'v1·v2 recall 비교',
     done: BATCHES,
-    note: 'alias를 옮기기 전에 건수를 대조하고, 정답 청크가 알려진 샘플 질의로 recall@k를 v1과 v2에서 비교합니다. 위에서 통과나 실패를 골라 다음 걸음을 보세요.',
+    note: 'alias를 옮기기 전에 건수를 대조하고, 정답 청크가 알려진 샘플 질의로 recall@k를 v1과 v2에서 비교합니다. 위에서 통과나 실패를 골라 다음 step을 보세요.',
   },
 ];
 const PASS = [
@@ -201,8 +201,8 @@ export default function AliasSwap() {
       </Controls>
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, step + 1)); }}>다음 걸음</Btn>
-        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>이전 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.min(last, step + 1)); }}>Next</Btn>
+        <Btn onClick={() => { setPlaying(false); setStep(Math.max(0, step - 1)); }}>Prev</Btn>
         <Btn onClick={() => setStep(0)}>처음으로</Btn>
       </Controls>
       <div className={s.tipWrap}>

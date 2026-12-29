@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Viz, Controls, Btn, Stats, Stat, Note, styles as s} from '../Viz';
 import {useSvgTip, TipMark} from '../SvgTip';
 
-// tool calling 한 바퀴를 걸음 단위로 따라간다.
+// tool calling 한 바퀴를 step 단위로 따라간다.
 // 왼쪽: 지금 일하는 쪽(모델 / harness / 도구). 오른쪽: 모델을 부를 때마다 통째로 보내는 메시지 목록.
 // 모델이 하는 일은 "글(도구 호출)을 출력"뿐이고, 실행·검증·결과 붙이기는 harness가 한다.
 // 시나리오 둘: 정상(병렬 호출 2개), 오류(인자가 틀려 오류 문구를 결과로 돌려주고 모델이 고쳐 재호출).
@@ -163,7 +163,7 @@ const ACTOR_TIP = {
   harness: '모델을 부르고, 출력에서 호출을 읽어 인자를 검사하고, 도구를 실행하고, 결과를 메시지 목록에 붙이는 코드입니다.',
   tool: '실제로 실행되는 함수나 API입니다. 부르는 쪽은 모델이 아니라 harness입니다.',
 };
-const TIP_ACTORS = '지금 이 걸음에서 일하는 쪽에 불이 켜집니다. 모델이 하는 일은 글을 출력하는 것뿐이고 나머지는 harness가 합니다.';
+const TIP_ACTORS = '지금 이 step에서 일하는 쪽에 불이 켜집니다. 모델이 하는 일은 글을 출력하는 것뿐이고 나머지는 harness가 합니다.';
 const TIP_LIST = '모델은 앞선 호출을 기억하지 못합니다. 그래서 harness는 모델을 부를 때마다 이 목록 전체를 다시 보냅니다.';
 const msgTip = (m) => {
   if (m.role === 'user') return '사용자가 한 질문입니다. 목록의 첫 메시지입니다.';
@@ -177,7 +177,7 @@ const msgTip = (m) => {
     : '도구 결과를 호출마다 짝지어 한 메시지에 담은 것입니다. 모델은 이 결과를 읽고 다음에 무엇을 할지 정합니다.';
 };
 
-// 메시지 상자의 높이와 위치는 시나리오마다 미리 계산해 두어 걸음이 바뀌어도 자리가 움직이지 않게 한다.
+// 메시지 상자의 높이와 위치는 시나리오마다 미리 계산해 두어 step이 바뀌어도 자리가 움직이지 않게 한다.
 const boxH = (m) => 8 + LINE * (1 + m.lines.length) + 4;
 const layout = (msgs) => {
   let y = TOP;
@@ -239,12 +239,12 @@ export default function ToolCallFlow() {
   return (
     <Viz
       title="tool calling 한 바퀴: 모델은 글을 쓰고 harness가 실행한다"
-      caption="왼쪽은 지금 일하는 쪽이고 불이 켜진 칸이 이번 걸음의 주인입니다. 오른쪽은 모델을 부를 때마다 통째로 보내는 메시지 목록이며 굵은 테두리가 이번에 새로 붙은 메시지입니다. 보라는 사용자, 파랑은 모델이 쓴 글, 주황은 도구 결과, 빨강 테두리는 오류가 섞인 결과입니다."
+      caption="왼쪽은 지금 일하는 쪽이고 불이 켜진 칸이 이번 step의 주인입니다. 오른쪽은 모델을 부를 때마다 통째로 보내는 메시지 목록이며 굵은 테두리가 이번에 새로 붙은 메시지입니다. 보라는 사용자, 파랑은 모델이 쓴 글, 주황은 도구 결과, 빨강 테두리는 오류가 섞인 결과입니다."
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, i - 1)); }}>이전 걸음</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, i + 1)); }}>다음 걸음</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, i - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.min(last, i + 1)); }}>Next</Btn>
         <Btn onClick={() => setI(0)}>처음으로</Btn>
         <span className={s.ts}>{Math.min(i, last) + 1} / {sc.steps.length}</span>
       </Controls>

@@ -235,8 +235,8 @@ export default function ForwardPassAnim() {
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, k - 1)); }}>이전</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.min(LAST, k + 1)); }}>다음</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, k - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.min(LAST, k + 1)); }}>Next</Btn>
         <Btn on={!useAct} onClick={() => setUseAct(false)}>활성화 없음</Btn>
         <Btn on={useAct} onClick={() => setUseAct(true)}>tanh 있음</Btn>
         <span className={s.ts}>{k + 1} / {LAST + 1}</span>

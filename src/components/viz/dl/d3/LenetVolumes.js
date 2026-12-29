@@ -236,8 +236,8 @@ export default function LenetVolumes() {
     >
       <Controls>
         <Btn on={playing} onClick={() => setPlaying(!playing)}>{playing ? '일시정지' : '재생'}</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, cur - 1)); }}>이전</Btn>
-        <Btn onClick={() => { setPlaying(false); setI(Math.min(LAST, cur + 1)); }}>다음</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.max(0, cur - 1)); }}>Prev</Btn>
+        <Btn onClick={() => { setPlaying(false); setI(Math.min(LAST, cur + 1)); }}>Next</Btn>
         <Btn onClick={() => setI(0)}>처음으로</Btn>
         <span className={s.ts}>{cur + 1} / {STAGES.length}단계: {t.name}</span>
       </Controls>

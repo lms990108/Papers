@@ -36,7 +36,7 @@ export default function RagPipeline() {
             </Btn>
           </Tip>
         ))}
-        <Btn onClick={() => setStep(Math.min(STEPS.length - 1, step + 1))}>다음 →</Btn>
+        <Btn onClick={() => setStep(Math.min(STEPS.length - 1, step + 1))}>Next</Btn>
       </Controls>
       {step >= 2 ? (
         <Controls>

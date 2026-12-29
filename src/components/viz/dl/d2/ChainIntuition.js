@@ -75,8 +75,8 @@ export default function ChainIntuition() {
       caption="화살표의 숫자는 앞 칸이 1 오를 때 다음 칸이 오르는 양(변화율)입니다. 파란 값은 칸 1을 1 올렸을 때 각 칸이 오르는 양이고, 주황 값은 각 칸이 오차에 미치는 영향입니다."
     >
       <Controls>
-        <Btn onClick={() => setSt(Math.max(0, st - 1))}>이전</Btn>
-        <Btn onClick={() => setSt(Math.min(STEPS.length, st + 1))}>다음</Btn>
+        <Btn onClick={() => setSt(Math.max(0, st - 1))}>Prev</Btn>
+        <Btn onClick={() => setSt(Math.min(STEPS.length, st + 1))}>Next</Btn>
         <Btn onClick={() => setSt(STEPS.length)}>끝까지</Btn>
         <Btn onClick={() => setSt(0)}>처음으로</Btn>
         <span className={s.ts}>{st} / {STEPS.length}칸</span>
@@ -118,7 +118,7 @@ export default function ChainIntuition() {
       </svg>
       {tipLayer}
       </div>
-      <Note>{st === 0 ? '칸 1, 칸 2, 칸 3이 이어져 있고 칸 3이 오차입니다. 다음 버튼을 눌러 보세요.' : STEPS[st - 1]}</Note>
+      <Note>{st === 0 ? '칸 1, 칸 2, 칸 3이 이어져 있고 칸 3이 오차입니다. Next 버튼을 눌러 보세요.' : STEPS[st - 1]}</Note>
     </Viz>
   );
 }
