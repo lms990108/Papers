@@ -17,9 +17,19 @@ function visitorId() {
   }
 }
 
+// 거쳐 온 사이트의 도메인만 보낸다. 주소 전체에는 검색어 같은 내용이 섞일 수 있다.
+function referrerHost() {
+  try {
+    const {hostname} = new URL(document.referrer);
+    return hostname === window.location.hostname ? '' : hostname;
+  } catch {
+    return ''; // 직접 들어왔거나 알려 주지 않는 경우
+  }
+}
+
 async function load() {
   const id = visitorId();
-  const res = await fetch(API, id ? {method: 'POST', body: id} : undefined);
+  const res = await fetch(API, id ? {method: 'POST', body: `${id} ${referrerHost()}`} : undefined);
   if (!res.ok) throw new Error(`방문자 수 조회 실패: ${res.status}`);
   return res.json();
 }
