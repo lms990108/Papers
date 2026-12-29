@@ -11,7 +11,7 @@ npx wrangler deploy
 ## 통계 화면
 
 https://papers-visitors.dev-study-papers.workers.dev/stats 를 열면 비밀번호를 묻는다(아이디는 아무 값이나 된다).
-비밀번호는 Worker secret `STATS_PASSWORD`이고 12자보다 짧거나 없으면 아무도 열 수 없다. 정하거나 바꿀 때는 이렇게 한다.
+비밀번호는 Worker secret `STATS_PASSWORD`이고 없으면 아무도 열 수 없다. 정하거나 바꿀 때는 이렇게 한다.
 
 ```bash
 npx wrangler secret put STATS_PASSWORD

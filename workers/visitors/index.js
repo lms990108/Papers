@@ -64,7 +64,7 @@ const digest = (text) => crypto.subtle.digest('SHA-256', new TextEncoder().encod
 
 // 브라우저 기본 로그인 창으로 묻는다. 아이디는 보지 않고 비밀번호만 비교한다.
 async function allowed(request, env) {
-  if (!env.STATS_PASSWORD || env.STATS_PASSWORD.length < 12) return false; // 설정 전에는 아무도 못 연다
+  if (!env.STATS_PASSWORD) return false; // 설정 전에는 아무도 못 연다
   const [scheme, value] = (request.headers.get('Authorization') || '').split(' ');
   if (scheme !== 'Basic' || !value) return false;
   let given;
