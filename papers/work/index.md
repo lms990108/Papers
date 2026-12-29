@@ -10,7 +10,7 @@ sidebar_label: Career
 - 주요 업무
   - NAS / API / RDB 등 각 고객사 환경에 맞는 데이터 연동 파이프라인 구축
   - 고객사 EAI 연동용 데이터 수신 API 설계·구현 (증분 수신, 초기 FULL 적재)
-  - Kubernetes 기반 개발 서버 배포
+  - Docker / Kubernetes / 베어메탈 등 고객사 인프라 환경에 맞춘 설치 지원
 - 성과
   - 대규모 정형·비정형 데이터를 전처리해 검색 서비스에 연동
 - 기술: SQL, MariaDB, Python, FastAPI, Go, nginx, Linux, Docker, Kubernetes, 메달리온 아키텍처(Silver/Gold)
