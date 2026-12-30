@@ -138,7 +138,7 @@ kubectl uncordon node-1                                        # 다시 받기
 
 <Term>cordon</Term>은 문만 닫고, <Term>drain</Term>은 문을 닫은 뒤 안에 있는 파드까지 내보냅니다. `--delete-emptydir-data`는 파드의 임시 폴더에 든 파일을 버려도 된다는 뜻이니 남겨야 할 것이 없는지 먼저 확인합니다.
 
-노드를 새로 넣어도 이미 떠 있던 파드는 그쪽으로 옮겨 가지 않습니다. 새 노드는 앞으로 만들어지는 파드를 받을 때 채워집니다. 노드를 넣는 명령은 [kubeadm](../cluster/kubeadm.md)에, 옵션별 설명은 [kubectl 명령어](../practice/kubernetes/kubectl.md#자원과-노드)에 있습니다.
+노드를 새로 넣어도 이미 떠 있던 파드는 그쪽으로 옮겨 가지 않습니다. 새 노드는 앞으로 만들어지는 파드를 받을 때 채워집니다. 노드를 넣는 명령은 [kubeadm](../cluster/kubeadm.md)에, 옵션별 설명은 [kubectl 명령어](../practice/kubernetes/kubectl.md#노드-점검)에 있습니다.
 
 ## 정리
 
