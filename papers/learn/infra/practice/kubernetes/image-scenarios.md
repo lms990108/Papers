@@ -27,7 +27,7 @@ import Term from '@site/src/components/Term';
 | 레지스트리끼리 복사하기 | 두 곳에 접근 가능한 PC | `skopeo copy` |
 | 새 이미지로 배포하기 | `kubectl`이 되는 PC | `kubectl set image` |
 
-옵션은 [Docker](../docker.md#이미지-빌드와-배포), [containerd](./containerd.md#이미지-직접-넣고-빼기-ctr), [kubectl 명령어](./kubectl.md#적용과-수정)에서 명령별로 볼 수 있습니다.
+옵션은 [Docker](../docker.md#이미지-만들고-옮기기), [containerd](./containerd.md#이미지-직접-넣고-빼기-ctr), [kubectl 명령어](./kubectl.md#배포하기)에서 명령별로 볼 수 있습니다.
 
 ## 이미지 배포하기
 
