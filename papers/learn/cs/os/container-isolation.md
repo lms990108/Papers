@@ -48,7 +48,7 @@ PID   USER     TIME  COMMAND
 
 호스트의 수많은 프로세스는 보이지 않고, `sleep`이 1번입니다. 호스트에서 보면 같은 프로세스에 다른 번호가 붙어 있습니다. 프로세스가 어느 namespace에 속했는지는 `ls -l /proc/self/ns`로 봅니다.
 
-net namespace가 따로이므로 컨테이너의 `localhost`는 자기 자신입니다. 옆 컨테이너에는 [Docker 네트워크](../../infra/practice/docker.md)의 컨테이너 이름이나 [서비스](../../infra/kubernetes/service.md)로 접속합니다. 쿠버네티스의 한 [파드](../../infra/kubernetes/pod.md) 안에 있는 컨테이너들은 net namespace를 함께 써서 `localhost`로 통합니다.
+net namespace가 따로이므로 컨테이너의 `localhost`는 자기 자신입니다. 옆 컨테이너에는 [도커 네트워크](../../infra/docker/docker-network.md)의 컨테이너 이름이나 [서비스](../../infra/kubernetes/service.md)로 접속합니다. 쿠버네티스의 한 [파드](../../infra/kubernetes/pod.md) 안에 있는 컨테이너들은 net namespace를 함께 써서 `localhost`로 통합니다.
 
 ## cgroup: 쓸 수 있는 양
 

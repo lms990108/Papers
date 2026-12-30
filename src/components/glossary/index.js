@@ -34,6 +34,9 @@ import infraO from './infra-o';
 import infraP from './infra-p';
 import infraQ from './infra-q';
 import infraR from './infra-r';
+import dockerA from './docker-a';
+import dockerB from './docker-b';
+import dockerC from './docker-c';
 import paper from './paper';
 import parquet from './parquet';
 import esA from './es-a';
@@ -60,5 +63,6 @@ export default {
   ...xNlpA, ...xNlpB, ...xDl, ...xMl, ...xInference, ...xEval, ...xAgent, ...xRagA, ...xRagB,
   ...infraA, ...infraB, ...infraC, ...infraD,
   ...infraE, ...infraF, ...infraG, ...infraH, ...infraI, ...infraJ, ...infraK, ...infraL, ...infraM, ...infraN, ...infraO, ...infraP, ...infraQ,
+  ...dockerA, ...dockerB, ...dockerC,
   ...esA, ...esB, ...esC, ...esD, ...kafkaA, ...kafkaB, ...kafkaC, ...embA, ...embB, ...embC,
 };
